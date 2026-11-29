@@ -864,42 +864,24 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                 <button class="modal-close" type="button" data-modal-close aria-label="<?= $donationOnly ? 'Close donation offer form' : 'Close post form' ?>">×</button>
             </div>
     <?php endif; ?>
-    <form class="post-composer panel" id="<?= h($formId) ?>" method="post" action="action.php" data-post-composer>
+    <form class="post-composer panel<?= $donationOnly ? ' modal-form donation-modal-form' : '' ?>" id="<?= h($formId) ?>" method="post" action="action.php" data-post-composer>
         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
         <input type="hidden" name="action" value="post">
-        <div class="composer-top">
-            <span class="avatar"><?= h($initials) ?></span>
-            <label class="visually-hidden" for="<?= h($formId) ?>Content"><?= $donationOnly ? 'Describe your donation offer' : 'Write a community post' ?></label>
-            <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="2" required placeholder="<?= $donationOnly ? 'Share when and where you may be available to donate...' : 'Share an update about the BLife PH community' ?>"></textarea>
-            <?php if (!$donationOnly): ?>
-                <button class="button button-primary" type="submit">Post</button>
-            <?php endif; ?>
-        </div>
-        <div class="composer-bottom">
-            <?php if ($donationOnly): ?>
-                <input type="hidden" name="post_type" value="donation">
-                <span class="composer-category">Publishing as <strong>Donation offer</strong></span>
-            <?php else: ?>
-                <input type="hidden" name="post_type" value="community">
-            <?php endif; ?>
-            <?php if ($donationOnly): ?>
-                <button class="button button-primary" type="submit">Publish Donation Offer</button>
-            <?php endif; ?>
-        </div>
         <?php if ($donationOnly): ?>
-        <div class="donation-offer-fields" data-donation-fields>
-            <!-- <p class="form-help">Let members know what type and area you may be able to help with. Your private phone number is not shown.</p> -->
-            <div class="form-row">
+            <input type="hidden" name="post_type" value="donation">
+            <label class="donation-offer-description" for="<?= h($formId) ?>Content">Offer details
+                <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="3" required placeholder="Share when you may be available to donate."></textarea>
+            </label>
+            <div class="donation-offer-fields" data-donation-fields>
                 <label>Blood type
-                    <select name="donation_blood_type" <?= $donationOnly ? 'required' : '' ?>>
+                    <select name="donation_blood_type" required>
                         <option value="">Select blood type</option>
                         <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
                             <option value="<?= h($type) ?>"><?= h($type) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
-            </div>
-            <?php blife_location_picker($provinces, 'donation', 'donationCreateMap', [], null, false); ?>
+                <?php blife_location_picker($provinces, 'donation', 'donationCreateMap', [], null, false); ?>
                 <div class="form-row">
                     <label>Available date <span class="optional">(optional)</span>
                         <input type="date" name="donation_available_date" min="<?= h(date('Y-m-d')) ?>">
@@ -910,11 +892,18 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </label>
                     <?php endif; ?>
                 </div>
-        </div>
+            </div>
+            <button class="button button-primary" type="submit">Publish Donation Offer</button>
         <?php else: ?>
+            <input type="hidden" name="post_type" value="community">
+            <div class="composer-top">
+                <span class="avatar"><?= h($initials) ?></span>
+                <label class="visually-hidden" for="<?= h($formId) ?>Content">Write a community post</label>
+                <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="2" required placeholder="Share an update about the BLife PH community"></textarea>
+                <button class="button button-primary" type="submit">Post</button>
+            </div>
             <p class="form-help">Share questions, experiences, or updates related to blood donation and the BLife PH community. Keep posts respectful.</p>
         <?php endif; ?>
-        <!-- <p class="form-help">An offer is not confirmed blood availability or medical eligibility. Coordinate screening and donation through an authorized hospital or blood bank.</p> -->
     </form>
     <?php if ($donationOnly || $asModal): ?></dialog><?php endif; ?>
 <?php

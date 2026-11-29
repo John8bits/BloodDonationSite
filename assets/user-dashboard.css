@@ -3613,6 +3613,24 @@ input:disabled {
     max-width: 720px;
 }
 
+#donationOfferModal .donation-offer-fields {
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+#donationOfferModal .donation-offer-description textarea {
+    min-height: 96px;
+    resize: vertical;
+}
+
+#donationOfferModal .donation-offer-fields .location-picker {
+    width: 100%;
+}
+
 .dashboard-modal[open] {
     display: flex;
     flex-direction: column;
