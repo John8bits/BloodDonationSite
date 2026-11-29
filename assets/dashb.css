@@ -1353,8 +1353,8 @@ table.admin-table th {
 }
 
 .clinic-create-dialog {
-    width: min(680px, calc(100vw - 28px));
-    max-width: 680px
+    width: min(600px, calc(100vw - 28px));
+    max-width: 600px
 }
 
 .clinic-create-dialog .admin-dialog-form {
