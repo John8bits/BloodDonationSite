@@ -58,8 +58,8 @@
 .blood-map-controls [hidden] { display: none !important; }
 .blood-map-controls button, .blood-map-fullscreen-filters > summary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 12px; color: #243247; background: #fff; border: 1px solid #dce3ec; border-radius: 9px; font: inherit; font-size: .84rem; font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 8px rgba(15, 23, 42, .08); }
 .blood-map-controls button:hover, .blood-map-fullscreen-filters > summary:hover { border-color: #c9252b; color: #b4232a; }
-.blood-map-controls .blood-map-view-full, .blood-map-controls .blood-map-view-exit { color: #fff; background: #c9252b; border-color: #c9252b; }
-.blood-map-controls .blood-map-view-full:hover, .blood-map-controls .blood-map-view-exit:hover { color: #fff; background: #a91f24; }
+.blood-map-controls .blood-map-view-full, .blood-map-controls .blood-map-view-exit { color: #243247; background: #fff; border-color: #dce3ec; }
+.blood-map-controls .blood-map-view-full:hover, .blood-map-controls .blood-map-view-full:focus-visible, .blood-map-controls .blood-map-view-exit:hover, .blood-map-controls .blood-map-view-exit:focus-visible { color: #b4232a; background: #fff; border-color: #c9252b; }
 .blood-map-controls .blood-map-reset-view { display: none; }
 .blood-map-controls .blood-map-fullscreen-filters { order: 1; }
 .blood-map-controls .blood-map-locations-toggle { order: 2; margin-right: auto; }
