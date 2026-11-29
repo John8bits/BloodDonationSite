@@ -3854,6 +3854,12 @@ input:disabled {
     width: 100%;
 }
 
+.member-map-page {
+    width: 100%;
+    max-width: 1260px;
+    padding-inline: 30px;
+}
+
 @media (max-width: 1050px) {
     .member-topbar-primary {
         gap: 12px;
@@ -3992,6 +3998,10 @@ input:disabled {
     }
 
     .member-content-page {
+        padding-inline: 15px;
+    }
+
+    .member-map-page {
         padding-inline: 15px;
     }
 }
