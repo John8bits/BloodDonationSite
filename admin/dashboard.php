@@ -73,6 +73,7 @@ $schema = [
     'settings' => admin_table_exists($pdo, 'platform_settings'),
     'report_reason' => admin_column_exists($pdo, 'post_interactions', 'report_reason'),
     'message_reports' => admin_table_exists($pdo, 'member_message_reports'),
+    'message_report_status' => admin_column_exists($pdo, 'member_message_reports', 'status'),
     'event_fields' => admin_column_exists($pdo, 'community_posts', 'event_title'),
     'clinics' => admin_table_exists($pdo, 'clinic_profiles')
 ];
@@ -96,7 +97,8 @@ $stats = [
     'fulfilled' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests WHERE status = 'fulfilled'")->fetchColumn() : 0,
     'closed' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests WHERE status IN ('cancelled', 'expired') OR (status = 'open' AND needed_by < CURDATE())")->fetchColumn() : 0,
     'posts' => $schema['posts'] ? (int) $pdo->query('SELECT COUNT(*) FROM community_posts')->fetchColumn() : 0,
-    'reports' => $schema['interactions'] ? (int) $pdo->query("SELECT COUNT(*) FROM post_interactions WHERE interaction = 'report'")->fetchColumn() : 0,
+    'reports' => ($schema['interactions'] ? (int) $pdo->query("SELECT COUNT(*) FROM post_interactions WHERE interaction = 'report'")->fetchColumn() : 0)
+        + ($schema['message_report_status'] ? (int) $pdo->query("SELECT COUNT(*) FROM member_message_reports WHERE status = 'pending'")->fetchColumn() : 0),
     'responses' => $schema['responses'] ? (int) $pdo->query('SELECT COUNT(*) FROM request_responses')->fetchColumn() : 0
 ];
 
@@ -299,38 +301,27 @@ if ($currentPage === 'settings' && $schema['settings']) {
 }
 
 if ($currentPage === 'overview' || $currentPage === 'analytics') {
+    $trendStart = (new DateTimeImmutable('first day of this month'))->modify('-11 months')->format('Y-m-d');
     if ($schema['requests']) {
         $bloodBreakdown = $pdo->query('SELECT blood_type AS label, COUNT(*) AS total FROM blood_requests GROUP BY blood_type ORDER BY total DESC')->fetchAll();
         $cityBreakdown = $pdo->query('SELECT location AS label, COUNT(*) AS total FROM blood_requests GROUP BY location ORDER BY total DESC LIMIT 10')->fetchAll();
         $statusBreakdown = $pdo->query("SELECT CASE WHEN status = 'open' AND needed_by < CURDATE() THEN 'expired' ELSE status END AS label, COUNT(*) AS total FROM blood_requests GROUP BY label ORDER BY total DESC")->fetchAll();
     }
-    $registrationTrend = $pdo->query(
+    $registrationStmt = $pdo->prepare(
         "SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total
-         FROM uinfo WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 11 MONTH)
+         FROM uinfo WHERE role = 'user' AND created_at >= :trend_start
          GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label"
-    )->fetchAll();
+    );
+    $registrationStmt->execute([':trend_start' => $trendStart]);
+    $registrationTrend = $registrationStmt->fetchAll();
     if ($schema['interactions']) {
-        if ($schema['activity']) {
-            $reportTrend = $pdo->query(
-                "SELECT label, COUNT(*) AS total FROM (
-                    SELECT DATE_FORMAT(created_at, '%Y-%m') AS label
-                    FROM post_interactions WHERE interaction = 'report'
-                    UNION ALL
-                    SELECT DATE_FORMAT(created_at, '%Y-%m') AS label
-                    FROM admin_activity_log
-                    WHERE action IN ('remove_reported_post', 'dismiss_post_report')
-                 ) report_events
-                 WHERE label >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 11 MONTH), '%Y-%m')
-                 GROUP BY label ORDER BY label"
-            )->fetchAll();
-        } else {
-            $reportTrend = $pdo->query(
-                "SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total
-                 FROM post_interactions WHERE interaction = 'report'
-                 AND created_at >= DATE_SUB(CURDATE(), INTERVAL 11 MONTH)
-                 GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label"
-            )->fetchAll();
-        }
+        $reportStmt = $pdo->prepare(
+            "SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total
+             FROM post_interactions WHERE interaction = 'report' AND created_at >= :trend_start
+             GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label"
+        );
+        $reportStmt->execute([':trend_start' => $trendStart]);
+        $reportTrend = $reportStmt->fetchAll();
     }
 }
 
@@ -431,17 +422,15 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
         <?php if ($currentPage === 'overview'): ?>
             <section class="admin-stat-grid" aria-label="Platform overview">
                 <?php foreach ([
-                    'Registered members' => $stats['members'],
-                    // 'Donor-search opt-ins' => $stats['donors'],
-                    'Blood requests' => $stats['requests'],
-                    'Open requests' => $stats['open'],
-                    // 'Fulfilled requests' => $stats['fulfilled'],
-                    'Cancelled / expired' => $stats['closed'],
-                    'Community posts' => $stats['posts'],
-                    'Pending reports' => $stats['reports'],
-                    'Member responses' => $stats['responses']
-                ] as $label => $value): ?>
-                    <article class="admin-stat"><span><?= admin_h($label) ?></span><strong><?= number_format($value) ?></strong>
+                    ['Registered members', $stats['members'], 'fa-users'],
+                    ['Blood requests', $stats['requests'], 'fa-droplet'],
+                    ['Open requests', $stats['open'], 'fa-clock'],
+                    ['Cancelled / expired', $stats['closed'], 'fa-circle-xmark'],
+                    ['Community posts', $stats['posts'], 'fa-comments'],
+                    ['Pending reports', $stats['reports'], 'fa-flag'],
+                    ['Member responses', $stats['responses'], 'fa-reply']
+                ] as [$label, $value, $icon]): ?>
+                    <article class="admin-stat"><div class="admin-stat-heading"><span><?= admin_h($label) ?></span><i class="fa-solid <?= admin_h($icon) ?>" aria-hidden="true"></i></div><strong><?= number_format($value) ?></strong>
                     </article>
                 <?php endforeach; ?>
             </section>
