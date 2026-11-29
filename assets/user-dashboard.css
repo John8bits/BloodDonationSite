@@ -3596,6 +3596,101 @@ input:disabled {
 .notification-preferences .stacked-form { gap: 10px; padding: 14px 0 0; }
 .privacy-callout { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; color: #475569; font-size: 12px; line-height: 1.5; }
 
+/* Shared form-dialog layout: pinned heading and actions, one scrollable body. */
+.dashboard-modal {
+    display: none;
+    width: min(800px, calc(100vw - 32px));
+    max-width: 800px;
+    max-height: min(90vh, 820px);
+    max-height: min(90dvh, 820px);
+    overflow: hidden;
+    border-radius: 16px;
+}
+.dashboard-modal[open] {
+    display: flex;
+    flex-direction: column;
+}
+.modal-heading {
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #edf0f4;
+    background: #fff;
+}
+.dashboard-modal > form.modal-form,
+.dashboard-modal > form.post-composer {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    gap: 0;
+    padding: 0;
+}
+.dashboard-modal .modal-scroll-body {
+    display: grid;
+    flex: 1 1 auto;
+    align-content: start;
+    gap: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 24px;
+}
+.dashboard-modal .modal-scroll-body > .form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.dashboard-modal .modal-scroll-body > .location-picker,
+.dashboard-modal .content-edit-form .modal-scroll-body > label:has(textarea) {
+    grid-column: 1 / -1;
+}
+.dashboard-modal .content-edit-form .modal-scroll-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dashboard-modal .modal-scroll-body label {
+    min-width: 0;
+}
+.dashboard-modal .modal-scroll-body input,
+.dashboard-modal .modal-scroll-body select,
+.dashboard-modal .modal-scroll-body textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+.dashboard-modal .modal-actions {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 13px 24px 18px;
+    border-top: 1px solid #edf0f4;
+    background: #fff;
+}
+.dashboard-modal .modal-actions .button {
+    min-width: 130px;
+    min-height: 42px;
+    justify-content: center;
+}
+.dashboard-modal .modal-actions input[type="submit"] {
+    width: auto;
+}
+.dashboard-modal .modal-scroll-body .form-help {
+    margin: 0;
+}
+.dashboard-modal .post-composer .modal-scroll-body {
+    gap: 14px;
+}
+.dashboard-modal .post-composer .composer-bottom .composer-category {
+    align-self: center;
+}
+.dashboard-modal .settings-modal .modal-scroll-body {
+    grid-template-columns: 1fr;
+}
+.settings-modal { max-width: 800px; }
+
 @media (max-width: 760px) {
     .settings-card { padding: 16px; }
     .settings-section { padding: 16px 0; }
@@ -3603,6 +3698,17 @@ input:disabled {
     .settings-action-row > .button, .settings-link-row > .button { width: 100%; justify-content: center; }
     .modal-actions { flex-direction: column-reverse; }
     .modal-actions .button { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 600px) {
+    .dashboard-modal { width: calc(100vw - 20px); max-height: 94vh; max-height: 94dvh; }
+    .modal-heading { gap: 12px; padding: 16px 18px; }
+    .modal-heading h2 { font-size: 19px; }
+    .dashboard-modal .modal-scroll-body { gap: 12px; padding: 15px 18px; }
+    .dashboard-modal .modal-scroll-body > .form-row,
+    .dashboard-modal .content-edit-form .modal-scroll-body { grid-template-columns: 1fr; }
+    .dashboard-modal .modal-actions { flex-direction: row; padding: 12px 18px 16px; }
+    .dashboard-modal .modal-actions .button { min-width: 0; flex: 1; width: auto; }
 }
 
 @media (max-width: 900px) {

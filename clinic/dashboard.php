@@ -640,6 +640,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <script src="../validation/location-picker.js"></script>
     <script src="../validation/blood-donation-map.js"></script>
+    <script src="../validation/modal-layout.js"></script>
     <script src="../validation/clinic-dashboard.js"></script><?php if ($flash): ?>
         <script>if (window.Swal) Swal.fire({ icon: <?= json_encode($flash['type'] === 'error' ? 'error' : 'success') ?>, text: <?= json_encode($flash['message']) ?>, timer: 2600, showConfirmButton: false });</script>
     <?php endif; ?>

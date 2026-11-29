@@ -1488,6 +1488,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <script src="../validation/location-picker.js"></script>
     <script src="../validation/blood-donation-map.js"></script>
+    <script src="../validation/modal-layout.js"></script>
     <script src="../validation/user-dashboard.js"></script>
 </body>
 </html>
