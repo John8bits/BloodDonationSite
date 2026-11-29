@@ -340,8 +340,8 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $requestCity = $schema['request_city'] ? "NULLIF(TRIM(br.city), '')" : 'NULL';
         $requestLocationExpr = "COALESCE(NULLIF(CONCAT_WS(', ', {$requestCity}, NULLIF(TRIM(br.location), '')), ''), CASE WHEN u.role = 'clinic' THEN COALESCE({$clinicProfileLocation}, {$memberProfileLocation}) ELSE {$memberProfileLocation} END, 'Unspecified')";
         $requestJoins = ' FROM blood_requests br LEFT JOIN uinfo u ON u.id = br.requester_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
-        $cityBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
-        $activeRequestLocationBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} WHERE br.status = 'open' AND br.needed_by >= CURDATE() GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
+        $cityBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
+        $activeRequestLocationBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} WHERE br.status = 'open' AND br.needed_by >= CURDATE() GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
         $statusBreakdown = $pdo->query("SELECT CASE WHEN status = 'open' AND needed_by < CURDATE() THEN 'expired' ELSE status END AS label, COUNT(*) AS total FROM blood_requests GROUP BY label ORDER BY total DESC")->fetchAll();
         $requestTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM blood_requests WHERE created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $requestTrendStmt->execute([':trend_start' => $trendStart]);
@@ -385,9 +385,9 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $locationCandidates[] = "CASE WHEN u.role = 'clinic' THEN COALESCE({$clinicOfferProfileLocation}, {$memberOfferProfileLocation}) ELSE {$memberOfferProfileLocation} END";
         $offerLocationExpr = 'COALESCE(' . implode(', ', $locationCandidates) . ", 'Unspecified')";
         $offerLocationJoins = ' FROM community_posts cp LEFT JOIN uinfo u ON u.id = cp.user_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
-        $offerLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE cp.post_type = 'donation' GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
+        $offerLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE cp.post_type = 'donation' GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
         $availableOfferWhere = $schema['donation_status'] ? "cp.post_type = 'donation' AND cp.donation_status = 'available'" : "cp.post_type = 'donation'";
-        $availableOfferLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE {$availableOfferWhere} GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
+        $availableOfferLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE {$availableOfferWhere} GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
         $offerTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' AND created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $offerTrendStmt->execute([':trend_start' => $trendStart]);
         $offerTrend = $offerTrendStmt->fetchAll();

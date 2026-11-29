@@ -99,7 +99,7 @@ $chartPayload = array_values(array_map(static function (array $item): array {
                 <section class="admin-panel admin-chart-panel<?= $item['type'] === 'doughnut' ? ' admin-chart-panel-doughnut' : '' ?>" aria-labelledby="<?= admin_h($item['id']) ?>Title">
                     <div class="admin-chart-heading"><h3 id="<?= admin_h($item['id']) ?>Title"><?= admin_h($item['title']) ?></h3></div>
                     <?php if ($item['empty']): ?><p class="admin-chart-empty">No records available yet.</p>
-                    <?php else: ?><div class="admin-chart-canvas-wrap<?= $item['type'] === 'doughnut' ? ' is-doughnut' : '' ?>"><canvas id="<?= admin_h($item['id']) ?>" role="img" aria-label="<?= admin_h($item['title']) ?>"></canvas></div><?php endif; ?>
+                    <?php else: $chartHeight = $item['axis'] === 'y' ? max(275, count($item['labels']) * 34 + 70) : ($item['type'] === 'doughnut' ? 225 : 275); ?><div class="admin-chart-canvas-wrap<?= $item['type'] === 'doughnut' ? ' is-doughnut' : '' ?>" style="height: <?= (int) $chartHeight ?>px"><canvas id="<?= admin_h($item['id']) ?>" role="img" aria-label="<?= admin_h($item['title']) ?>"></canvas></div><?php endif; ?>
                 </section>
             <?php endforeach; ?>
         </div>
