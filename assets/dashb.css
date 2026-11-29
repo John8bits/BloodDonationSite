@@ -976,9 +976,10 @@ table.admin-table th {
     border-radius: 8px
 }
 
-.admin-dialog.clinic-edit-dialog {
-    width: min(800px, calc(100vw - 28px));
-    max-width: 800px;
+.admin-dialog.clinic-edit-dialog,
+.admin-dialog.clinic-create-dialog {
+    width: min(600px, calc(100vw - 28px));
+    max-width: 600px;
     overflow: hidden
 }
 
@@ -1350,11 +1351,6 @@ table.admin-table th {
 .admin-dialog-actions .admin-button:disabled {
     opacity: .55;
     cursor: not-allowed
-}
-
-.clinic-create-dialog {
-    width: min(800px, calc(100vw - 28px));
-    max-width: 800px
 }
 
 .clinic-create-dialog .admin-dialog-form {
