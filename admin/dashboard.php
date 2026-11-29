@@ -67,6 +67,10 @@ $schema = [
     'requests' => admin_table_exists($pdo, 'blood_requests'),
     'responses' => admin_table_exists($pdo, 'request_responses'),
     'posts' => admin_table_exists($pdo, 'community_posts'),
+    'donation_status' => admin_column_exists($pdo, 'community_posts', 'donation_status'),
+    'donation_province' => admin_column_exists($pdo, 'community_posts', 'donation_province'),
+    'donation_city' => admin_column_exists($pdo, 'community_posts', 'donation_city'),
+    'offer_messages' => admin_table_exists($pdo, 'donation_offer_messages'),
     'interactions' => admin_table_exists($pdo, 'post_interactions'),
     'comments' => admin_table_exists($pdo, 'post_comments'),
     'activity' => admin_table_exists($pdo, 'admin_activity_log'),
@@ -102,6 +106,13 @@ $stats = [
     'responses' => $schema['responses'] ? (int) $pdo->query('SELECT COUNT(*) FROM request_responses')->fetchColumn() : 0
 ];
 
+$offerStats = [
+    'total' => 0,
+    'available' => 0,
+    'unavailable' => 0,
+    'inquiries' => 0
+];
+
 $rows = [];
 $messageReportRows = [];
 $bloodBreakdown = [];
@@ -109,6 +120,11 @@ $cityBreakdown = [];
 $statusBreakdown = [];
 $registrationTrend = [];
 $reportTrend = [];
+$offerBloodBreakdown = [];
+$offerLocationBreakdown = [];
+$offerStatusBreakdown = [];
+$offerTrend = [];
+$offerAccountBreakdown = [];
 $clinicRows = [];
 $moderationGuidelines = '';
 $platformInfo = '';
@@ -307,6 +323,30 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $cityBreakdown = $pdo->query('SELECT location AS label, COUNT(*) AS total FROM blood_requests GROUP BY location ORDER BY total DESC LIMIT 10')->fetchAll();
         $statusBreakdown = $pdo->query("SELECT CASE WHEN status = 'open' AND needed_by < CURDATE() THEN 'expired' ELSE status END AS label, COUNT(*) AS total FROM blood_requests GROUP BY label ORDER BY total DESC")->fetchAll();
     }
+    if ($schema['posts']) {
+        $offerStats['total'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts WHERE post_type = 'donation'")->fetchColumn();
+        if ($schema['donation_status']) {
+            $offerStats['available'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts WHERE post_type = 'donation' AND donation_status = 'available'")->fetchColumn();
+            $offerStats['unavailable'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts WHERE post_type = 'donation' AND donation_status IN ('unavailable', 'completed')")->fetchColumn();
+            $offerStatusBreakdown = $pdo->query("SELECT donation_status AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' GROUP BY donation_status ORDER BY total DESC")->fetchAll();
+        } else {
+            // The status migration defines existing offers as available; older schemas cannot yet record later status changes.
+            $offerStats['available'] = $offerStats['total'];
+            if ($offerStats['total'] > 0) {
+                $offerStatusBreakdown = [['label' => 'available', 'total' => $offerStats['total']]];
+            }
+        }
+        $offerBloodBreakdown = $pdo->query("SELECT donation_blood_type AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' GROUP BY donation_blood_type ORDER BY total DESC")->fetchAll();
+        $offerLocationColumn = $schema['donation_province'] ? 'donation_province' : 'donation_location';
+        $offerLocationBreakdown = $pdo->query("SELECT NULLIF(TRIM({$offerLocationColumn}), '') AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' GROUP BY NULLIF(TRIM({$offerLocationColumn}), '') ORDER BY total DESC LIMIT 10")->fetchAll();
+        $offerTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' AND created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
+        $offerTrendStmt->execute([':trend_start' => $trendStart]);
+        $offerTrend = $offerTrendStmt->fetchAll();
+        $offerAccountBreakdown = $pdo->query("SELECT CASE WHEN u.role = 'clinic' THEN 'Clinics' WHEN u.role = 'user' THEN 'Members' END AS label, COUNT(*) AS total FROM community_posts cp JOIN uinfo u ON u.id = cp.user_id WHERE cp.post_type = 'donation' AND u.role IN ('user', 'clinic') GROUP BY u.role ORDER BY total DESC")->fetchAll();
+    }
+    if ($schema['offer_messages']) {
+        $offerStats['inquiries'] = (int) $pdo->query("SELECT COUNT(DISTINCT CONCAT(m.post_id, ':', m.seeker_id)) FROM donation_offer_messages m JOIN community_posts cp ON cp.id = m.post_id WHERE cp.post_type = 'donation'")->fetchColumn();
+    }
     $registrationStmt = $pdo->prepare(
         "SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total
          FROM uinfo WHERE role = 'user' AND created_at >= :trend_start
@@ -420,6 +460,7 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
         <!-- this part remove some code -->
 
         <?php if ($currentPage === 'overview'): ?>
+            <h2 class="admin-overview-section-title admin-overview-first-title">Platform Overview</h2>
             <section class="admin-stat-grid" aria-label="Platform overview">
                 <?php foreach ([
                     ['Registered members', $stats['members'], 'fa-users'],
@@ -432,6 +473,17 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                 ] as [$label, $value, $icon]): ?>
                     <article class="admin-stat"><div class="admin-stat-heading"><span><?= admin_h($label) ?></span><i class="fa-solid <?= admin_h($icon) ?>" aria-hidden="true"></i></div><strong><?= number_format($value) ?></strong>
                     </article>
+                <?php endforeach; ?>
+            </section>
+            <h2 class="admin-overview-section-title">Donation Offers Overview</h2>
+            <section class="admin-stat-grid admin-offer-stat-grid" aria-label="Donation offer overview">
+                <?php foreach ([
+                    ['Total donation offers', $offerStats['total'], 'fa-hand-holding-heart'],
+                    ['Available offers', $offerStats['available'], 'fa-circle-check'],
+                    ['Unavailable / completed', $offerStats['unavailable'], 'fa-circle-pause'],
+                    ['Donor inquiries', $offerStats['inquiries'], 'fa-comments']
+                ] as [$label, $value, $icon]): ?>
+                    <article class="admin-stat"><div class="admin-stat-heading"><span><?= admin_h($label) ?></span><i class="fa-solid <?= admin_h($icon) ?>" aria-hidden="true"></i></div><strong><?= number_format($value) ?></strong></article>
                 <?php endforeach; ?>
             </section>
             <?php require __DIR__ . '/partials/analytics.php'; ?>
