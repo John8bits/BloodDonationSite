@@ -31,3 +31,4 @@ function blife_location_picker(array $provinces, string $prefix, string $id, arr
     </section>
     <?php
 }
+            

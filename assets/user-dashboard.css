@@ -3606,6 +3606,13 @@ input:disabled {
     overflow: hidden;
     border-radius: 16px;
 }
+
+#requestModal,
+#donationOfferModal {
+    width: min(680px, calc(100vw - 32px));
+    max-width: 720px;
+}
+
 .dashboard-modal[open] {
     display: flex;
     flex-direction: column;
