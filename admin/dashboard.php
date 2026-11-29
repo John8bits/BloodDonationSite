@@ -584,10 +584,10 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                         <p class="empty-state">No requests found.</p><?php endif; ?>
                 </div><?php endif; ?>
         <?php elseif ($currentPage === 'posts'): ?>
-            <form class="admin-filter-form" method="get"><input type="hidden" name="page" value="posts"><input name="q"
-                    value="<?= admin_h($query) ?>" placeholder="Search post or author"><button>Search posts</button></form>
-            <div class="admin-table-wrapper">
-                <table class="admin-table">
+            <form class="admin-filter-form admin-posts-filter" method="get"><input type="hidden" name="page" value="posts"><label class="visually-hidden" for="adminPostSearch">Search posts or authors</label><input id="adminPostSearch" name="q"
+                    value="<?= admin_h($query) ?>" placeholder="Search post or author"><button type="submit">Search posts</button></form>
+            <div class="admin-table-wrapper admin-posts-table-wrapper">
+                <table class="admin-table admin-posts-table">
                     <thead>
                         <tr>
                             <th>Post</th>
@@ -608,17 +608,17 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                                         <p><?= nl2br(admin_h($post['content'])) ?></p>
                                     </details>
                                 </td>
-                                <td><?= admin_h(trim($post['fname'] . ' ' . $post['lname'])) ?></td>
-                                <td><?= admin_h($post['post_type']) ?></td>
+                                <td><strong><?= admin_h(trim($post['fname'] . ' ' . $post['lname'])) ?></strong></td>
+                                <td><span class="admin-post-type-badge <?= admin_h($post['post_type']) ?>"><?= admin_h(ucfirst($post['post_type'])) ?></span></td>
                                 <td><?= (int) $post['like_count'] ?> likes · <?= (int) $post['comment_count'] ?> comments</td>
-                                <td><?= admin_h($post['created_at']) ?></td>
+                                <td><time class="admin-post-date" datetime="<?= admin_h(date('c', strtotime($post['created_at']))) ?>"><?= admin_h(date('M j, Y', strtotime($post['created_at']))) ?><small><?= admin_h(date('g:i A', strtotime($post['created_at']))) ?></small></time></td>
                                 <td>
-                                    <form method="post" action="action.php" class="admin-inline-form confirm-delete"><input
+                                    <form method="post" action="action.php" class="admin-inline-form confirm-delete admin-post-moderation-form"><input
                                             type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input
                                             type="hidden" name="action" value="post_remove"><input type="hidden" name="post_id"
                                             value="<?= (int) $post['id'] ?>"><input name="reason" maxlength="255"
-                                            placeholder="Moderation reason" required><button
-                                            class="admin-button danger">Remove</button></form>
+                                            placeholder="Moderation reason" aria-label="Moderation reason" required><button
+                                            type="submit" class="admin-button danger">Remove</button></form>
                                 </td>
                             </tr><?php endforeach; ?>
                     </tbody>

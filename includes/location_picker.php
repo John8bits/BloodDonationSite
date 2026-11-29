@@ -7,19 +7,16 @@ function blife_location_picker(array $provinces, string $prefix, string $id, arr
     $latitude = $value['latitude'] ?? '';
     $longitude = $value['longitude'] ?? '';
     ?>
-    <section class="location-picker" data-location-picker data-prefix="<?= $escape($prefix) ?>">
+    <section class="location-picker" data-location-picker data-prefix="<?= $escape($prefix) ?>" data-location-api="../api/philippine_locations.php" data-current-province="<?= $escape($province) ?>" data-current-city="<?= $escape($value['city'] ?? '') ?>" data-current-barangay="<?= $escape($value['barangay'] ?? '') ?>">
         <div class="form-row location-fields">
             <label>Province
-                <select name="<?= $escape($provinceFieldName) ?>" required>
-                    <option value="">Select province</option>
-                    <?php foreach ($provinces as $item): ?><option value="<?= $escape($item) ?>" <?= $province === $item ? 'selected' : '' ?>><?= $escape($item) ?></option><?php endforeach; ?>
-                </select>
+                <select name="<?= $escape($provinceFieldName) ?>" required data-location-province><option value="">Loading provinces...</option></select>
             </label>
             <label>City / Municipality
-                <input name="<?= $escape($prefix) ?>_city" maxlength="120" required value="<?= $escape($value['city'] ?? '') ?>" placeholder="e.g. Sogod">
+                <select name="<?= $escape($prefix) ?>_city" required disabled data-location-city><option value="">Select province first</option></select>
             </label>
             <label>Barangay <span class="optional">(optional)</span>
-                <input name="<?= $escape($prefix) ?>_barangay" maxlength="120" value="<?= $escape($value['barangay'] ?? '') ?>" placeholder="Optional">
+                <select name="<?= $escape($prefix) ?>_barangay" disabled data-location-barangay><option value="">Select city / municipality first</option></select>
             </label>
         </div>
         <p class="form-help location-privacy-note">Choose a public donation site or general area. Please do not pin a home address.</p>
