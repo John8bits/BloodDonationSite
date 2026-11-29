@@ -1449,8 +1449,8 @@ table.admin-table th {
 }
 
 .admin-event-dialog {
-    width: min(800px, calc(100vw - 28px));
-    max-width: 800px;
+    width: min(600px, calc(100vw - 28px));
+    max-width: 600px;
     max-height: min(90vh, 90dvh);
     overflow: hidden;
     padding: 0
@@ -1486,6 +1486,10 @@ table.admin-table th {
 .admin-event-dialog .admin-event-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px 14px
+}
+
+.admin-event-grid [data-event-status-field][hidden] {
+    display: none
 }
 
 .admin-event-dialog input:focus,

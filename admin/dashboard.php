@@ -734,7 +734,7 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                                 <label>Venue<input name="venue" maxlength="180"></label>
                                 <label>City<input name="event_city" maxlength="120"></label>
                                 <label>Public contact<input name="public_contact" maxlength="180"></label>
-                                <label>Status<select name="event_status"><?php foreach (['published', 'draft', 'cancelled', 'completed'] as $value): ?><option value="<?= $value ?>"><?= ucfirst($value) ?></option><?php endforeach; ?></select></label>
+                                <label data-event-status-field>Status<select name="event_status"><?php foreach (['published', 'draft', 'cancelled', 'completed'] as $value): ?><option value="<?= $value ?>"><?= ucfirst($value) ?></option><?php endforeach; ?></select></label>
                             </div>
                             <p class="form-help">Announcements are not verified. Registration and attendance are not managed through this platform.</p>
                         </div>
@@ -885,9 +885,11 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
         const eventForm = document.getElementById('adminEventForm');
         const eventDialogTitle = document.getElementById('eventDialogTitle');
         const eventSubmit = eventForm?.querySelector('button[type="submit"]');
+        const eventStatusField = eventForm?.querySelector('[data-event-status-field]');
         const setEventDialogMode = (editing) => {
             if (!eventDialog || !eventForm) return;
             eventDialogTitle.textContent = editing ? 'Edit Donation Event' : 'Create Donation Event';
+            if (eventStatusField) eventStatusField.hidden = !editing;
             eventSubmit.innerHTML = editing
                 ? '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <span>Save Changes</span>'
                 : '<i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Create Event</span>';
