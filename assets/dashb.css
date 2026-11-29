@@ -1453,8 +1453,8 @@ table.admin-table th {
 }
 
 .admin-event-dialog {
-    width: min(720px, calc(100vw - 28px));
-    max-width: 720px;
+    width: min(600px, calc(100vw - 28px));
+    max-width: 600px;
     max-height: min(90vh, 90dvh);
     overflow: hidden;
     padding: 0
