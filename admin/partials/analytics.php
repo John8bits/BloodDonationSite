@@ -46,6 +46,8 @@ $overviewCharts = [
         ['label' => 'Active blood requests', 'data' => array_map(static fn(string $type): int => $requestBloodCounts[$type] ?? 0, $bloodLabels)],
         ['label' => 'Available donation offers', 'data' => array_map(static fn(string $type): int => $offerBloodCounts[$type] ?? 0, $bloodLabels)]
     ], 'x', empty($activeBloodBreakdown) && empty($availableOfferBloodBreakdown)),
+    $chart('overviewRequestLocationChart', 'Active blood requests by location', 'bar', array_map(static fn(array $row): string => (string) $row['label'], $activeRequestLocationBreakdown), $singleDataset('Active requests', $activeRequestLocationBreakdown), 'y', empty($activeRequestLocationBreakdown)),
+    $chart('overviewOfferLocationChart', 'Available donation offers by location', 'bar', array_map(static fn(array $row): string => (string) $row['label'], $availableOfferLocationBreakdown), $singleDataset('Available offers', $availableOfferLocationBreakdown), 'y', empty($availableOfferLocationBreakdown)),
     $chart('overviewRequestStatusChart', 'Blood request status', 'doughnut', array_map(static fn(array $row): string => ucfirst((string) $row['label']), $statusBreakdown), $singleDataset('Requests', $statusBreakdown), '', empty($statusBreakdown)),
     $chart('overviewMonthlyActivityChart', 'Monthly requests vs. donation offers', 'line', $monthLabels, [
         ['label' => 'Blood requests', 'data' => array_map(static fn(string $key): int => $requestMonthCounts[$key] ?? 0, $monthKeys)],

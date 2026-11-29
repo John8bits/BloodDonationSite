@@ -64,6 +64,8 @@ $schema = [
     'account_status' => admin_column_exists($pdo, 'uinfo', 'account_status'),
     'donor_available' => admin_column_exists($pdo, 'uinfo', 'donor_available'),
     'city' => admin_column_exists($pdo, 'uinfo', 'city'),
+    'member_municipality' => admin_column_exists($pdo, 'uinfo', 'municipality'),
+    'request_city' => admin_column_exists($pdo, 'blood_requests', 'city'),
     'donation_barangay' => admin_column_exists($pdo, 'community_posts', 'donation_barangay'),
     'requests' => admin_table_exists($pdo, 'blood_requests'),
     'responses' => admin_table_exists($pdo, 'request_responses'),
@@ -81,6 +83,8 @@ $schema = [
     'event_fields' => admin_column_exists($pdo, 'community_posts', 'event_title'),
     'clinics' => admin_table_exists($pdo, 'clinic_profiles')
 ];
+$schema['clinic_province'] = $schema['clinics'] && admin_column_exists($pdo, 'clinic_profiles', 'province');
+$schema['clinic_city'] = $schema['clinics'] && admin_column_exists($pdo, 'clinic_profiles', 'city');
 $flash = $_SESSION['admin_flash'] ?? null;
 unset($_SESSION['admin_flash']);
 $clinicEditFailure = $_SESSION['clinic_edit_failure'] ?? null;
@@ -121,6 +125,8 @@ $offerBloodBreakdown = [];
 $availableOfferBloodBreakdown = [];
 $activeBloodBreakdown = [];
 $offerLocationBreakdown = [];
+$activeRequestLocationBreakdown = [];
+$availableOfferLocationBreakdown = [];
 $offerStatusBreakdown = [];
 $offerTrend = [];
 $requestTrend = [];
@@ -323,7 +329,19 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
     if ($schema['requests']) {
         $bloodBreakdown = $pdo->query('SELECT blood_type AS label, COUNT(*) AS total FROM blood_requests GROUP BY blood_type ORDER BY total DESC')->fetchAll();
         $activeBloodBreakdown = $pdo->query("SELECT blood_type AS label, COUNT(*) AS total FROM blood_requests WHERE status = 'open' AND needed_by >= CURDATE() GROUP BY blood_type ORDER BY total DESC")->fetchAll();
-        $cityBreakdown = $pdo->query('SELECT location AS label, COUNT(*) AS total FROM blood_requests GROUP BY location ORDER BY total DESC LIMIT 10')->fetchAll();
+        $requestProfileParts = [];
+        if ($schema['member_municipality']) $requestProfileParts[] = "NULLIF(TRIM(u.municipality), '')";
+        if ($schema['city']) $requestProfileParts[] = "NULLIF(TRIM(u.city), '')";
+        $memberProfileLocation = $requestProfileParts ? "NULLIF(CONCAT_WS(', ', " . implode(', ', $requestProfileParts) . "), '')" : 'NULL';
+        $clinicProfileParts = [];
+        if ($schema['clinic_city']) $clinicProfileParts[] = "NULLIF(TRIM(facility.city), '')";
+        if ($schema['clinic_province']) $clinicProfileParts[] = "NULLIF(TRIM(facility.province), '')";
+        $clinicProfileLocation = $clinicProfileParts ? "NULLIF(CONCAT_WS(', ', " . implode(', ', $clinicProfileParts) . "), '')" : 'NULL';
+        $requestCity = $schema['request_city'] ? "NULLIF(TRIM(br.city), '')" : 'NULL';
+        $requestLocationExpr = "COALESCE(NULLIF(CONCAT_WS(', ', {$requestCity}, NULLIF(TRIM(br.location), '')), ''), CASE WHEN u.role = 'clinic' THEN COALESCE({$clinicProfileLocation}, {$memberProfileLocation}) ELSE {$memberProfileLocation} END, 'Unspecified')";
+        $requestJoins = ' FROM blood_requests br LEFT JOIN uinfo u ON u.id = br.requester_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
+        $cityBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
+        $activeRequestLocationBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} WHERE br.status = 'open' AND br.needed_by >= CURDATE() GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
         $statusBreakdown = $pdo->query("SELECT CASE WHEN status = 'open' AND needed_by < CURDATE() THEN 'expired' ELSE status END AS label, COUNT(*) AS total FROM blood_requests GROUP BY label ORDER BY total DESC")->fetchAll();
         $requestTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM blood_requests WHERE created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $requestTrendStmt->execute([':trend_start' => $trendStart]);
@@ -356,8 +374,20 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $locationCandidates = [];
         if ($structuredLocationParts) $locationCandidates[] = "NULLIF(CONCAT_WS(', ', " . implode(', ', $structuredLocationParts) . "), '')";
         $locationCandidates[] = "NULLIF(TRIM(cp.donation_location), '')";
-        $offerLocationExpr = 'COALESCE(' . implode(', ', $locationCandidates) . ')';
-        $offerLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total FROM community_posts cp WHERE cp.post_type = 'donation' GROUP BY {$offerLocationExpr} ORDER BY total DESC LIMIT 10")->fetchAll();
+        $offerProfileParts = [];
+        if ($schema['member_municipality']) $offerProfileParts[] = "NULLIF(TRIM(u.municipality), '')";
+        if ($schema['city']) $offerProfileParts[] = "NULLIF(TRIM(u.city), '')";
+        $memberOfferProfileLocation = $offerProfileParts ? "NULLIF(CONCAT_WS(', ', " . implode(', ', $offerProfileParts) . "), '')" : 'NULL';
+        $clinicOfferProfileParts = [];
+        if ($schema['clinic_city']) $clinicOfferProfileParts[] = "NULLIF(TRIM(facility.city), '')";
+        if ($schema['clinic_province']) $clinicOfferProfileParts[] = "NULLIF(TRIM(facility.province), '')";
+        $clinicOfferProfileLocation = $clinicOfferProfileParts ? "NULLIF(CONCAT_WS(', ', " . implode(', ', $clinicOfferProfileParts) . "), '')" : 'NULL';
+        $locationCandidates[] = "CASE WHEN u.role = 'clinic' THEN COALESCE({$clinicOfferProfileLocation}, {$memberOfferProfileLocation}) ELSE {$memberOfferProfileLocation} END";
+        $offerLocationExpr = 'COALESCE(' . implode(', ', $locationCandidates) . ", 'Unspecified')";
+        $offerLocationJoins = ' FROM community_posts cp LEFT JOIN uinfo u ON u.id = cp.user_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
+        $offerLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE cp.post_type = 'donation' GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
+        $availableOfferWhere = $schema['donation_status'] ? "cp.post_type = 'donation' AND cp.donation_status = 'available'" : "cp.post_type = 'donation'";
+        $availableOfferLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE {$availableOfferWhere} GROUP BY label ORDER BY total DESC LIMIT 10")->fetchAll();
         $offerTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' AND created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $offerTrendStmt->execute([':trend_start' => $trendStart]);
         $offerTrend = $offerTrendStmt->fetchAll();
