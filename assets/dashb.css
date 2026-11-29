@@ -444,16 +444,12 @@ table.admin-table th {
     font-weight: 700;
 }
 
-.admin-overview-first-title {
-    margin-top: 0;
-}
-
 .admin-analytics-section + .admin-analytics-section {
     margin-top: 26px;
 }
 
-.admin-offer-stat-grid {
-    margin-bottom: 24px;
+.admin-stat-grid.admin-overview-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .admin-stat {
@@ -506,7 +502,7 @@ table.admin-table th {
 .admin-panel.admin-chart-panel {
     display: flex;
     min-width: 0;
-    min-height: 350px;
+    min-height: 320px;
     flex-direction: column;
     margin: 0;
     padding: 22px;
@@ -539,7 +535,11 @@ table.admin-table th {
 }
 
 .admin-chart-canvas-wrap.is-doughnut {
-    height: 280px;
+    height: 225px;
+}
+
+.admin-panel.admin-chart-panel-doughnut {
+    min-height: 300px;
 }
 
 .admin-chart-empty {
@@ -737,6 +737,10 @@ table.admin-table th {
     .admin-stat-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .admin-stat-grid.admin-overview-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 820px) {
@@ -789,13 +793,17 @@ table.admin-table th {
     }
 
     .admin-panel.admin-chart-panel {
-        min-height: 320px;
+        min-height: 300px;
         padding: 17px;
+    }
+
+    .admin-panel.admin-chart-panel-doughnut {
+        min-height: 280px;
     }
 
     .admin-chart-canvas-wrap,
     .admin-chart-canvas-wrap.is-doughnut {
-        height: 250px;
+        height: 210px;
     }
 
     .admin-role {
