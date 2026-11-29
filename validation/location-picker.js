@@ -1,8 +1,5 @@
 (function () {
     'use strict';
-    if (!window.L) return;
-
-    const bounds = L.latLngBounds([4.0, 114.0], [21.7, 127.5]);
     const initialized = new WeakSet();
     const dialogHooks = new WeakSet();
 
@@ -13,8 +10,6 @@
         const latInput = root.querySelector('[data-location-latitude]');
         const lngInput = root.querySelector('[data-location-longitude]');
         const status = root.querySelector('[data-location-status]');
-        if (!mapElement || !latInput || !lngInput) return;
-
         const provinceSelect = root.querySelector('[data-location-province]');
         const citySelect = root.querySelector('[data-location-city]');
         const barangaySelect = root.querySelector('[data-location-barangay]');
@@ -121,6 +116,13 @@
         }
         initializeLocationSelects();
 
+        if (!mapElement || !latInput || !lngInput || !window.L) {
+            const form = root.closest('form');
+            if (form && !form.dataset.locationValidationBound) form.dataset.locationValidationBound = '1';
+            return;
+        }
+
+        const bounds = L.latLngBounds([4.0, 114.0], [21.7, 127.5]);
         const map = L.map(mapElement, {
             center: [12.8797, 121.7740], zoom: 5, minZoom: 5, maxZoom: 18,
             maxBounds: bounds, maxBoundsViscosity: 1.0, scrollWheelZoom: false

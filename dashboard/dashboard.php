@@ -899,7 +899,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     </select>
                 </label>
             </div>
-            <?php blife_location_picker($provinces, 'donation', 'donationCreateMap', []); ?>
+            <?php blife_location_picker($provinces, 'donation', 'donationCreateMap', [], null, false); ?>
                 <div class="form-row">
                     <label>Available date <span class="optional">(optional)</span>
                         <input type="date" name="donation_available_date" min="<?= h(date('Y-m-d')) ?>">
@@ -1178,7 +1178,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                     <label>Blood type<select name="blood_type" required><option value="">Select</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>"><?= h($type) ?></option><?php endforeach; ?></select></label>
                                     <label>Units<input type="number" name="units" min="1" max="20" value="1" required></label>
                                 </div>
-                                <?php blife_location_picker($philippineProvinces, 'request', 'requestCreateMap', [], 'location'); ?>
+                                <?php blife_location_picker($philippineProvinces, 'request', 'requestCreateMap', [], 'location', false); ?>
                                 <label>Urgency
                                     <select name="urgency" required>
                                         <option value="routine">Routine</option>
