@@ -377,3 +377,7 @@ body.js-ready .reveal.visible { opacity: 1; transform: translateY(0); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   body.js-ready .reveal { opacity: 1; transform: none; }
 }
+.system-announcement { padding: 11px 0; color: #27364b; background: #fff6e6; border-bottom: 1px solid #f2dfb7; font-weight: 650; }
+.system-announcement .container { display: flex; align-items: center; gap: 10px; }
+.system-announcement i { color: #c9252b; }
+

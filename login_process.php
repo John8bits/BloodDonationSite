@@ -3,6 +3,7 @@
 session_start();
 
 require_once __DIR__ . "/config/database.php";
+require_once __DIR__ . "/config/auth.php";
 
 header('Content-Type: application/json');
 
@@ -168,6 +169,12 @@ try {
     }
 
 
+    if (platform_maintenance_enabled() && ($user['role'] ?? 'user') !== 'admin') {
+        http_response_code(503);
+        echo json_encode(['success' => false, 'message' => 'BLife PH is temporarily unavailable while maintenance is in progress.']);
+        exit;
+    }
+
     // Login successful
     session_regenerate_id(true);
 
@@ -193,6 +200,21 @@ try {
             ':user_agent' => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)
         ]);
         $pdo->prepare('UPDATE member_sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE user_id = :user_id AND last_seen_at < DATE_SUB(NOW(), INTERVAL 30 DAY)')->execute([':user_id' => (int) $user['id']]);
+    }
+
+    if ($_SESSION['role'] === 'admin') {
+        $adminSessionTable = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admin_sessions'");
+        $adminSessionTable->execute();
+        if ((int) $adminSessionTable->fetchColumn() > 0) {
+            $pdo->prepare('INSERT INTO admin_sessions (user_id, session_hash, user_agent) VALUES (:user_id, :session_hash, :user_agent)')
+                ->execute([
+                    ':user_id' => (int) $user['id'],
+                    ':session_hash' => hash('sha256', session_id()),
+                    ':user_agent' => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)
+                ]);
+            $pdo->prepare('UPDATE admin_sessions SET revoked_at = COALESCE(revoked_at, NOW()) WHERE user_id = :user_id AND last_seen_at < DATE_SUB(NOW(), INTERVAL 30 DAY)')
+                ->execute([':user_id' => (int) $user['id']]);
+        }
     }
 
 

@@ -5,8 +5,6 @@
     const philippinesBounds = L.latLngBounds([4.0, 114.0], [21.7, 127.5]);
     const philippinesDisplayBounds = L.latLngBounds([4.2, 116.5], [21.4, 127.1]);
     const defaultMapCenter = [12.5, 121.0];
-    const defaultMapZoom = 5.5;
-    const nearbyRadiusKm = 50;
 
     function textNode(tag, className, text) {
         const node = document.createElement(tag);
@@ -65,6 +63,10 @@
     function normalized(value) { return String(value || '').trim().toLocaleLowerCase(); }
 
     async function loadMap(element) {
+        const nearbyRadiusKm = [25, 50, 100, 200].includes(Number(element.dataset.nearbyRadius)) ? Number(element.dataset.nearbyRadius) : 50;
+        const defaultMapZoom = [5, 5.5, 6].includes(Number(element.dataset.defaultZoom)) ? Number(element.dataset.defaultZoom) : 5.5;
+        const showRequests = element.dataset.showRequests !== '0';
+        const showOffers = element.dataset.showOffers !== '0';
         const page = element.closest('.blood-map-page');
         const status = page.querySelector('[data-blood-map-status]');
         const filterForm = page.querySelector('[data-blood-map-filters]');
@@ -318,6 +320,8 @@
             const selectedBlood = filters['blood-type'].value;
             const selectedUrgency = filters.urgency.value;
             return items.filter(item => {
+                if (item.type === 'request' && !showRequests) return false;
+                if (item.type === 'donation' && !showOffers) return false;
                 if (selectedType !== 'all' && item.type !== selectedType) return false;
                 if (selectedBlood !== 'all' && normalized(item.blood_type) !== normalized(selectedBlood)) return false;
                 if (selectedUrgency !== 'all' && (item.type !== 'request' || normalized(item.urgency) !== selectedUrgency)) return false;
@@ -399,7 +403,7 @@
             updateUrgencyVisibility(); renderMarkers();
         });
         filterForm.addEventListener('reset', () => window.setTimeout(() => {
-            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = 'Show Nearby (50 km)';
+            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
             updateUrgencyVisibility(); renderMarkers();
         }, 0));
 
@@ -424,7 +428,7 @@
             }
             if (!focused) { locationStatus.textContent = 'No mapped city or province matches that search.'; return; }
             isDefaultOverview = false;
-            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = 'Show Nearby (50 km)';
+            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
             locationStatus.textContent = `Map centered on ${label}.`;
             setLocationsPanel(false);
             locationsToggle.focus();

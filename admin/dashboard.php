@@ -2,6 +2,7 @@
 session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../includes/system_settings.php';
 require_admin('../login.php', '../dashboard/dashboard.php');
 
 $firstName = (string) ($_SESSION['first_name'] ?? '');
@@ -34,7 +35,22 @@ function admin_column_exists(PDO $pdo, string $table, string $column): bool
     return (int) $stmt->fetchColumn() > 0;
 }
 
+function admin_policy_fallback_text(string $file): string
+{
+    ob_start();
+    require $file;
+    $html = (string) ob_get_clean();
+    $html = preg_replace('/<p\b[^>]*class=["\'][^"\']*legal-updated[^"\']*["\'][^>]*>.*?<\/p>/is', '', $html);
+    $html = preg_replace_callback('/<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)<\/a>/is', static fn(array $match): string => strip_tags($match[2]) . ' (' . $match[1] . ')', (string) $html);
+    $html = preg_replace('/<li\b[^>]*>/i', '• ', (string) $html);
+    $text = preg_replace('/<br\s*\/?\s*>/i', "\n", $html);
+    $text = preg_replace('/<\/(?:p|li|h[1-6])\s*>/i', "\n\n", (string) $text);
+    return trim(html_entity_decode(strip_tags((string) $text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+
 $pdo = (new Database())->getConnection();
+$requestExpirationSql = blife_request_expiration_sql($pdo, 'br');
+$offerExpirationSql = blife_offer_expiration_sql($pdo, 'cp');
 $csrfToken = $_SESSION['csrf_token'];
 $currentPage = isset($_GET['page']) && is_string($_GET['page']) ? $_GET['page'] : 'overview';
 $sections = [
@@ -101,9 +117,9 @@ $stats = [
     'members' => (int) $pdo->query("SELECT COUNT(*) FROM uinfo WHERE role = 'user'")->fetchColumn(),
     'donors' => $schema['donor_available'] ? (int) $pdo->query("SELECT COUNT(*) FROM uinfo WHERE donor_available = 1 AND role = 'user'{$activeDonorCondition}")->fetchColumn() : 0,
     'requests' => $schema['requests'] ? (int) $pdo->query('SELECT COUNT(*) FROM blood_requests')->fetchColumn() : 0,
-    'open' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests WHERE status = 'open' AND needed_by >= CURDATE()")->fetchColumn() : 0,
+    'open' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests br WHERE br.status = 'open' AND br.needed_by >= CURDATE() AND {$requestExpirationSql}")->fetchColumn() : 0,
     'fulfilled' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests WHERE status = 'fulfilled'")->fetchColumn() : 0,
-    'closed' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests WHERE status IN ('cancelled', 'expired') OR (status = 'open' AND needed_by < CURDATE())")->fetchColumn() : 0,
+    'closed' => $schema['requests'] ? (int) $pdo->query("SELECT COUNT(*) FROM blood_requests br WHERE br.status IN ('cancelled', 'expired') OR (br.status = 'open' AND (br.needed_by < CURDATE() OR NOT ({$requestExpirationSql})))")->fetchColumn() : 0,
     'reports' => ($schema['interactions'] ? (int) $pdo->query("SELECT COUNT(*) FROM post_interactions WHERE interaction = 'report'")->fetchColumn() : 0)
         + ($schema['message_report_status'] ? (int) $pdo->query("SELECT COUNT(*) FROM member_message_reports WHERE status = 'pending'")->fetchColumn() : 0),
     'responses' => $schema['responses'] ? (int) $pdo->query('SELECT COUNT(*) FROM request_responses')->fetchColumn() : 0
@@ -135,7 +151,8 @@ $accountRegistrationTrend = [];
 $offerAccountBreakdown = [];
 $clinicRows = [];
 $moderationGuidelines = '';
-$platformInfo = '';
+$contentModerationRules = 'Do not allow spam, harassment, impersonation, fraudulent requests, or private medical information without permission.';
+$platformSettings = [];
 
 if ($currentPage === 'members') {
     $conditions = ["role = 'user'"];
@@ -313,14 +330,15 @@ if ($currentPage === 'activity' && $schema['activity']) {
     $rows = $stmt->fetchAll();
 }
 
-if ($currentPage === 'settings' && $schema['settings']) {
-    $settingsStmt = $pdo->query("SELECT setting_key, setting_value FROM platform_settings WHERE setting_key IN ('platform_info', 'moderation_guidelines')");
+if (in_array($currentPage, ['settings', 'reports'], true) && $schema['settings']) {
+    $settingsStmt = $pdo->query('SELECT setting_key, setting_value, updated_at FROM platform_settings');
     foreach ($settingsStmt->fetchAll() as $settingRow) {
-        if ($settingRow['setting_key'] === 'platform_info') {
-            $platformInfo = $settingRow['setting_value'];
-        } elseif ($settingRow['setting_key'] === 'moderation_guidelines') {
+        $platformSettings[$settingRow['setting_key']] = $settingRow['setting_value'];
+        $platformSettings[$settingRow['setting_key'] . '_updated_at'] = $settingRow['updated_at'];
+        if ($settingRow['setting_key'] === 'moderation_guidelines') {
             $moderationGuidelines = $settingRow['setting_value'];
         }
+        if ($settingRow['setting_key'] === 'content_moderation_rules') $contentModerationRules = $settingRow['setting_value'];
     }
 }
 
@@ -328,7 +346,7 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
     $trendStart = (new DateTimeImmutable('first day of this month'))->modify('-11 months')->format('Y-m-d');
     if ($schema['requests']) {
         $bloodBreakdown = $pdo->query('SELECT blood_type AS label, COUNT(*) AS total FROM blood_requests GROUP BY blood_type ORDER BY total DESC')->fetchAll();
-        $activeBloodBreakdown = $pdo->query("SELECT blood_type AS label, COUNT(*) AS total FROM blood_requests WHERE status = 'open' AND needed_by >= CURDATE() GROUP BY blood_type ORDER BY total DESC")->fetchAll();
+        $activeBloodBreakdown = $pdo->query("SELECT br.blood_type AS label, COUNT(*) AS total FROM blood_requests br WHERE br.status = 'open' AND br.needed_by >= CURDATE() AND {$requestExpirationSql} GROUP BY br.blood_type ORDER BY total DESC")->fetchAll();
         $requestProfileParts = [];
         if ($schema['member_municipality']) $requestProfileParts[] = "NULLIF(TRIM(u.municipality), '')";
         if ($schema['city']) $requestProfileParts[] = "NULLIF(TRIM(u.city), '')";
@@ -341,7 +359,7 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $requestLocationExpr = "COALESCE(NULLIF(CONCAT_WS(', ', {$requestCity}, NULLIF(TRIM(br.location), '')), ''), CASE WHEN u.role = 'clinic' THEN COALESCE({$clinicProfileLocation}, {$memberProfileLocation}) ELSE {$memberProfileLocation} END, 'Unspecified')";
         $requestJoins = ' FROM blood_requests br LEFT JOIN uinfo u ON u.id = br.requester_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
         $cityBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
-        $activeRequestLocationBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} WHERE br.status = 'open' AND br.needed_by >= CURDATE() GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
+        $activeRequestLocationBreakdown = $pdo->query("SELECT {$requestLocationExpr} AS label, COUNT(*) AS total{$requestJoins} WHERE br.status = 'open' AND br.needed_by >= CURDATE() AND {$requestExpirationSql} GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
         $statusBreakdown = $pdo->query("SELECT CASE WHEN status = 'open' AND needed_by < CURDATE() THEN 'expired' ELSE status END AS label, COUNT(*) AS total FROM blood_requests GROUP BY label ORDER BY total DESC")->fetchAll();
         $requestTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM blood_requests WHERE created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $requestTrendStmt->execute([':trend_start' => $trendStart]);
@@ -349,8 +367,8 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
     }
     if ($schema['posts']) {
         if ($schema['donation_status']) {
-            $offerStats['available'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts WHERE post_type = 'donation' AND donation_status = 'available'")->fetchColumn();
-            $offerStatusBreakdown = $pdo->query("SELECT donation_status AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' GROUP BY donation_status ORDER BY total DESC")->fetchAll();
+            $offerStats['available'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts cp WHERE cp.post_type = 'donation' AND cp.donation_status = 'available' AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND {$offerExpirationSql}")->fetchColumn();
+            $offerStatusBreakdown = $pdo->query("SELECT cp.donation_status AS label, COUNT(*) AS total FROM community_posts cp WHERE cp.post_type = 'donation' AND {$offerExpirationSql} GROUP BY cp.donation_status ORDER BY total DESC")->fetchAll();
         } else {
             // The status migration defines existing offers as available; older schemas cannot yet record later status changes.
             $offerStats['available'] = (int) $pdo->query("SELECT COUNT(*) FROM community_posts WHERE post_type = 'donation'")->fetchColumn();
@@ -360,8 +378,8 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         }
         $offerBloodBreakdown = $pdo->query("SELECT donation_blood_type AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' GROUP BY donation_blood_type ORDER BY total DESC")->fetchAll();
         $availableOfferBloodBreakdown = $schema['donation_status']
-            ? $pdo->query("SELECT donation_blood_type AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' AND donation_status = 'available' GROUP BY donation_blood_type ORDER BY total DESC")->fetchAll()
-            : $offerBloodBreakdown;
+            ? $pdo->query("SELECT cp.donation_blood_type AS label, COUNT(*) AS total FROM community_posts cp WHERE cp.post_type = 'donation' AND cp.donation_status = 'available' AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND {$offerExpirationSql} GROUP BY cp.donation_blood_type ORDER BY total DESC")->fetchAll()
+            : $pdo->query("SELECT cp.donation_blood_type AS label, COUNT(*) AS total FROM community_posts cp WHERE cp.post_type = 'donation' AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND {$offerExpirationSql} GROUP BY cp.donation_blood_type ORDER BY total DESC")->fetchAll();
         $structuredLocationParts = [];
         foreach (['donation_barangay', 'donation_city', 'donation_province'] as $locationColumn) {
             $hasColumn = match ($locationColumn) {
@@ -386,7 +404,7 @@ if ($currentPage === 'overview' || $currentPage === 'analytics') {
         $offerLocationExpr = 'COALESCE(' . implode(', ', $locationCandidates) . ", 'Unspecified')";
         $offerLocationJoins = ' FROM community_posts cp LEFT JOIN uinfo u ON u.id = cp.user_id' . ($schema['clinics'] ? ' LEFT JOIN clinic_profiles facility ON facility.user_id = u.id' : '');
         $offerLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE cp.post_type = 'donation' GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
-        $availableOfferWhere = $schema['donation_status'] ? "cp.post_type = 'donation' AND cp.donation_status = 'available'" : "cp.post_type = 'donation'";
+        $availableOfferWhere = $schema['donation_status'] ? "cp.post_type = 'donation' AND cp.donation_status = 'available' AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND {$offerExpirationSql}" : "cp.post_type = 'donation' AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND {$offerExpirationSql}";
         $availableOfferLocationBreakdown = $pdo->query("SELECT {$offerLocationExpr} AS label, COUNT(*) AS total{$offerLocationJoins} WHERE {$availableOfferWhere} GROUP BY label ORDER BY total DESC, label ASC")->fetchAll();
         $offerTrendStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at, '%Y-%m') AS label, COUNT(*) AS total FROM community_posts WHERE post_type = 'donation' AND created_at >= :trend_start GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY label");
         $offerTrendStmt->execute([':trend_start' => $trendStart]);
@@ -711,6 +729,7 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                     <p class="empty-state">No community posts found.</p><?php endif; ?>
             </div>
         <?php elseif ($currentPage === 'reports'): ?>
+            <?php if ($contentModerationRules !== ''): ?><div class="admin-settings-note"><strong><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Content moderation rules</strong><br><?= nl2br(admin_h($contentModerationRules)) ?></div><?php endif; ?>
             <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
@@ -903,25 +922,76 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                         <p class="empty-state">No recorded admin actions yet.</p><?php endif; ?>
                 </div><?php endif; ?>
         <?php elseif ($currentPage === 'settings'): ?>
-            <?php if (!$schema['settings']): ?>
-                <div class="admin-alert info">Settings storage needs the admin enhancement migration.</div><?php else: ?>
-                <section class="admin-panel">
-                    <h2>Platform information and moderation guidance</h2>
-                    <form class="admin-event-form" method="post" action="action.php"><input type="hidden" name="csrf_token"
-                            value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action"
-                            value="save_settings"><label>Platform information<textarea name="platform_info" rows="4"
-                                maxlength="3000"
-                                required><?= admin_h($platformInfo ?: 'BLife PH helps community members connect about blood requests and potential donation support. The platform does not confirm blood availability, determine medical eligibility, or replace authorized hospitals and blood banks.') ?></textarea></label><label>Moderation
-                            guidelines<textarea name="moderation_guidelines" rows="5" maxlength="3000"
-                                required><?= admin_h($moderationGuidelines ?: 'Review reports in context, remove content that violates community rules, and record a clear reason for moderation. Do not represent content moderation as hospital confirmation or medical verification.') ?></textarea></label><button
-                            class="admin-button">Save settings</button></form>
-                </section><?php endif; ?>
-        <?php endif; ?>
+            <section class="admin-panel admin-system-settings">
+                <header class="admin-settings-heading"><i class="fa-solid fa-gears" aria-hidden="true"></i><div><h2>System Settings</h2><p>Manage BLife PH configuration.</p></div></header>
+                <?php if (!$schema['settings']): ?><div class="admin-alert info">Settings storage is unavailable. Apply the admin modules database migration.</div>
+                <?php else: ?>
+                <nav class="admin-settings-tabs" role="tablist" aria-label="System settings sections">
+                    <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-panel-general" aria-selected="true" data-settings-tab="general"><i class="fa-solid fa-globe"></i> General</button>
+                    <button type="button" role="tab" id="settings-tab-blood" aria-controls="settings-panel-blood" aria-selected="false" data-settings-tab="blood_services"><i class="fa-solid fa-droplet"></i> Blood Services</button>
+                    <button type="button" role="tab" id="settings-tab-community" aria-controls="settings-panel-community" aria-selected="false" data-settings-tab="community"><i class="fa-solid fa-comments"></i> Community</button>
+                    <button type="button" role="tab" id="settings-tab-map" aria-controls="settings-panel-map" aria-selected="false" data-settings-tab="map"><i class="fa-solid fa-map-location-dot"></i> Map</button>
+                    <button type="button" role="tab" id="settings-tab-maintenance" aria-controls="settings-panel-maintenance" aria-selected="false" data-settings-tab="maintenance"><i class="fa-solid fa-screwdriver-wrench"></i> Maintenance</button>
+                </nav>
+                <div class="admin-settings-panels">
+                    <section role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general" data-settings-panel="general">
+                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save general system settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="general">
+                            <div class="admin-settings-two-col"><label>Platform name<input name="platform_name" value="<?= admin_h($platformSettings['platform_name'] ?? 'BLife PH') ?>" maxlength="100" required></label><label>Support email<input type="email" name="support_email" value="<?= admin_h($platformSettings['support_email'] ?? '') ?>" maxlength="254"></label></div>
+                            <label>Description<textarea name="platform_info" rows="3" maxlength="3000" required><?= admin_h($platformSettings['platform_info'] ?? 'BLife PH connects community members about blood requests and potential donation support.') ?></textarea></label>
+                            <label>Contact information<textarea name="contact_information" rows="2" maxlength="500"><?= admin_h($platformSettings['contact_information'] ?? '') ?></textarea></label>
+                            <label>System announcement<textarea name="system_announcement" rows="2" maxlength="500" placeholder="Leave blank to hide the announcement"><?= admin_h($platformSettings['system_announcement'] ?? '') ?></textarea></label>
+                            <button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                        </form>
+                    </section>
+                    <section role="tabpanel" id="settings-panel-blood" aria-labelledby="settings-tab-blood" data-settings-panel="blood_services" hidden>
+                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save blood service settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="blood_services">
+                            <h3 class="admin-settings-subtitle">Blood Requests</h3>
+                            <div class="admin-settings-two-col"><label>Expiration period (days after posting)<input type="number" name="request_expiration_days" min="0" max="365" value="<?= admin_h($platformSettings['request_expiration_days'] ?? '0') ?>" required><small>0 uses the request’s Needed by date only.</small></label><label>Maximum units per request<input type="number" name="request_max_units" min="1" max="20" value="<?= admin_h($platformSettings['request_max_units'] ?? '20') ?>" required></label></div>
+                            <label>Maximum active requests per account<input type="number" name="request_active_limit" min="0" max="50" value="<?= admin_h($platformSettings['request_active_limit'] ?? '0') ?>" required><small>0 means no additional limit.</small></label>
+                            <p class="admin-settings-note">Urgency levels remain Routine, Urgent, and Emergency to preserve existing requests.</p>
+                            <div class="admin-settings-divider"></div><h3 class="admin-settings-subtitle">Donation Offers</h3>
+                            <div class="admin-settings-two-col"><label>Expiration period (days after posting)<input type="number" name="offer_expiration_days" min="0" max="365" value="<?= admin_h($platformSettings['offer_expiration_days'] ?? '0') ?>" required><small>0 uses the offer’s availability date only.</small></label><label>Maximum active offers per account<input type="number" name="offer_active_limit" min="0" max="50" value="<?= admin_h($platformSettings['offer_active_limit'] ?? '0') ?>" required><small>0 means no additional limit.</small></label></div>
+                            <button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                        </form>
+                    </section>
+                    <section role="tabpanel" id="settings-panel-community" aria-labelledby="settings-tab-community" data-settings-panel="community" hidden>
+                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save community settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="community">
+                            <label>Community guidelines<textarea name="moderation_guidelines" rows="5" maxlength="5000" required><?= admin_h($platformSettings['moderation_guidelines'] ?? ($moderationGuidelines ?: 'Review reports in context, remove content that violates community rules, and record a clear reason for moderation.')) ?></textarea></label>
+                            <label>Content moderation rules<textarea name="content_moderation_rules" rows="5" maxlength="5000" required><?= admin_h($platformSettings['content_moderation_rules'] ?? $contentModerationRules) ?></textarea></label>
+                            <p class="admin-settings-note">These rules guide administrators during review. Existing report and moderation actions remain in the Reported Content page.</p>
+                            <button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                        </form>
+                    </section>
+                    <section role="tabpanel" id="settings-panel-map" aria-labelledby="settings-tab-map" data-settings-panel="map" hidden>
+                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save map settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="map">
+                            <div class="admin-settings-two-col"><label>Default Philippines view<select name="map_default_zoom"><option value="5" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '5' ? 'selected' : '' ?>>Wide</option><option value="5.5" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '5.5' ? 'selected' : '' ?>>Standard</option><option value="6" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '6' ? 'selected' : '' ?>>Closer</option></select></label><label>Nearby search radius<select name="map_nearby_radius"><option value="25" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '25' ? 'selected' : '' ?>>25 km</option><option value="50" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '50' ? 'selected' : '' ?>>50 km</option><option value="100" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '100' ? 'selected' : '' ?>>100 km</option><option value="200" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '200' ? 'selected' : '' ?>>200 km</option></select></label></div>
+                            <div class="admin-settings-two-col"><label class="admin-settings-toggle"><input type="checkbox" name="map_show_requests" value="1" <?= ($platformSettings['map_show_requests'] ?? '1') === '1' ? 'checked' : '' ?>><span><strong>Show active Blood Requests</strong></span></label><label class="admin-settings-toggle"><input type="checkbox" name="map_show_offers" value="1" <?= ($platformSettings['map_show_offers'] ?? '1') === '1' ? 'checked' : '' ?>><span><strong>Show available Donation Offers</strong></span></label></div>
+                            <button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                        </form>
+                    </section>
+                    <section role="tabpanel" id="settings-panel-maintenance" aria-labelledby="settings-tab-maintenance" data-settings-panel="maintenance" hidden>
+                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Change system maintenance mode?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="maintenance">
+                            <label class="admin-settings-toggle"><input type="checkbox" name="maintenance_mode" value="1" <?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'checked' : '' ?>><span><strong>Maintenance mode</strong><small>Restrict public pages while administrators retain access.</small></span></label>
+                            <p class="admin-settings-note">System status: <strong><?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'Maintenance enabled' : 'Available' ?></strong></p>
+                            <button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                        </form>
+                    </section>
+                </div><?php endif; ?>
+            </section>        <?php endif; ?>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../validation/admin-clinic-location.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script>
+        const settingsTabs = document.querySelectorAll('[data-settings-tab]');
+        settingsTabs.forEach((tab) => tab.addEventListener('click', () => {
+            settingsTabs.forEach((candidate) => {
+                const active = candidate === tab;
+                candidate.setAttribute('aria-selected', String(active));
+                const panel = document.querySelector(`[data-settings-panel="${candidate.dataset.settingsTab}"]`);
+                if (panel) panel.hidden = !active;
+            });
+        }));
         const menuButton = document.getElementById('adminMenuToggle');
         const sidebar = document.getElementById('adminSidebar');
         menuButton.addEventListener('click', () => {
@@ -938,6 +1008,15 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
         document.querySelectorAll('.event-status-form').forEach((form) => form.addEventListener('submit', (event) => {
             if (form.elements.status.value === 'cancelled' &&
                 !window.confirm('Cancel this donation event announcement?')) event.preventDefault();
+        }));
+        document.querySelectorAll('form[data-admin-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
+            if (form.dataset.confirmed === 'true') return;
+            event.preventDefault();
+            const message = form.dataset.adminConfirm || 'Continue with this action?';
+            const proceed = () => { form.dataset.confirmed = 'true'; form.requestSubmit(); };
+            if (window.Swal) {
+                Swal.fire({icon: 'warning', text: message, showCancelButton: true, confirmButtonColor: '#c52234', confirmButtonText: 'Continue'}).then((result) => { if (result.isConfirmed) proceed(); });
+            } else if (window.confirm(message)) proceed();
         }));
         <?php if (is_array($flash) && isset($flash['message'], $flash['type'])): ?>
         if (window.Swal) {

@@ -4,6 +4,8 @@ session_start();
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/member_session_security.php';
+require_once __DIR__ . '/../includes/system_settings.php';
+require_once __DIR__ . '/../includes/system_settings.php';
 require_once __DIR__ . '/../includes/location_picker.php';
 require_once __DIR__ . '/../includes/blood_donation_map.php';
 
@@ -134,6 +136,10 @@ $donationLocationFieldsAvailable = false;
 
 try {
     $pdo = (new Database())->getConnection();
+    $requestExpirationSql = blife_request_expiration_sql($pdo, 'br');
+    $offerExpirationSql = blife_offer_expiration_sql($pdo, 'cp');
+    $communityGuidelines = blife_system_setting($pdo, 'moderation_guidelines', 'Keep posts respectful and relevant to blood donation and the BLife PH community.');
+    $contentModerationRules = blife_system_setting($pdo, 'content_moderation_rules', 'Do not post spam, harassment, impersonation, fraudulent requests, or private medical information without permission.');
     if (current_role() === 'user' && !member_session_is_active($pdo, $userId)) {
         $_SESSION = [];
         session_destroy();
@@ -378,7 +384,7 @@ try {
         }
         unset($request);
 
-        $requestConditions = ["br.status = 'open'", 'br.needed_by >= CURDATE()', "COALESCE(br.details, '') NOT LIKE '%map-api-test-%'"];
+        $requestConditions = ["br.status = 'open'", 'br.needed_by >= CURDATE()', $requestExpirationSql, "COALESCE(br.details, '') NOT LIKE '%map-api-test-%'"];
         $requestParams = [];
         if ($activePage === 'blood-requests' && $requestUrgencyFilter !== '') {
             $requestConditions[] = 'br.urgency = :urgency_filter';
@@ -435,6 +441,7 @@ try {
             $postConditions[] = '(cp.event_date IS NULL OR cp.event_date >= CURDATE())';
         } elseif ($activePage === 'donation-offers') {
             $postConditions[] = "cp.post_type = 'donation'";
+            $postConditions[] = $offerExpirationSql;
             if ($donationStatusAvailable) $postConditions[] = "cp.donation_status = 'available'";
             if ($donationFieldsAvailable && in_array($offerBloodType, $bloodTypes, true)) {
                 $postConditions[] = 'cp.donation_blood_type = :offer_blood_type';
@@ -853,6 +860,7 @@ $pageTitles = [
 
 function render_post_composer(string $csrfToken, string $initials, bool $donationOnly = false, bool $asModal = false, bool $donationTimeAvailable = false, array $provinces = []): void
 {
+    global $communityGuidelines, $contentModerationRules;
     $formId = $donationOnly ? 'donationPostComposer' : 'postComposer';
     $modalId = $donationOnly ? 'donationOfferModal' : 'createPostModal';
     $modalTitleId = $donationOnly ? 'donationOfferModalTitle' : 'createPostModalTitle';
@@ -902,7 +910,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                 <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="2" required placeholder="Share an update about the BLife PH community"></textarea>
                 <button class="button button-primary" type="submit">Post</button>
             </div>
-            <p class="form-help">Share questions, experiences, or updates related to blood donation and the BLife PH community. Keep posts respectful.</p>
+            <p class="form-help"><?= h($communityGuidelines ?? 'Keep posts respectful and relevant to the BLife PH community.') ?> <?= h($contentModerationRules ?? '') ?></p>
         <?php endif; ?>
     </form>
     <?php if ($donationOnly || $asModal): ?></dialog><?php endif; ?>

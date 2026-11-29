@@ -1,6 +1,11 @@
 <?php
 session_start();
 require_once __DIR__ . '/config/auth.php';
+require_once __DIR__ . '/includes/platform_settings.php';
+
+$siteSettings = blife_public_settings();
+$siteName = trim((string) ($siteSettings['platform_name'] ?? '')) ?: 'BLife PH';
+$siteDescription = trim((string) ($siteSettings['platform_info'] ?? '')) ?: 'A community platform for blood requests, donation offers, and connection.';
 
 $isLoggedIn = is_logged_in();
 $isAdmin = is_admin();
@@ -63,9 +68,9 @@ $steps = [
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="BLife PH connects people who need blood with community members willing to help and participating healthcare institutions.">
+    <meta name="description" content="<?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#dc2626">
-    <title>BLife PH | Connecting Donors. Saving Lives.</title>
+    <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> | Connecting Donors. Saving Lives.</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -76,7 +81,7 @@ $steps = [
 <a class="skip-link" href="#main-content">Skip to content</a>
 <header class="site-header" id="siteHeader">
     <div class="container nav-shell">
-        <a class="brand" href="index.php" aria-label="BLife PH home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="BLife PH" width="70" height="70"></a>
+        <a class="brand" href="index.php" aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="70" height="70"></a>
         <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mainNavigation">
             <span></span><span></span><span></span>
         </button>
@@ -100,6 +105,8 @@ $steps = [
     </div>
 </header>
 
+<?php if (trim((string)($siteSettings['system_announcement'] ?? '')) !== ''): ?><div class="system-announcement" role="status"><div class="container"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> <?= nl2br(htmlspecialchars($siteSettings['system_announcement'], ENT_QUOTES, 'UTF-8')) ?></div></div><?php endif; ?>
+
 <main id="main-content">
     <section class="hero" id="home" aria-labelledby="hero-title">
         <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
@@ -107,7 +114,7 @@ $steps = [
         <div class="container hero-grid">
             <div class="hero-copy reveal">
                 <h1 id="hero-title">Connecting Donors.<br><span>Saving Lives.</span></h1>
-                <p class="hero-lead">BLife PH connects people requesting blood with community members ready to help.</p>
+                <p class="hero-lead"><?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?></p>
                 <div class="hero-actions">
                     <?php if ($isAdmin): ?>
                         <a class="btn btn-primary btn-large" href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Manage Blood Requests <?= landing_icon('arrow') ?></a>
@@ -179,27 +186,27 @@ $steps = [
         </div></div>
     </section>
 
-    <section class="contact-strip" id="contact" aria-labelledby="contact-title"><div class="container contact-inner"><div><span class="section-kicker">Contact</span><h2 id="contact-title">Need help?</h2><p>For clinical questions, contact your healthcare facility. A public BLife PH support contact is not currently listed.</p></div></div></section>
+    <section class="contact-strip" id="contact" aria-labelledby="contact-title"><div class="container contact-inner"><div><span class="section-kicker">Contact</span><h2 id="contact-title">Need help?</h2><p>For clinical questions, contact your healthcare facility.<?php if (!empty($siteSettings['support_email'])): ?> For platform support, email <a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a>.<?php elseif (!empty($siteSettings['contact_information'])): ?> <?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?><?php else: ?> A public BLife PH support contact is not currently listed.<?php endif; ?></p></div></div></section>
 </main>
 
 <footer class="site-footer">
     <div class="container footer-grid">
-        <div class="footer-brand"><a class="brand" href="index.php" aria-label="BLife PH home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="BLife PH" width="70" height="70"></a><p>A community platform for blood requests, donation offers, and connection.</p><small class="footer-disclaimer">Not a substitute for medical evaluation or emergency care.</small></div>
+        <div class="footer-brand"><a class="brand" href="index.php" aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="70" height="70"></a><p><?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?></p><?php if (!empty($siteSettings['support_email'])): ?><p><a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a></p><?php endif; ?><?php if (!empty($siteSettings['contact_information'])): ?><p><?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?></p><?php endif; ?><small class="footer-disclaimer">Not a substitute for medical evaluation or emergency care.</small></div>
         <div class="footer-column"><h2>Explore</h2><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About Us</a><a href="#healthcare-partners">For Facilities</a><a href="#contact">Contact</a></div>
         <div class="footer-column"><h2>Platform</h2><a href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Blood Requests</a><a href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Donation Offers</a><a href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>">Blood Donation Map</a><a href="#faq">FAQs</a></div>
         <div class="footer-column footer-legal"><h2>Policies</h2><a href="privacy.php" data-policy-dialog-open="privacyPolicyDialog">Privacy Policy</a><a href="terms.php" data-policy-dialog-open="termsDialog">Terms &amp; Conditions</a></div>
     </div>
-    <div class="container footer-bottom"><span>© <?= date('Y') ?> BLife PH. All rights reserved.</span></div>
+    <div class="container footer-bottom"><span>© <?= date('Y') ?> <?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>. All rights reserved.</span></div>
 </footer>
 <dialog class="legal-dialog" id="privacyPolicyDialog" aria-labelledby="privacyPolicyDialogTitle">
-    <header class="legal-dialog-header"><div><span class="section-kicker">BLife PH</span><h2 id="privacyPolicyDialogTitle">Privacy Policy</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Privacy Policy">×</button></header>
-    <div class="legal-dialog-body"><?php require __DIR__ . '/includes/privacy_policy_content.php'; ?></div>
-    <footer class="legal-dialog-footer"><span>Updated November 25, 2026</span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
+    <header class="legal-dialog-header"><div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span><h2 id="privacyPolicyDialogTitle">Privacy Policy</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Privacy Policy">×</button></header>
+    <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['privacy_policy'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['privacy_policy'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/privacy_policy_content.php'; endif; ?></div>
+    <footer class="legal-dialog-footer"><span>Updated <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?></span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
 </dialog>
 <dialog class="legal-dialog" id="termsDialog" aria-labelledby="termsDialogTitle">
-    <header class="legal-dialog-header"><div><span class="section-kicker">BLife PH</span><h2 id="termsDialogTitle">Terms &amp; Conditions</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Terms and Conditions">×</button></header>
-    <div class="legal-dialog-body"><?php require __DIR__ . '/includes/terms_content.php'; ?></div>
-    <footer class="legal-dialog-footer"><span>Updated November 25, 2026</span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
+    <header class="legal-dialog-header"><div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span><h2 id="termsDialogTitle">Terms &amp; Conditions</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Terms and Conditions">×</button></header>
+    <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['terms_conditions'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['terms_conditions'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/terms_content.php'; endif; ?></div>
+    <footer class="legal-dialog-footer"><span>Updated <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
 </dialog>
 <script src="assets/landing.js" defer></script>
 </body>

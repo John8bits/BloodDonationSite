@@ -1,13 +1,19 @@
 <?php
+require_once __DIR__ . '/platform_settings.php';
 function blife_render_blood_donation_map(string $apiUrl, string $requestHref, string $offerHref, bool $clinicPanel = false): void
 {
     $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    $settings = blife_public_settings();
+    $radius = in_array((string)($settings['map_nearby_radius'] ?? '50'), ['25','50','100','200'], true) ? (string)$settings['map_nearby_radius'] : '50';
+    $zoom = in_array((string)($settings['map_default_zoom'] ?? '5.5'), ['5','5.5','6'], true) ? (string)$settings['map_default_zoom'] : '5.5';
+    $showRequests = ($settings['map_show_requests'] ?? '1') === '1';
+    $showOffers = ($settings['map_show_offers'] ?? '1') === '1';
     ?>
     <section class="blood-map-page" aria-label="Blood donation map">
         <div class="blood-map-toolbar">
             <p class="blood-map-nearby-count" data-nearby-count aria-live="polite">Nearby counts unavailable</p>
             <div class="blood-map-toolbar-actions">
-                <button class="blood-map-nearby" type="button" data-nearby-toggle aria-pressed="false" disabled>Show Nearby (50 km)</button>
+                <button class="blood-map-nearby" type="button" data-nearby-toggle aria-pressed="false" disabled>Show Nearby (<?= $escape($radius) ?> km)</button>
                 <button class="blood-map-refresh" type="button" data-map-refresh>Refresh posts</button>
             </div>
         </div>
@@ -15,8 +21,8 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
         <div class="blood-map-map-shell">
             <div class="blood-map-map-info">
                 <div class="blood-map-legend" aria-label="Map legend">
-                    <span><i class="fa-solid fa-droplet request-map-symbol" aria-hidden="true"></i> Blood request</span>
-                    <span><i class="fa-solid fa-hand-holding-heart offer-map-symbol" aria-hidden="true"></i> Donation offer</span>
+                    <?php if ($showRequests): ?><span><i class="fa-solid fa-droplet request-map-symbol" aria-hidden="true"></i> Blood request</span><?php endif; ?>
+                    <?php if ($showOffers): ?><span><i class="fa-solid fa-hand-holding-heart offer-map-symbol" aria-hidden="true"></i> Donation offer</span><?php endif; ?>
                 </div>
                 <div class="blood-map-controls" aria-label="Map controls">
                     <button class="blood-map-view-full" type="button" data-map-fullscreen><i class="fa-solid fa-maximize" aria-hidden="true"></i> View Full Map</button>
@@ -59,7 +65,7 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
                 </div>
                 <small class="blood-map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></small>
             </div>
-            <div class="blood-map-canvas" data-blood-map data-endpoint="<?= $escape($apiUrl) ?>" data-request-href="<?= $escape($requestHref) ?>" data-offer-href="<?= $escape($offerHref) ?>" data-clinic-panel="<?= $clinicPanel ? '1' : '0' ?>" role="application" aria-label="Interactive map of blood requests and donation offers in the Philippines"></div>
+            <div class="blood-map-canvas" data-blood-map data-endpoint="<?= $escape($apiUrl) ?>" data-request-href="<?= $escape($requestHref) ?>" data-offer-href="<?= $escape($offerHref) ?>" data-clinic-panel="<?= $clinicPanel ? '1' : '0' ?>" data-nearby-radius="<?= $escape($radius) ?>" data-default-zoom="<?= $escape($zoom) ?>" data-show-requests="<?= $showRequests ? '1' : '0' ?>" data-show-offers="<?= $showOffers ? '1' : '0' ?>" role="application" aria-label="Interactive map of blood requests and donation offers in the Philippines"></div>
         </div>
     </section>
     <?php

@@ -364,24 +364,93 @@ try {
             admin_action_redirect('Donation event status updated.', 'success', 'events');
 
         case 'save_settings':
-            $platformInfo = trim($_POST['platform_info'] ?? '');
-            $guidelines = trim($_POST['moderation_guidelines'] ?? '');
-            if ($platformInfo === '' || strlen($platformInfo) > 3000 || $guidelines === '' || strlen($guidelines) > 3000) {
-                throw new InvalidArgumentException('Enter platform information and moderation guidance (up to 3,000 characters each).');
+            if (!is_admin()) throw new RuntimeException('Administrator access is required to change system settings.');
+            $roleStmt = $pdo->prepare("SELECT role FROM uinfo WHERE id = :id LIMIT 1 FOR UPDATE");
+            $roleStmt->execute([':id' => $adminId]);
+            if ($roleStmt->fetchColumn() !== 'admin') throw new RuntimeException('This account no longer has administrator access.');
+            if (!admin_action_column_exists($pdo, 'platform_settings', 'setting_value')) throw new RuntimeException('Settings storage is unavailable. Apply the admin modules database migration.');
+            $section = $_POST['settings_section'] ?? '';
+            $allowed = [
+                'general' => ['platform_name', 'platform_info', 'support_email', 'contact_information', 'system_announcement'],
+                'blood_services' => ['request_expiration_days', 'offer_expiration_days', 'request_max_units', 'request_active_limit', 'offer_active_limit'],
+                'community' => ['moderation_guidelines', 'content_moderation_rules'],
+                'map' => ['map_nearby_radius', 'map_default_zoom', 'map_show_requests', 'map_show_offers'],
+                'maintenance' => ['maintenance_mode']
+            ];
+            if (!isset($allowed[$section])) throw new InvalidArgumentException('Choose a valid settings section.');
+            $settings = [];
+            foreach ($allowed[$section] as $key) {
+                if (in_array($key, ['map_show_requests', 'map_show_offers', 'maintenance_mode'], true)) {
+                    $settings[$key] = isset($_POST[$key]) && $_POST[$key] === '1' ? '1' : '0';
+                } elseif (isset($_POST[$key]) && is_string($_POST[$key])) {
+                    $settings[$key] = trim($_POST[$key]);
+                }
             }
-            if (!admin_action_column_exists($pdo, 'platform_settings', 'setting_value')) {
-                throw new RuntimeException('Apply the admin enhancement migration before saving settings.');
+            if ($section === 'general') {
+                if (($settings['platform_name'] ?? '') === '' || strlen($settings['platform_name']) > 100 || ($settings['platform_info'] ?? '') === '' || strlen($settings['platform_info']) > 3000 || strlen($settings['support_email'] ?? '') > 254 || (($settings['support_email'] ?? '') !== '' && !filter_var($settings['support_email'], FILTER_VALIDATE_EMAIL)) || strlen($settings['contact_information'] ?? '') > 500 || strlen($settings['system_announcement'] ?? '') > 500) throw new InvalidArgumentException('Review the platform details, support email, contact information, and announcement.');
+            } elseif ($section === 'blood_services') {
+                $ranges = ['request_expiration_days' => [0, 365], 'offer_expiration_days' => [0, 365], 'request_max_units' => [1, 20], 'request_active_limit' => [0, 50], 'offer_active_limit' => [0, 50]];
+                foreach ($ranges as $key => [$min, $max]) {
+                    $number = filter_var($settings[$key] ?? null, FILTER_VALIDATE_INT);
+                    if ($number === false || $number < $min || $number > $max) throw new InvalidArgumentException('Review the blood service limits and expiration periods.');
+                    $settings[$key] = (string) $number;
+                }
+            } elseif ($section === 'community') {
+                if (($settings['moderation_guidelines'] ?? '') === '' || strlen($settings['moderation_guidelines']) > 5000 || ($settings['content_moderation_rules'] ?? '') === '' || strlen($settings['content_moderation_rules']) > 5000) throw new InvalidArgumentException('Community guidance and content rules are required and must be under 5,000 characters.');
+            } elseif ($section === 'map') {
+                $radius = filter_var($settings['map_nearby_radius'] ?? null, FILTER_VALIDATE_INT);
+                if ($radius === false || !in_array($radius, [25, 50, 100, 200], true) || !in_array($settings['map_default_zoom'] ?? '', ['5', '5.5', '6'], true)) throw new InvalidArgumentException('Choose a supported Philippines map view and nearby radius.');
+                $settings['map_nearby_radius'] = (string) $radius;
             }
-            $stmt = $pdo->prepare(
-                'INSERT INTO platform_settings (setting_key, setting_value, updated_by)
-                 VALUES (:setting_key, :setting_value, :updated_by)
-                 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)'
-            );
-            $stmt->execute([':setting_key' => 'platform_info', ':setting_value' => $platformInfo, ':updated_by' => $adminId]);
-            $stmt->execute([':setting_key' => 'moderation_guidelines', ':setting_value' => $guidelines, ':updated_by' => $adminId]);
-            $log('update_admin_settings', 'platform_settings', 0, 'Platform information and moderation guidance updated.', 'Admin settings');
+            $stmt = $pdo->prepare('INSERT INTO platform_settings (setting_key, setting_value, updated_by) VALUES (:setting_key, :setting_value, :updated_by) ON DUPLICATE KEY UPDATE updated_at = IF(setting_value <> VALUES(setting_value), CURRENT_TIMESTAMP, updated_at), updated_by = VALUES(updated_by), setting_value = VALUES(setting_value)');
+            foreach ($settings as $settingKey => $settingValue) $stmt->execute([':setting_key' => $settingKey, ':setting_value' => $settingValue, ':updated_by' => $adminId]);
+            $log('update_system_settings', 'platform_settings', 0, 'Updated system settings section: ' . $section . '.', 'Admin system settings');
             $pdo->commit();
-            admin_action_redirect('Platform settings saved.', 'success', 'settings');
+            admin_action_redirect('Settings saved.', 'success', 'settings');
+        case 'change_admin_password':
+            $currentPassword = $_POST['current_password'] ?? '';
+            $newPassword = $_POST['new_password'] ?? '';
+            $confirmPassword = $_POST['confirm_password'] ?? '';
+            if (strlen($currentPassword) > 4096 || strlen($newPassword) < 12 || strlen($newPassword) > 4096 || $newPassword !== $confirmPassword) {
+                throw new InvalidArgumentException('Use a new password of at least 12 characters and confirm it correctly.');
+            }
+            $passwordStmt = $pdo->prepare("SELECT password FROM uinfo WHERE id = :id AND role = 'admin' FOR UPDATE");
+            $passwordStmt->execute([':id' => $adminId]);
+            $currentHash = $passwordStmt->fetchColumn();
+            if (!is_string($currentHash) || !password_verify($currentPassword, $currentHash)) {
+                throw new InvalidArgumentException('Current password is incorrect.');
+            }
+            if (password_verify($newPassword, $currentHash)) {
+                throw new InvalidArgumentException('Choose a password different from your current password.');
+            }
+            $oldSessionHash = hash('sha256', session_id());
+            $pdo->prepare('UPDATE uinfo SET password = :password WHERE id = :id AND role = \'admin\'')
+                ->execute([':password' => password_hash($newPassword, PASSWORD_DEFAULT), ':id' => $adminId]);
+            $log('change_admin_password', 'uinfo', $adminId, 'Administrator changed their own password.', 'Account security');
+            $pdo->commit();
+            session_regenerate_id(true);
+            if (admin_action_column_exists($pdo, 'admin_sessions', 'session_hash')) {
+                $pdo->prepare('UPDATE admin_sessions SET session_hash = :new_hash, last_seen_at = NOW() WHERE session_hash = :old_hash AND user_id = :user_id AND revoked_at IS NULL')
+                    ->execute([':new_hash' => hash('sha256', session_id()), ':old_hash' => $oldSessionHash, ':user_id' => $adminId]);
+            }
+            admin_action_redirect('Your password was changed.', 'success', 'settings');
+
+        case 'admin_session_revoke':
+            $sessionId = filter_var($_POST['session_id'] ?? null, FILTER_VALIDATE_INT);
+            if (!$sessionId || !admin_action_column_exists($pdo, 'admin_sessions', 'session_hash')) {
+                throw new InvalidArgumentException('Choose an active session to revoke.');
+            }
+            $sessionStmt = $pdo->prepare('SELECT session_hash FROM admin_sessions WHERE id = :id AND user_id = :user_id AND revoked_at IS NULL FOR UPDATE');
+            $sessionStmt->execute([':id' => $sessionId, ':user_id' => $adminId]);
+            $targetHash = $sessionStmt->fetchColumn();
+            if (!is_string($targetHash) || hash_equals(hash('sha256', session_id()), $targetHash)) {
+                throw new InvalidArgumentException('That session cannot be revoked here.');
+            }
+            $pdo->prepare('UPDATE admin_sessions SET revoked_at = NOW() WHERE id = :id AND user_id = :user_id AND revoked_at IS NULL')
+                ->execute([':id' => $sessionId, ':user_id' => $adminId]);
+            $log('revoke_admin_session', 'admin_sessions', $sessionId, 'Administrator revoked another active login session.', 'Account security');
+            $pdo->commit();
+            admin_action_redirect('Login session revoked.', 'success', 'settings');
 
         default:
             throw new InvalidArgumentException('Choose a valid admin action.');
@@ -402,7 +471,7 @@ try {
         'clinic_create' => 'clinics', 'clinic_update' => 'clinics', 'clinic_status' => 'clinics', 'clinic_verification' => 'clinics', 'clinic_password_reset' => 'clinics',
         'request_status' => 'requests', 'request_remove' => 'requests',
         'post_remove' => 'posts', 'event_save' => 'events', 'event_status' => 'events',
-        'save_settings' => 'settings'
+        'save_settings' => 'settings', 'change_admin_password' => 'settings', 'admin_session_revoke' => 'settings'
     ][$action] ?? 'overview');
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) {
@@ -415,5 +484,5 @@ try {
             'values' => array_intersect_key($_POST, array_flip(['facility_name', 'facility_type', 'city', 'province', 'barangay', 'contact_number', 'official_email', 'authorized_representative']))
         ];
     }
-    admin_action_redirect('The admin action failed. Please verify the database migration and try again.', 'error', in_array($action, ['clinic_create','clinic_update','clinic_status','clinic_verification','clinic_password_reset'], true) ? 'clinics' : 'overview');
+    admin_action_redirect('The admin action failed. Please verify the database migration and try again.', 'error', in_array($action, ['clinic_create','clinic_update','clinic_status','clinic_verification','clinic_password_reset'], true) ? 'clinics' : (in_array($action, ['save_settings','change_admin_password','admin_session_revoke'], true) ? 'settings' : 'overview'));
 }

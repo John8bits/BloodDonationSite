@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/post_location_validation.php';
 require_once __DIR__ . '/../includes/philippine_psgc_locations.php';
 require_once __DIR__ . '/../includes/member_session_security.php';
+require_once __DIR__ . '/../includes/system_settings.php';
 $philippineProvinces = require __DIR__ . '/../config/philippine_provinces.php';
 
 require_login('../login.php');
@@ -352,6 +353,14 @@ try {
                 if ((int) $donationColumns->fetchColumn() !== 3) {
                     redirect_member('Donation offers are not enabled yet. Apply database_sql/donation_offers_migration.sql, then try again.', 'error', 'donation-offers');
                 }
+                $offerLimit = blife_system_setting_int($pdo, 'offer_active_limit', 0, 0, 50);
+                if ($offerLimit > 0) {
+                    $hasOfferStatus = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='community_posts' AND COLUMN_NAME='donation_status'")->fetchColumn() > 0;
+                    $statusCondition = $hasOfferStatus ? "AND COALESCE(donation_status, 'available') = 'available'" : '';
+                    $activeOffers = $pdo->prepare("SELECT COUNT(*) FROM community_posts cp WHERE cp.user_id = :user_id AND cp.post_type = 'donation' {$statusCondition} AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND " . blife_offer_expiration_sql($pdo, 'cp'));
+                    $activeOffers->execute([':user_id' => $userId]);
+                    if ((int) $activeOffers->fetchColumn() >= $offerLimit) redirect_member('Your account has reached the active donation offer limit.', 'error', 'donation-offers');
+                }
                 $locationColumnStmt = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='community_posts' AND COLUMN_NAME IN ('donation_province','donation_city','donation_barangay','donation_latitude','donation_longitude')");
                 if ((int) $locationColumnStmt->fetchColumn() !== 5) redirect_member('Apply database_sql/post_location_coordinates_migration.sql before publishing map locations.', 'error', 'donation-offers');
 
@@ -603,6 +612,7 @@ try {
                 if ($availableDate !== '' && (!$availableDateObject || $availableDateObject->format('Y-m-d') !== $availableDate)) {
                     redirect_member('Choose a valid availability date.', 'error', 'my-posts');
                 }
+                if ($availableDate !== '' && $availableDate < date('Y-m-d')) redirect_member('Availability date must be today or later.', 'error', 'my-posts');
                 if ($availableTime !== '' && (!DateTime::createFromFormat('!H:i', $availableTime) || DateTime::createFromFormat('!H:i', $availableTime)->format('H:i') !== $availableTime)) redirect_member('Choose a valid availability time.', 'error', 'my-posts');
                 $hasTime = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_posts' AND COLUMN_NAME = 'donation_available_time'")->fetchColumn() > 0;
                 $sql = 'UPDATE community_posts SET content = :content, donation_blood_type = :blood_type, donation_location = :location, donation_available_date = :available_date, donation_province=:province, donation_city=:city, donation_barangay=:barangay, donation_latitude=:latitude, donation_longitude=:longitude';
@@ -700,8 +710,9 @@ try {
             if (!in_array($urgency, ['routine', 'urgent', 'emergency'], true)) {
                 redirect_member('Select a valid urgency level for this request.', 'error', 'requests');
             }
-            if (!$units || $units < 1 || $units > 20) {
-                redirect_member('Requested units must be between 1 and 20.', 'error', 'requests');
+            $maxUnits = blife_system_setting_int($pdo, 'request_max_units', 20, 1, 20);
+            if (!$units || $units < 1 || $units > $maxUnits) {
+                redirect_member('Requested units exceed the current system limit.', 'error', 'requests');
             }
             if (!$postLocation) {
                 redirect_member('Select a valid province, city or municipality, and map point in the Philippines.', 'error', 'requests');
@@ -710,6 +721,12 @@ try {
             if ((int) $requestLocationColumns->fetchColumn() !== 4) redirect_member('Apply database_sql/post_location_coordinates_migration.sql before publishing map locations.', 'error', 'requests');
             if (!$dateIsValid || $neededBy < date('Y-m-d')) {
                 redirect_member('Choose a valid date today or later.', 'error', 'requests');
+            }
+            $requestLimit = blife_system_setting_int($pdo, 'request_active_limit', 0, 0, 50);
+            if ($requestLimit > 0) {
+                $activeRequests = $pdo->prepare("SELECT COUNT(*) FROM blood_requests br WHERE br.requester_id = :user_id AND br.status = 'open' AND br.needed_by >= CURDATE() AND " . blife_request_expiration_sql($pdo, 'br'));
+                $activeRequests->execute([':user_id' => $userId]);
+                if ((int) $activeRequests->fetchColumn() >= $requestLimit) redirect_member('Your account has reached the active blood request limit.', 'error', 'requests');
             }
             if (strlen($details) > 1000) {
                 redirect_member('Request details must be 1,000 characters or fewer.', 'error', 'requests');
@@ -741,7 +758,7 @@ try {
             }
             $stmt = $pdo->prepare(
                 "SELECT id, urgency FROM blood_requests
-                 WHERE id = :id AND requester_id <> :user_id AND status = 'open' AND needed_by >= CURDATE()"
+                 WHERE id = :id AND requester_id <> :user_id AND status = 'open' AND needed_by >= CURDATE() AND " . blife_request_expiration_sql($pdo, 'blood_requests')
             );
             $stmt->execute([':id' => $requestId, ':user_id' => $userId]);
             $request = $stmt->fetch();
@@ -864,7 +881,8 @@ try {
             $urgency = $_POST['urgency'] ?? '';
             $details = trim($_POST['details'] ?? '');
             $date = DateTime::createFromFormat('!Y-m-d', $neededBy);
-            if (!$requestId || !in_array($bloodType, $bloodTypes, true) || !$units || $units < 1 || $units > 20 || !$postLocation || !$date || $date->format('Y-m-d') !== $neededBy || $neededBy < date('Y-m-d') || !in_array($urgency, ['routine', 'urgent', 'emergency'], true) || strlen($details) > 1000) {
+            $maxUnits = blife_system_setting_int($pdo, 'request_max_units', 20, 1, 20);
+            if (!$requestId || !in_array($bloodType, $bloodTypes, true) || !$units || $units < 1 || $units > $maxUnits || !$postLocation || !$date || $date->format('Y-m-d') !== $neededBy || $neededBy < date('Y-m-d') || !in_array($urgency, ['routine', 'urgent', 'emergency'], true) || strlen($details) > 1000) {
                 redirect_member('Review the blood request fields and try again.', 'error', 'my-requests');
             }
             $requestLocationColumns = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='blood_requests' AND COLUMN_NAME IN ('city','barangay','latitude','longitude')");
@@ -967,7 +985,7 @@ try {
             $offerStmt = $pdo->prepare(
                 "SELECT id, user_id FROM community_posts
                  WHERE id = :id AND post_type = 'donation'
-                   AND (donation_available_date IS NULL OR donation_available_date >= CURDATE())
+                   AND (donation_available_date IS NULL OR donation_available_date >= CURDATE()) AND " . blife_offer_expiration_sql($pdo, 'community_posts') . "
                  LIMIT 1"
             );
             $offerStmt->execute([':id' => $postId]);
