@@ -4,8 +4,10 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
 {
     $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
     $settings = blife_public_settings();
-    $radius = in_array((string)($settings['map_nearby_radius'] ?? '50'), ['25','50','100','200'], true) ? (string)$settings['map_nearby_radius'] : '50';
-    $zoom = in_array((string)($settings['map_default_zoom'] ?? '5.5'), ['5','5.5','6'], true) ? (string)$settings['map_default_zoom'] : '5.5';
+    $configuredRadius = (string) ($settings['map_nearby_radius'] ?? '50');
+    $configuredZoom = (string) ($settings['map_default_zoom'] ?? '5.5');
+    $radius = in_array($configuredRadius, ['25', '50', '100', '200'], true) ? $configuredRadius : '50';
+    $zoom = in_array($configuredZoom, ['5', '5.5', '6'], true) ? $configuredZoom : '5.5';
     $showRequests = ($settings['map_show_requests'] ?? '1') === '1';
     $showOffers = ($settings['map_show_offers'] ?? '1') === '1';
     ?>
