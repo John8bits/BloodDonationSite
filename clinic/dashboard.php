@@ -250,7 +250,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
         <main class="clinic-main">
             <header class="clinic-header <?= in_array($page, ['requests', 'donation-offers'], true) ? 'clinic-service-header' : '' ?>">
                 <div>
-                    <p class="eyebrow">CLINIC / BLOOD BANK PORTAL</p>
+                    <?php if (!in_array($page, ['requests', 'donation-offers'], true)): ?><p class="eyebrow">CLINIC / BLOOD BANK PORTAL</p><?php endif; ?>
                     <h1><?= clinic_h($nav[$page]) ?></h1>
                 </div><?php if ($page === 'requests' && $representationAvailable): ?><button
                         class="button button-primary" type="button" data-modal-open="clinicRequestDialog"><i
@@ -292,11 +292,11 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                     <div class="notice notice-error" role="alert">Clinic representation records require the database migration
                         <code>database_sql/clinic_represented_posts_migration.sql</code>.</div><?php endif; ?>
                 <section class="clinic-member-offers" aria-labelledby="publicRequestsHeading">
-                    <div class="section-heading"><div><p class="eyebrow">BLOOD REQUESTS</p><h2 id="publicRequestsHeading">Need Blood? Request Now</h2><p><a href="dashboard.php?page=donation-offers">Browse donation offers</a>.</p></div></div>
+                    <div class="section-heading"><div><h2 id="publicRequestsHeading">Need Blood? Request Now</h2><p><a href="dashboard.php?page=donation-offers">Browse or publish donation offers</a>.</p></div></div>
                     <form class="filter-form request-urgency-filter" method="get" action="dashboard.php"><input type="hidden" name="page" value="requests"><label>Urgency<select name="urgency"><option value="">All urgency levels</option><option value="emergency" <?= $requestUrgencyFilter === 'emergency' ? 'selected' : '' ?>>Emergency</option><option value="urgent" <?= $requestUrgencyFilter === 'urgent' ? 'selected' : '' ?>>Urgent</option><option value="routine" <?= $requestUrgencyFilter === 'routine' ? 'selected' : '' ?>>Routine</option></select></label><button class="button button-secondary button-small" type="submit">Filter requests</button><?php if ($requestUrgencyFilter !== ''): ?><a class="clear-link" href="dashboard.php?page=requests">Clear</a><?php endif; ?></form>
                     <p class="urgency-disclaimer">Urgency is reported by the requester and does not replace professional medical assessment. For emergencies, contact emergency services or an authorized hospital.</p>
                     <?php if (!$publicRequests): ?>
-                        <div class="empty-state panel clinic-empty"><strong>No active blood requests right now.</strong><span>New eligible requests will appear here.</span></div>
+                        <div class="empty-state panel clinic-empty"><strong>No open requests right now.</strong></div>
                     <?php else: ?>
                         <div class="clinic-feed" aria-label="Active blood requests visible in the member panel">
                             <?php foreach ($publicRequests as $publicRequest): ?>
@@ -304,8 +304,8 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                 $requesterName = trim(($publicRequest['requester_name'] ?? '') . ' ' . ($publicRequest['requester_last_name'] ?? '')) ?: 'Member';
                                 $requesterLabel = $publicRequest['requester_facility_name'] ?: $requesterName;
                                 ?>
-                                <article class="request-card panel donation-offer-card request-card-own clinic-member-card" id="request-<?= (int) $publicRequest['id'] ?>">
-                                    <div class="request-heading"><span class="blood-mark"><?= clinic_h($publicRequest['blood_type']) ?></span><div class="post-author"><div class="post-author-heading"><strong><?= clinic_h($requesterLabel) ?></strong><?php if (!empty($publicRequest['requester_facility_name']) && (int) $publicRequest['requester_facility_verified'] === 1): ?><span class="verified-donor">Verified facility</span><?php endif; ?></div><span>Blood request</span></div><div class="request-heading-badges"><span class="urgency-badge urgency-<?= clinic_h($publicRequest['urgency']) ?>"><?= clinic_h(ucfirst($publicRequest['urgency'])) ?></span><span class="status-badge status-open">Open</span></div></div>
+                                <article class="request-card panel donation-offer-card clinic-member-card" id="request-<?= (int) $publicRequest['id'] ?>">
+                                    <div class="request-heading"><span class="blood-mark"><?= clinic_h($publicRequest['blood_type']) ?></span><div class="post-author"><div class="post-author-heading"><strong><?= clinic_h($requesterLabel) ?></strong><?php if (!empty($publicRequest['requester_facility_name']) && (int) $publicRequest['requester_facility_verified'] === 1): ?><span class="verified-donor">Verified facility</span><?php endif; ?></div><span>Blood request</span></div><div class="request-heading-badges"><span class="urgency-badge urgency-<?= clinic_h($publicRequest['urgency']) ?>"><?= clinic_h(ucfirst($publicRequest['urgency'])) ?></span></div></div>
                                     <div class="donation-offer-details request-offer-details"><p><strong>Units:</strong> <?= (int) $publicRequest['units'] ?></p><p><strong>Facility:</strong> <?= clinic_h($publicRequest['hospital']) ?></p><p><strong>Location:</strong> <?= clinic_h(trim(($publicRequest['city'] ?? '') . ', ' . ($publicRequest['location'] ?? ''), ', ')) ?></p><p><strong>Needed by:</strong> <?= clinic_h(date('M j, Y', strtotime($publicRequest['needed_by']))) ?></p></div>
                                     <?php if (!empty($publicRequest['details'])): ?><p class="request-details"><?= nl2br(clinic_h($publicRequest['details'])) ?></p><?php endif; ?>
                                     <p class="request-date"><?= (int) $publicRequest['response_count'] ?> response<?= (int) $publicRequest['response_count'] === 1 ? '' : 's' ?> received · Published <?= clinic_h(date('M j, Y', strtotime($publicRequest['created_at']))) ?></p>
@@ -314,10 +314,9 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                         </div>
                     <?php endif; ?>
                 </section>
-                <div class="clinic-owned-feed-heading"><h2>Your facility requests</h2><p>Manage requests published by your facility.</p></div>
+                <div class="clinic-owned-feed-heading"><h2>Your facility requests</h2></div>
                 <?php if (!$requests): ?>
-                    <div class="empty-state panel clinic-empty"><strong>No blood requests yet.</strong><span>Requests published
-                            for patients will appear here.</span></div><?php else: ?>
+                    <div class="empty-state panel clinic-empty"><strong>No blood requests yet.</strong></div><?php else: ?>
                     <section class="clinic-feed" aria-label="Facility blood requests">
                         <?php foreach ($requests as $request): ?>
                             <article class="request-card panel donation-offer-card request-card-own clinic-member-card" id="request-<?= (int) $request['id'] ?>">
@@ -410,10 +409,9 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                         <code>database_sql/clinic_represented_posts_migration.sql</code>.</div><?php endif; ?>
                 <?php if ($offerFieldsAvailable): ?>
                 <section class="clinic-member-offers" aria-labelledby="publicOffersHeading">
-                    <div class="section-heading"><div><p class="eyebrow">DONATION OFFERS</p><h2 id="publicOffersHeading">Available donation offers</h2></div></div>
                     <form class="filter-form donation-offer-filter" method="get" action="dashboard.php"><input type="hidden" name="page" value="donation-offers"><label>Blood type<select name="offer_btype"><option value="">All blood types</option><?php foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type): ?><option value="<?= clinic_h($type) ?>" <?= $offerBloodTypeFilter === $type ? 'selected' : '' ?>><?= clinic_h($type) ?></option><?php endforeach; ?></select></label><label>Province<select name="offer_city"><option value="">All provinces</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= clinic_h($province) ?>" <?= $offerProvinceFilter === $province ? 'selected' : '' ?>><?= clinic_h($province) ?></option><?php endforeach; ?></select></label><button class="button button-primary" type="submit">Search offers</button><?php if ($offerBloodTypeFilter !== '' || $offerProvinceFilter !== ''): ?><a class="clear-link" href="dashboard.php?page=donation-offers">Clear filters</a><?php endif; ?></form>
                     <?php if (!$publicOffers): ?>
-                        <div class="empty-state panel clinic-empty"><strong>No available donation offers right now.</strong><span>New eligible offers will appear here.</span></div>
+                        <div class="empty-state panel clinic-empty"><strong>No donation offers have been published yet.</strong></div>
                     <?php else: ?>
                         <div class="clinic-feed" aria-label="Available donation offers visible in the member panel">
                             <?php foreach ($publicOffers as $publicOffer): ?>
@@ -425,7 +423,6 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                 ?>
                                 <article class="post-card panel donation-offer-card clinic-member-card" id="post-<?= (int) $publicOffer['id'] ?>">
                                     <div class="post-meta"><span class="avatar avatar-small clinic-avatar"><?= clinic_h($publicOfferInitials) ?></span><div class="post-author"><div class="post-author-heading"><strong><?= clinic_h($publicOfferName) ?></strong><?php if (!empty($publicOffer['author_facility_name']) && (int) $publicOffer['author_facility_verified'] === 1): ?><span class="verified-donor">Verified facility</span><?php elseif (!empty($publicOffer['donor_verified'])): ?><span class="verified-donor">Verified donor</span><?php endif; ?></div><span>Donation offer</span></div><time><?= clinic_h(date('M j, Y', strtotime($publicOffer['created_at']))) ?></time></div>
-                                    <?php if ($offerStatusAvailable): ?><div class="clinic-offer-status-row"><span class="status-badge status-available">Available</span></div><?php endif; ?>
                                     <div class="donation-offer-details"><p><strong>Blood type:</strong> <?= clinic_h($publicOffer['donation_blood_type']) ?></p><?php if ($publicOfferLocation !== ''): ?><p><strong>Location:</strong> <?= clinic_h($publicOfferLocation) ?></p><?php endif; ?><p><strong>Availability:</strong><?php if (!empty($publicOffer['donation_available_date'])): ?> <?= clinic_h(date('M j, Y', strtotime($publicOffer['donation_available_date']))) ?><?php if (!empty($publicOffer['donation_available_time'])): ?> · <?= clinic_h(date('g:i a', strtotime($publicOffer['donation_available_time']))) ?><?php endif; ?><?php else: ?> Not specified<?php endif; ?></p></div>
                                     <p class="post-content clinic-offer-copy"><?= nl2br(clinic_h($publicOffer['content'])) ?></p>
                                     <?php if ($offerMessagesAvailable): ?>
@@ -445,10 +442,9 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>
-                <div class="clinic-owned-feed-heading"><h2>Your facility offers</h2><p>Manage offers published by your facility.</p></div>
+                <div class="clinic-owned-feed-heading"><h2>Your facility offers</h2></div>
                 <?php if (!$offers): ?>
-                    <div class="empty-state panel clinic-empty"><strong>No donation offers yet.</strong><span>Offers published
-                            on behalf of potential donors will appear here.</span></div><?php else: ?>
+                    <div class="empty-state panel clinic-empty"><strong>No donation offers yet.</strong></div><?php else: ?>
                     <section class="clinic-feed" aria-label="Facility donation offers">
                         <?php foreach ($offers as $offer): ?>
                             <article class="post-card panel donation-offer-card clinic-member-card" id="post-<?= (int) $offer['id'] ?>">
