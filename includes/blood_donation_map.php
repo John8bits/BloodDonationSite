@@ -15,23 +15,27 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
     ?>
     <section class="blood-map-page" aria-label="Blood donation map">
         <section class="blood-map-matching" aria-labelledby="bloodMatchingTitle">
-            <h2 id="bloodMatchingTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Type Matching</h2>
-            <p class="blood-map-match-note">Exact blood type matches only. Medical verification is still required.</p>
-            <p class="blood-map-match-status" data-match-status role="status" aria-live="polite">Loading matching data...</p>
-            <details class="blood-map-match-results" data-match-results>
-                <summary data-match-summary>Nearby matches</summary>
+            <details class="blood-map-match-results" data-match-results open>
+                <summary class="blood-map-match-header">
+                    <span class="blood-map-match-heading">
+                        <h2 id="bloodMatchingTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Type Matching</h2>
+                        <span class="blood-map-match-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-match-status role="status" aria-live="polite">Loading saved location</span> · Within 50 km</span>
+                    </span>
+                    <span class="blood-map-blood-type" data-match-blood-type aria-label="Your blood type">—</span>
+                </summary>
                 <div class="blood-map-match-columns">
                     <section aria-labelledby="bloodMatchingDonorsTitle">
-                        <h3 id="bloodMatchingDonorsTitle">Potential Donors</h3>
+                        <h3 id="bloodMatchingDonorsTitle"><i class="fa-solid fa-users" aria-hidden="true"></i> Potential Donors</h3>
                         <ul data-match-donors aria-label="Potential donor offers"></ul>
                         <a class="blood-map-view-all" data-view-all-offers href="<?= $escape($offerListHref) ?>">View All Offers</a>
                     </section>
                     <section aria-labelledby="bloodMatchingRequestsTitle">
-                        <h3 id="bloodMatchingRequestsTitle">Blood Requests</h3>
+                        <h3 id="bloodMatchingRequestsTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Requests</h3>
                         <ul data-match-requests aria-label="Potentially matching blood requests"></ul>
                         <a class="blood-map-view-all" data-view-all-requests href="<?= $escape($requestListHref) ?>">View All Requests</a>
                     </section>
                 </div>
+                <p class="blood-map-match-note">Exact blood type matches only. Medical verification is required.</p>
             </details>
         </section>
         <div class="blood-map-toolbar">
@@ -89,7 +93,7 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
                 </div>
                 <small class="blood-map-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></small>
             </div>
-            <div class="blood-map-canvas" data-blood-map data-endpoint="<?= $escape($apiUrl) ?>" data-request-href="<?= $escape($requestHref) ?>" data-offer-href="<?= $escape($offerHref) ?>" data-request-list-href="<?= $escape($requestListHref) ?>" data-offer-list-href="<?= $escape($offerListHref) ?>" data-clinic-panel="<?= $clinicPanel ? '1' : '0' ?>" data-nearby-radius="<?= $escape($radius) ?>" data-default-zoom="<?= $escape($zoom) ?>" data-show-requests="<?= $showRequests ? '1' : '0' ?>" data-show-offers="<?= $showOffers ? '1' : '0' ?>" role="application" aria-label="Interactive map of blood requests and donation offers in the Philippines"></div>
+            <div id="blood-map" class="blood-map-canvas" data-blood-map data-endpoint="<?= $escape($apiUrl) ?>" data-request-href="<?= $escape($requestHref) ?>" data-offer-href="<?= $escape($offerHref) ?>" data-request-list-href="<?= $escape($requestListHref) ?>" data-offer-list-href="<?= $escape($offerListHref) ?>" data-clinic-panel="<?= $clinicPanel ? '1' : '0' ?>" data-nearby-radius="<?= $escape($radius) ?>" data-default-zoom="<?= $escape($zoom) ?>" data-show-requests="<?= $showRequests ? '1' : '0' ?>" data-show-offers="<?= $showOffers ? '1' : '0' ?>" role="application" aria-label="Interactive map of blood requests and donation offers in the Philippines"></div>
         </div>
     </section>
     <?php

@@ -87,7 +87,7 @@
         const nearbySlot = page.querySelector('[data-map-nearby-slot]');
         const filterDisclosure = page.querySelector('[data-map-filter-disclosure]');
         const matchStatus = page.querySelector('[data-match-status]');
-        const matchSummary = page.querySelector('[data-match-summary]');
+        const matchBloodType = page.querySelector('[data-match-blood-type]');
         const matchDonors = page.querySelector('[data-match-donors]');
         const matchRequests = page.querySelector('[data-match-requests]');
         const viewAllOffers = page.querySelector('[data-view-all-offers]');
@@ -262,20 +262,15 @@
 
         function updateMatchingAvailability() {
             if (!matchesReady) return;
-            if (!element.dataset.clinicPanel || element.dataset.clinicPanel !== '1') {
-                if (!viewerLocation) {
-                    const link = textNode('a', '', 'Update your saved location');
-                    link.href = 'dashboard.php?page=profile';
-                    matchStatus.replaceChildren(link, document.createTextNode(' to show requests near you.'));
-                } else if (!viewerBloodType) {
-                    const link = textNode('a', '', 'Add your blood type to your profile');
-                    link.href = 'dashboard.php?page=profile';
-                    matchStatus.replaceChildren(link, document.createTextNode(' to show matching requests.'));
-                } else {
-                    matchStatus.textContent = `Exact matches within 50 km of ${viewerLocation.location || 'your saved location'}.`;
-                }
+            matchStatus.textContent = viewerLocation?.location || 'Saved location unavailable';
+            if (element.dataset.clinicPanel === '1') {
+                const facilityTypes = [...new Set(items.filter(item => item.is_owner && (item.status === 'open' || item.status === 'available')).map(item => item.blood_type).filter(Boolean))];
+                const label = facilityTypes.length === 1 ? facilityTypes[0] : facilityTypes.length > 1 ? 'Multiple' : '—';
+                matchBloodType.textContent = label;
+                matchBloodType.setAttribute('aria-label', `Facility blood type${facilityTypes.length === 1 ? '' : 's'} ${label}`);
             } else {
-                matchStatus.textContent = 'Exact matches within 50 km of your facility posts.';
+                matchBloodType.textContent = viewerBloodType || '—';
+                matchBloodType.setAttribute('aria-label', `Your blood type ${viewerBloodType || 'not set'}`);
             }
         }
 
@@ -288,17 +283,18 @@
             matches.slice(0, 2).forEach(({ item, distance }) => {
                 const row = document.createElement('li');
                 const copy = textNode('div', 'blood-map-match-copy', '');
-                copy.append(textNode('strong', '', `Blood Type ${item.blood_type}`));
+                const heading = textNode('div', 'blood-map-match-card-heading', '');
+                heading.append(textNode('strong', '', type === 'request' ? `Blood Type ${item.blood_type}` : `${item.blood_type} Offer`));
+                heading.append(textNode('span', `blood-map-match-status-badge ${type === 'request' ? `is-${item.urgency || 'routine'}` : 'is-available'}`,
+                    type === 'request' ? String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase()) : 'Available'));
+                copy.append(heading);
                 copy.append(textNode('p', '', `${item.location || 'Public area'} · Approx. ${distance.toFixed(1)} km`));
-                copy.append(textNode('span', `blood-map-match-status-badge ${type === 'request' ? `is-${item.urgency || 'routine'}` : 'is-available'}`,
-                    type === 'request' ? String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase())
-                        : item.available_date ? `Available · ${item.available_date}` : 'Available'));
                 const actions = textNode('div', 'blood-map-match-actions', '');
                 const view = textNode('a', '', type === 'request' ? 'View Request' : 'View Offer');
                 view.href = postHref(item, element.dataset);
-                const locate = textNode('button', '', 'View Map');
-                locate.type = 'button';
-                locate.addEventListener('click', () => locateMatch(item));
+                const locate = textNode('a', '', 'View Map');
+                locate.href = '#blood-map';
+                locate.addEventListener('click', event => { event.preventDefault(); locateMatch(item); });
                 actions.append(view, locate);
                 row.append(copy, actions);
                 list.append(row);
@@ -315,16 +311,13 @@
                 showRequests,
                 showOffers
             });
-            matchSummary.textContent = `Nearby exact matches · ${result.donors.length} offers · ${result.requests.length} requests`;
             const noRequestType = !showRequests ? 'Blood request markers are disabled.'
-                : element.dataset.clinicPanel !== '1' && !viewerLocation ? 'Add your saved location to find nearby requests.'
-                    : element.dataset.clinicPanel !== '1' && !viewerBloodType ? 'Add your blood type and saved location to find requests.'
-                        : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'donation' && item.is_owner && item.status === 'available') ? 'Publish an available donation offer to find nearby requests.'
-                            : 'No exact blood request matches within 50 km.';
+                : element.dataset.clinicPanel !== '1' && (!viewerLocation || !viewerBloodType) ? 'Add your blood type and saved location to find requests.'
+                    : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'donation' && item.is_owner && item.status === 'available') ? 'No available clinic offers to match yet.'
+                        : 'No exact matches nearby.';
             const noDonorType = !showOffers ? 'Donation offers are disabled.'
-                : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'Publish an active blood request to find potential donors.'
-                    : element.dataset.clinicPanel !== '1' && !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'Your active blood requests will be matched with nearby offers.'
-                        : 'No exact donor matches within 50 km.';
+                : !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'No active requests to match yet.'
+                    : 'No exact matches nearby.';
             renderMatchColumn(matchDonors, result.donors, 'donation', noDonorType);
             renderMatchColumn(matchRequests, result.requests, 'request', noRequestType);
             viewAllOffers.href = element.dataset.offerListHref;
@@ -503,8 +496,7 @@
                 matchesReady = false;
                 matchDonors.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
                 matchRequests.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
-                matchSummary.textContent = 'Matches unavailable';
-                matchStatus.textContent = 'Matching data is unavailable. Use Refresh posts to try again.';
+                matchStatus.textContent = 'Matching data unavailable';
                 status.textContent = error.message || 'Map data could not be loaded. Please try again.';
                 status.dataset.state = 'error';
             } finally {
