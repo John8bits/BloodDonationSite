@@ -466,7 +466,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                         <?php foreach ($events as $event): ?>
                             <article class="clinic-event-card">
                                 <details class="content-management-menu clinic-event-menu"><summary aria-label="Manage donation event">&hellip;</summary><div class="content-management-panel">
-                                    <button class="content-menu-action" type="button" data-modal-open="clinicEditEvent<?= (int)$event['id'] ?>">Edit event</button>
+                                    <button class="content-menu-action" type="button" data-clinic-event-edit data-event-id="<?= (int) $event['id'] ?>" data-event-title="<?= clinic_h($event['event_title']) ?>" data-event-content="<?= clinic_h($event['content']) ?>" data-event-organizer="<?= clinic_h($event['organizer']) ?>" data-event-date="<?= clinic_h($event['event_date']) ?>" data-event-time="<?= clinic_h(substr((string) ($event['event_time'] ?? ''), 0, 5)) ?>" data-event-venue="<?= clinic_h($event['venue']) ?>" data-event-city="<?= clinic_h($event['event_city']) ?>" data-event-contact="<?= clinic_h($event['public_contact']) ?>" data-event-status="<?= clinic_h($event['event_status']) ?>">Edit event</button>
                                     <form class="content-status-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="clinic_event_status"><input type="hidden" name="post_id" value="<?= (int)$event['id'] ?>"><label>Event status<select name="status"><?php foreach (['published','draft','cancelled','completed'] as $status): ?><option value="<?= clinic_h($status) ?>" <?= $event['event_status'] === $status ? 'selected' : '' ?>><?= clinic_h(ucfirst($status)) ?></option><?php endforeach; ?></select></label><button class="text-button" type="submit">Update status</button></form>
                                 </div></details>
                                 <div class="clinic-event-heading"><div><p class="eyebrow">DONATION EVENT</p><h3><?= clinic_h($event['event_title']) ?></h3></div><span class="status-badge status-<?= clinic_h($event['event_status']) ?>"><?= clinic_h(ucfirst($event['event_status'])) ?></span></div>
@@ -475,10 +475,31 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                 <?php if ($event['organizer'] !== ''): ?><p class="clinic-event-meta"><i class="fa-solid fa-people-group" aria-hidden="true"></i> <?= clinic_h($event['organizer']) ?></p><?php endif; ?>
                                 <p class="clinic-event-description"><?= nl2br(clinic_h($event['content'])) ?></p>
                             </article>
-                            <dialog class="dashboard-modal" id="clinicEditEvent<?= (int)$event['id'] ?>" aria-labelledby="clinicEditEventTitle<?= (int)$event['id'] ?>"><div class="modal-heading"><div><p class="eyebrow">DONATION EVENT</p><h2 id="clinicEditEventTitle<?= (int)$event['id'] ?>">Edit event</h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close event form">&times;</button></div><form class="stacked-form modal-form clinic-event-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="clinic_event_edit"><input type="hidden" name="post_id" value="<?= (int)$event['id'] ?>"><?php clinic_event_fields($event); ?><button class="button button-primary" type="submit">Save event</button></form></dialog>
                         <?php endforeach; ?>
                     </section>
-                    <dialog class="dashboard-modal" id="clinicEventDialog" aria-labelledby="clinicEventTitle"><div class="modal-heading"><div><p class="eyebrow">DONATION EVENT</p><h2 id="clinicEventTitle">Create donation event</h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close event form">&times;</button></div><form class="stacked-form modal-form clinic-event-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="clinic_event_create"><?php clinic_event_fields([]); ?><button class="button button-primary" type="submit">Publish event</button></form></dialog>
+                    <dialog class="dashboard-modal admin-event-dialog clinic-event-management-dialog" id="clinicEventDialog" aria-labelledby="clinicEventTitle">
+                        <form class="admin-event-form admin-event-dialog-form clinic-event-form" id="clinicEventForm" method="post" action="action.php">
+                            <input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>">
+                            <input type="hidden" name="action" value="clinic_event_create">
+                            <input type="hidden" name="post_id" value="0">
+                            <header class="admin-dialog-heading"><div><p>COMMUNITY EVENT</p><h2 id="clinicEventTitle">Create Donation Event</h2></div><button type="button" class="admin-dialog-close" data-modal-close aria-label="Close donation event form">×</button></header>
+                            <div class="admin-event-body">
+                                <label>Event title<input name="event_title" maxlength="160" required></label>
+                                <label>Description<textarea name="content" maxlength="1000" rows="3" required></textarea></label>
+                                <div class="admin-event-grid">
+                                    <label>Organizer<input name="organizer" maxlength="160"></label>
+                                    <label>Date<input name="event_date" type="date" required></label>
+                                    <label>Time<input name="event_time" type="time"></label>
+                                    <label>Venue<input name="venue" maxlength="180"></label>
+                                    <label>City<input name="event_city" maxlength="120"></label>
+                                    <label>Public contact<input name="public_contact" maxlength="180"></label>
+                                    <label data-event-status-field hidden>Status<select name="event_status"><?php foreach (['published', 'draft', 'cancelled', 'completed'] as $value): ?><option value="<?= clinic_h($value) ?>"><?= clinic_h(ucfirst($value)) ?></option><?php endforeach; ?></select></label>
+                                </div>
+                                <p class="form-help">Announcements are not verified. Registration and attendance are not managed through this platform.</p>
+                            </div>
+                            <footer class="admin-event-actions"><button class="admin-button secondary" type="button" data-modal-close>Cancel</button><button class="admin-button" type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Create Event</span></button></footer>
+                        </form>
+                    </dialog>
                 <?php endif; ?>
             <?php elseif ($page === 'donation-records' && !$mustChange): ?>
                 <section class="clinic-panel">
@@ -634,6 +655,43 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                 </section><?php endif; ?>
         </main>
     </div>
+    <script>
+        const clinicEventDialog = document.getElementById('clinicEventDialog');
+        const clinicEventForm = document.getElementById('clinicEventForm');
+        const clinicEventTitle = document.getElementById('clinicEventTitle');
+        const clinicEventStatus = clinicEventForm?.querySelector('[data-event-status-field]');
+        const clinicEventSubmit = clinicEventForm?.querySelector('button[type="submit"] span');
+        const clinicEventCreateButton = document.querySelector('[data-modal-open="clinicEventDialog"]');
+        clinicEventCreateButton?.addEventListener('click', () => {
+            if (!clinicEventForm) return;
+            clinicEventForm.reset();
+            clinicEventForm.elements.namedItem('action').value = 'clinic_event_create';
+            clinicEventForm.elements.post_id.value = '0';
+            clinicEventForm.elements.event_status.value = 'published';
+            clinicEventTitle.textContent = 'Create Donation Event';
+            clinicEventStatus.hidden = true;
+            clinicEventSubmit.textContent = 'Create Event';
+        });
+        document.querySelectorAll('[data-clinic-event-edit]').forEach((button) => button.addEventListener('click', () => {
+            if (!clinicEventDialog || !clinicEventForm) return;
+            clinicEventForm.elements.namedItem('action').value = 'clinic_event_edit';
+            clinicEventForm.elements.post_id.value = button.dataset.eventId || '0';
+            clinicEventForm.elements.event_title.value = button.dataset.eventTitle || '';
+            clinicEventForm.elements.content.value = button.dataset.eventContent || '';
+            clinicEventForm.elements.organizer.value = button.dataset.eventOrganizer || '';
+            clinicEventForm.elements.event_date.value = button.dataset.eventDate || '';
+            clinicEventForm.elements.event_time.value = button.dataset.eventTime || '';
+            clinicEventForm.elements.venue.value = button.dataset.eventVenue || '';
+            clinicEventForm.elements.event_city.value = button.dataset.eventCity || '';
+            clinicEventForm.elements.public_contact.value = button.dataset.eventContact || '';
+            clinicEventForm.elements.event_status.value = button.dataset.eventStatus || 'published';
+            clinicEventTitle.textContent = 'Edit Donation Event';
+            clinicEventStatus.hidden = false;
+            clinicEventSubmit.textContent = 'Save Changes';
+            button.closest('.clinic-event-menu')?.removeAttribute('open');
+            clinicEventDialog.showModal();
+        }));
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../validation/auth-notices.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -672,14 +730,4 @@ function clinic_request_fields(array $request = [], bool $requiresPermission = f
                 not included their name, phone number, or other unnecessary identifying details.</span></label><?php endif; ?>
 <?php }
 
-function clinic_event_fields(array $event = []): void
-{ ?>
-    <label>Event title<input name="event_title" maxlength="160" required value="<?= clinic_h($event['event_title'] ?? '') ?>"></label>
-    <label>Description<textarea name="content" maxlength="1000" rows="4" required><?= clinic_h($event['content'] ?? '') ?></textarea></label>
-    <div class="form-row"><label>Organizer<input name="organizer" maxlength="160" value="<?= clinic_h($event['organizer'] ?? '') ?>"></label><label>Date<input name="event_date" type="date" required value="<?= clinic_h($event['event_date'] ?? '') ?>"></label></div>
-    <div class="form-row"><label>Time<input name="event_time" type="time" value="<?= clinic_h(isset($event['event_time']) ? substr($event['event_time'], 0, 5) : '') ?>"></label><label>Venue<input name="venue" maxlength="180" value="<?= clinic_h($event['venue'] ?? '') ?>"></label></div>
-    <div class="form-row"><label>City<input name="event_city" maxlength="120" value="<?= clinic_h($event['event_city'] ?? '') ?>"></label><label>Public contact<input name="public_contact" maxlength="180" value="<?= clinic_h($event['public_contact'] ?? '') ?>"></label></div>
-    <label>Event status<select name="event_status" required><?php foreach (['published', 'draft', 'cancelled', 'completed'] as $status): ?><option value="<?= clinic_h($status) ?>" <?= ($event['event_status'] ?? 'published') === $status ? 'selected' : '' ?>><?= clinic_h(ucfirst($status)) ?></option><?php endforeach; ?></select></label>
-    <p class="form-help">Published events are visible to members. Include only public event contact information.</p>
-<?php }
 ?>

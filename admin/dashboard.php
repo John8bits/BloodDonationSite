@@ -471,7 +471,6 @@ if ($currentPage === 'analytics' && isset($_GET['export']) && $_GET['export'] ==
 $title = $sections[$currentPage];
 $adminName = trim(($firstName ?? '') . ' ' . ($lastName ?? ''));
 $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $schema['account_status'];
-$showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -526,8 +525,6 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
             <h1><?= admin_h($title) ?></h1>
             <?php if ($showClinicCreateAction): ?>
                 <button class="admin-button admin-header-create" type="button" data-admin-dialog-open="createClinicDialog"><i class="fa-solid fa-plus" aria-hidden="true"></i> Create Clinic / Blood Bank</button>
-            <?php elseif ($showEventCreateAction): ?>
-                <button class="admin-button admin-header-create" type="button" data-admin-dialog-open="createEventDialog"><i class="fa-solid fa-plus" aria-hidden="true"></i> Create Donation Event</button>
             <?php else: ?>
                 <span class="admin-role">ADMIN</span>
             <?php endif; ?>
@@ -822,29 +819,7 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                     <code>database_sql/blife_admin_modules_migration.sql</code>.
                 </div>
             <?php else: ?>
-                <dialog class="admin-dialog admin-event-dialog" id="createEventDialog" aria-labelledby="eventDialogTitle">
-                    <form class="admin-event-form admin-event-dialog-form" id="adminEventForm" method="post" action="action.php">
-                        <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
-                        <input type="hidden" name="action" value="event_save">
-                        <input type="hidden" name="post_id" value="0">
-                        <header class="admin-dialog-heading"><div><p>COMMUNITY EVENT</p><h2 id="eventDialogTitle">Create Donation Event</h2></div><button type="button" class="admin-dialog-close" data-admin-dialog-close aria-label="Close donation event form">×</button></header>
-                        <div class="admin-event-body">
-                            <label>Event title<input name="event_title" maxlength="160" required></label>
-                            <label>Description<textarea name="content" maxlength="1000" rows="3" required></textarea></label>
-                            <div class="admin-event-grid">
-                                <label>Organizer<input name="organizer" maxlength="160"></label>
-                                <label>Date<input name="event_date" type="date" required></label>
-                                <label>Time<input name="event_time" type="time"></label>
-                                <label>Venue<input name="venue" maxlength="180"></label>
-                                <label>City<input name="event_city" maxlength="120"></label>
-                                <label>Public contact<input name="public_contact" maxlength="180"></label>
-                                <label data-event-status-field>Status<select name="event_status"><?php foreach (['published', 'draft', 'cancelled', 'completed'] as $value): ?><option value="<?= $value ?>"><?= ucfirst($value) ?></option><?php endforeach; ?></select></label>
-                            </div>
-                            <p class="form-help">Announcements are not verified. Registration and attendance are not managed through this platform.</p>
-                        </div>
-                        <footer class="admin-event-actions"><button class="admin-button secondary" type="button" data-admin-dialog-close>Cancel</button><button class="admin-button" type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Create Event</span></button></footer>
-                    </form>
-                </dialog>                <div class="admin-table-wrapper">
+<div class="admin-table-wrapper">
                     <table class="admin-table">
                         <thead>
                             <tr>
@@ -863,18 +838,7 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                                     </td>
                                     <td><?= admin_h($event['organizer']) ?></td>
                                     <td><?= admin_h($event['event_status']) ?></td>
-                                    <td><div class="admin-event-row-actions"><button class="admin-button secondary" type="button" data-event-edit
-                                            data-event-id="<?= (int) $event['id'] ?>"
-                                            data-event-title="<?= admin_h($event['event_title']) ?>"
-                                            data-event-content="<?= admin_h($event['content']) ?>"
-                                            data-event-organizer="<?= admin_h($event['organizer']) ?>"
-                                            data-event-date="<?= admin_h($event['event_date']) ?>"
-                                            data-event-time="<?= admin_h($event['event_time']) ?>"
-                                            data-event-venue="<?= admin_h($event['venue']) ?>"
-                                            data-event-city="<?= admin_h($event['event_city']) ?>"
-                                            data-event-contact="<?= admin_h($event['public_contact']) ?>"
-                                            data-event-status="<?= admin_h($event['event_status']) ?>"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit</button>
-                                        <form method="post" action="action.php" class="admin-inline-form event-status-form"><input
+                                    <td><div class="admin-event-row-actions"><form method="post" action="action.php" class="admin-inline-form event-status-form"><input
                                                 type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input
                                                 type="hidden" name="action" value="event_status"><input type="hidden" name="post_id"
                                                 value="<?= (int) $event['id'] ?>"><select name="status">
@@ -1065,19 +1029,6 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
                 window.setTimeout(() => { dialog.close(); dialog.classList.remove('clinic-dialog-closing'); dialog.dataset.closing = 'false'; }, 160);
             } else dialog.close();
         };
-        const eventDialog = document.getElementById('createEventDialog');
-        const eventForm = document.getElementById('adminEventForm');
-        const eventDialogTitle = document.getElementById('eventDialogTitle');
-        const eventSubmit = eventForm?.querySelector('button[type="submit"]');
-        const eventStatusField = eventForm?.querySelector('[data-event-status-field]');
-        const setEventDialogMode = (editing) => {
-            if (!eventDialog || !eventForm) return;
-            eventDialogTitle.textContent = editing ? 'Edit Donation Event' : 'Create Donation Event';
-            if (eventStatusField) eventStatusField.hidden = !editing;
-            eventSubmit.innerHTML = editing
-                ? '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> <span>Save Changes</span>'
-                : '<i class="fa-solid fa-plus" aria-hidden="true"></i> <span>Create Event</span>';
-        };
         document.querySelectorAll('[data-admin-dialog-open]').forEach((button) => button.addEventListener('click', () => {
             const dialog = document.getElementById(button.dataset.adminDialogOpen);
             if (dialog === eventDialog && eventForm) {
@@ -1087,22 +1038,6 @@ $showEventCreateAction = $currentPage === 'events' && $schema['event_fields'];
             }
             openAdminDialog(dialog, button);
         }));
-        document.querySelectorAll('[data-event-edit]').forEach((button) => button.addEventListener('click', () => {
-            if (!eventDialog || !eventForm) return;
-            eventForm.elements.post_id.value = button.dataset.eventId || '0';
-            eventForm.elements.event_title.value = button.dataset.eventTitle || '';
-            eventForm.elements.content.value = button.dataset.eventContent || '';
-            eventForm.elements.organizer.value = button.dataset.eventOrganizer || '';
-            eventForm.elements.event_date.value = button.dataset.eventDate || '';
-            eventForm.elements.event_time.value = button.dataset.eventTime || '';
-            eventForm.elements.venue.value = button.dataset.eventVenue || '';
-            eventForm.elements.event_city.value = button.dataset.eventCity || '';
-            eventForm.elements.public_contact.value = button.dataset.eventContact || '';
-            eventForm.elements.event_status.value = button.dataset.eventStatus || 'published';
-            setEventDialogMode(true);
-            openAdminDialog(eventDialog, button);
-        }));
-        eventDialog?.addEventListener('close', () => eventDialog._returnFocus?.focus());
         document.querySelectorAll('[data-admin-dialog-close]').forEach((button) => button.addEventListener('click', () => closeAdminDialog(button.closest('dialog'))));
         document.querySelectorAll('.admin-dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
             if (event.target === dialog) closeAdminDialog(dialog);

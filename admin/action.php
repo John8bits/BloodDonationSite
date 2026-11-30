@@ -284,68 +284,7 @@ try {
             admin_action_redirect('Community post removed.', 'success', 'posts');
 
         case 'event_save':
-            if (!admin_action_column_exists($pdo, 'community_posts', 'event_title')) {
-                throw new RuntimeException('Apply the admin enhancement migration before managing events.');
-            }
-            $postId = filter_var($_POST['post_id'] ?? 0, FILTER_VALIDATE_INT);
-            $eventTitle = trim($_POST['event_title'] ?? '');
-            $content = trim($_POST['content'] ?? '');
-            $organizer = trim($_POST['organizer'] ?? '');
-            $eventDate = $_POST['event_date'] ?? '';
-            $eventTime = trim($_POST['event_time'] ?? '');
-            $venue = trim($_POST['venue'] ?? '');
-            $city = trim($_POST['event_city'] ?? '');
-            $contact = trim($_POST['public_contact'] ?? '');
-            $eventStatus = $_POST['event_status'] ?? '';
-            $validDate = DateTime::createFromFormat('!Y-m-d', $eventDate);
-            if ($eventTitle === '' || strlen($eventTitle) > 160 || $content === '' || strlen($content) > 1000 ||
-                !$validDate || $validDate->format('Y-m-d') !== $eventDate ||
-                !in_array($eventStatus, ['published', 'draft', 'cancelled', 'completed'], true) ||
-                strlen($organizer) > 160 || strlen($venue) > 180 || strlen($city) > 120 || strlen($contact) > 180) {
-                throw new InvalidArgumentException('Review event title, description, date, status, and field lengths.');
-            }
-            if ($eventTime !== '' && !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $eventTime)) {
-                throw new InvalidArgumentException('Enter a valid event time.');
-            }
-            if ($postId > 0) {
-                $stmt = $pdo->prepare(
-                    "UPDATE community_posts SET event_title = :title, content = :content, event_date = :event_date,
-                     event_time = :event_time, organizer = :organizer, venue = :venue, event_city = :city,
-                     public_contact = :contact, event_status = :status WHERE id = :id AND post_type = 'event'"
-                );
-                $stmt->execute([
-                    ':title' => $eventTitle, ':content' => $content, ':event_date' => $eventDate,
-                    ':event_time' => $eventTime !== '' ? $eventTime : null, ':organizer' => $organizer,
-                    ':venue' => $venue, ':city' => $city, ':contact' => $contact,
-                    ':status' => $eventStatus, ':id' => $postId
-                ]);
-                if ($stmt->rowCount() === 0) {
-                    $check = $pdo->prepare("SELECT id FROM community_posts WHERE id = :id AND post_type = 'event'");
-                    $check->execute([':id' => $postId]);
-                    if (!$check->fetch()) {
-                        throw new InvalidArgumentException('That donation event no longer exists.');
-                    }
-                }
-                $eventId = $postId;
-                $eventAction = 'edit_donation_event';
-            } else {
-                $stmt = $pdo->prepare(
-                    "INSERT INTO community_posts
-                     (user_id, post_type, content, event_date, event_title, event_time, organizer, venue, event_city, public_contact, event_status)
-                     VALUES (:user_id, 'event', :content, :event_date, :title, :event_time, :organizer, :venue, :city, :contact, :status)"
-                );
-                $stmt->execute([
-                    ':user_id' => $adminId, ':content' => $content, ':event_date' => $eventDate,
-                    ':title' => $eventTitle, ':event_time' => $eventTime !== '' ? $eventTime : null,
-                    ':organizer' => $organizer, ':venue' => $venue, ':city' => $city,
-                    ':contact' => $contact, ':status' => $eventStatus
-                ]);
-                $eventId = (int) $pdo->lastInsertId();
-                $eventAction = 'create_donation_event';
-            }
-            $log($eventAction, 'community_posts', $eventId, 'Donation event ' . $eventStatus . '.', $eventStatus);
-            $pdo->commit();
-            admin_action_redirect($postId > 0 ? 'Donation event updated.' : 'Donation event created.', 'success', 'events');
+            throw new RuntimeException('Donation events can only be created or edited by their Clinic / Blood Bank account.');
 
         case 'event_status':
             $postId = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT);
