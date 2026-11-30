@@ -27,15 +27,15 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
                     <section aria-labelledby="bloodMatchingDonorsTitle">
                         <h3 id="bloodMatchingDonorsTitle"><i class="fa-solid fa-users" aria-hidden="true"></i> Potential Donors</h3>
                         <ul data-match-donors aria-label="Potential donor offers"></ul>
-                        <a class="blood-map-view-all" data-view-all-offers href="<?= $escape($offerListHref) ?>">View All Offers</a>
+                        <a class="blood-map-view-all" data-view-all-offers href="<?= $escape($offerListHref) ?>" hidden>View All Offers</a>
                     </section>
                     <section aria-labelledby="bloodMatchingRequestsTitle">
                         <h3 id="bloodMatchingRequestsTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Requests</h3>
                         <ul data-match-requests aria-label="Potentially matching blood requests"></ul>
-                        <a class="blood-map-view-all" data-view-all-requests href="<?= $escape($requestListHref) ?>">View All Requests</a>
+                        <a class="blood-map-view-all" data-view-all-requests href="<?= $escape($requestListHref) ?>" hidden>View All Requests</a>
                     </section>
                 </div>
-                <p class="blood-map-match-note">Exact blood type matches only. Medical verification is required.</p>
+                <!-- <p class="blood-map-match-note">Exact blood type matches only. Medical verification is required.</p> -->
             </details>
         </section>
         <div class="blood-map-toolbar">

@@ -311,17 +311,18 @@
                 showRequests,
                 showOffers
             });
-            const noRequestType = !showRequests ? 'Blood request markers are disabled.'
-                : element.dataset.clinicPanel !== '1' && (!viewerLocation || !viewerBloodType) ? 'Add your blood type and saved location to find requests.'
-                    : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'donation' && item.is_owner && item.status === 'available') ? 'No available clinic offers to match yet.'
-                        : 'No exact matches nearby.';
-            const noDonorType = !showOffers ? 'Donation offers are disabled.'
-                : !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'No active requests to match yet.'
-                    : 'No exact matches nearby.';
+            const noRequestType = !showRequests ? 'Requests hidden on this map.'
+                : element.dataset.clinicPanel !== '1' && (!viewerLocation || !viewerBloodType) ? 'Add profile blood type and location.'
+                    : 'No matching blood requests found nearby.';
+            const noDonorType = !showOffers ? 'Offers hidden on this map.'
+                : !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'No active blood request to match with donors.'
+                    : 'No matching donors found nearby.';
             renderMatchColumn(matchDonors, result.donors, 'donation', noDonorType);
             renderMatchColumn(matchRequests, result.requests, 'request', noRequestType);
             viewAllOffers.href = element.dataset.offerListHref;
             viewAllRequests.href = element.dataset.requestListHref;
+            viewAllOffers.hidden = result.donors.length === 0;
+            viewAllRequests.hidden = result.requests.length === 0;
         }
 
         function locateMatch(item) {
@@ -496,6 +497,8 @@
                 matchesReady = false;
                 matchDonors.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
                 matchRequests.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
+                viewAllOffers.hidden = true;
+                viewAllRequests.hidden = true;
                 matchStatus.textContent = 'Matching data unavailable';
                 status.textContent = error.message || 'Map data could not be loaded. Please try again.';
                 status.dataset.state = 'error';
