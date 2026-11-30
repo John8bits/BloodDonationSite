@@ -20,7 +20,8 @@ function redirect_member(string $message, string $type, string $section, ?int $p
 {
     $aliases = ['overview' => 'home', 'community' => 'home', 'donors' => 'find-blood', 'requests' => 'blood-requests'];
     $section = $aliases[$section] ?? $section;
-    $_SESSION['member_flash'] = ['message' => $message, 'type' => $type];
+    $flashKey = is_clinic() ? 'clinic_flash' : 'member_flash';
+    $_SESSION[$flashKey] = ['message' => $message, 'type' => $type];
     $base = is_clinic() ? '../clinic/dashboard.php' : 'dashboard.php';
     $location = $base . '?page=' . rawurlencode($section);
     if ($postId !== null && $postId > 0) {

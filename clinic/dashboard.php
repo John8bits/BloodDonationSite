@@ -2,6 +2,7 @@
 session_start();
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/system_settings.php';
 require_once __DIR__ . '/../includes/location_picker.php';
 require_once __DIR__ . '/../includes/blood_donation_map.php';
 require_login('../login.php');
@@ -37,7 +38,7 @@ function clinic_sidebar_navigation(array $groups, string $activePage): void
                 <?php if ($groupLabel === 'Account'): ?><a href="dashboard.php?page=settings"
                         class="<?= $activePage === 'settings' ? 'active' : '' ?>" <?= $activePage === 'settings' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a><a
                         href="../logout.php"><i class="fa-solid fa-right-from-bracket"
-                            aria-hidden="true"></i><span>Logout</span></a><?php endif; ?>
+                            aria-hidden="true"></i><span>Sign Out</span></a><?php endif; ?>
             </div>
         <?php endforeach; ?>
     </nav>
@@ -54,7 +55,7 @@ if (!$clinic || $clinic['account_status'] !== 'active') {
     exit;
 }
 $philippineProvinces = require __DIR__ . '/../config/philippine_provinces.php';
-$columnStmt = $pdo->prepare("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('blood_requests','community_posts','donation_offer_messages')");
+$columnStmt = $pdo->prepare("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('blood_requests','community_posts','donation_offer_messages','uinfo')");
 $columnStmt->execute();
 $featureColumns = [];
 foreach ($columnStmt->fetchAll(PDO::FETCH_NUM) as [$tableName, $columnName])
@@ -63,6 +64,8 @@ $representationAvailable = !empty($featureColumns['blood_requests']['representat
 $offerFieldsAvailable = !empty($featureColumns['community_posts']['donation_blood_type']) && !empty($featureColumns['community_posts']['donation_location']) && !empty($featureColumns['community_posts']['donation_available_date']);
 $postLocationAvailable = !empty($featureColumns['blood_requests']['city']) && !empty($featureColumns['blood_requests']['latitude']) && !empty($featureColumns['community_posts']['donation_latitude']) && !empty($featureColumns['community_posts']['donation_province']);
 $offerStatusAvailable = !empty($featureColumns['community_posts']['donation_status']);
+$donorVerificationAvailable = !empty($featureColumns['uinfo']['donor_verified']);
+$offerLocationFieldsAvailable = !empty($featureColumns['community_posts']['donation_province']) && !empty($featureColumns['community_posts']['donation_city']) && !empty($featureColumns['community_posts']['donation_barangay']);
 $offerTimeAvailable = !empty($featureColumns['community_posts']['donation_available_time']);
 $offerCompletionAvailable = !empty($featureColumns['community_posts']['donation_completed_at']);
 $eventFields = ['event_title', 'event_time', 'organizer', 'venue', 'event_city', 'public_contact', 'event_status'];
@@ -74,6 +77,9 @@ $page = isset($_GET['page']) && is_string($_GET['page']) ? $_GET['page'] : 'over
 $allowedPages = ['overview', 'requests', 'donation-offers', 'blood-map', 'events', 'responses', 'donation-records', 'messages', 'notifications', 'profile', 'settings'];
 if (!in_array($page, $allowedPages, true))
     $page = 'overview';
+$requestUrgencyFilter = isset($_GET['urgency']) && is_string($_GET['urgency']) && in_array($_GET['urgency'], ['routine', 'urgent', 'emergency'], true) ? $_GET['urgency'] : '';
+$offerBloodTypeFilter = isset($_GET['offer_btype']) && is_string($_GET['offer_btype']) && in_array($_GET['offer_btype'], ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true) ? $_GET['offer_btype'] : '';
+$offerProvinceFilter = isset($_GET['offer_city']) && is_string($_GET['offer_city']) && in_array($_GET['offer_city'], $philippineProvinces, true) ? $_GET['offer_city'] : '';
 $mustChange = (int) $clinic['must_change_password'] === 1;
 if ($mustChange && $page !== 'settings')
     $page = 'settings';
@@ -83,7 +89,19 @@ $csrfToken = $_SESSION['csrf_token'];
 $requestStmt = $pdo->prepare("SELECT br.*,(SELECT COUNT(*) FROM request_responses rr WHERE rr.request_id=br.id) AS response_count,(SELECT COUNT(*) FROM request_responses rr WHERE rr.request_id=br.id AND rr.status='pending') AS pending_count FROM blood_requests br WHERE br.requester_id=:id ORDER BY FIELD(br.urgency,'emergency','urgent','routine'),br.needed_by ASC,br.created_at DESC");
 $requestStmt->execute([':id' => $userId]);
 $requests = $requestStmt->fetchAll();
+$publicRequests = [];
+$requestExpirationSql = blife_request_expiration_sql($pdo, 'br');
+$publicRequestConditions = ['br.requester_id<>:clinic_id', "br.status='open'", 'br.needed_by>=CURDATE()', $requestExpirationSql, "COALESCE(br.details,'') NOT LIKE '%map-api-test-%'"];
+$publicRequestParams = [':clinic_id' => $userId];
+if ($requestUrgencyFilter !== '') {
+    $publicRequestConditions[] = 'br.urgency=:urgency_filter';
+    $publicRequestParams[':urgency_filter'] = $requestUrgencyFilter;
+}
+$publicRequestStmt = $pdo->prepare("SELECT br.*,u.fname AS requester_name,u.lname AS requester_last_name,requester_facility.facility_name AS requester_facility_name,requester_facility.is_verified AS requester_facility_verified,(SELECT COUNT(*) FROM request_responses rr WHERE rr.request_id=br.id) AS response_count FROM blood_requests br JOIN uinfo u ON u.id=br.requester_id LEFT JOIN clinic_profiles requester_facility ON requester_facility.user_id=br.requester_id WHERE " . implode(' AND ', $publicRequestConditions) . " ORDER BY FIELD(br.urgency,'emergency','urgent','routine'),br.needed_by ASC,br.created_at DESC");
+$publicRequestStmt->execute($publicRequestParams);
+$publicRequests = $publicRequestStmt->fetchAll();
 $offers = [];
+$publicOffers = [];
 $completedOffers = [];
 if ($offerFieldsAvailable) {
     $offerSelect = 'id,content,donation_blood_type,donation_location,donation_available_date,created_at';
@@ -99,6 +117,32 @@ if ($offerFieldsAvailable) {
     $offerStmt = $pdo->prepare("SELECT {$offerSelect} FROM community_posts WHERE user_id=:id AND post_type='donation' ORDER BY created_at DESC");
     $offerStmt->execute([':id' => $userId]);
     $offers = $offerStmt->fetchAll();
+    // The browse list follows the member panel's public offer filters. Facility-owned
+    // offers remain in the separate management list above.
+    $publicOfferSelect = 'cp.id,cp.user_id,cp.content,cp.donation_blood_type,cp.donation_location,cp.donation_available_date,cp.created_at,u.fname,u.lname,u.role,author_facility.facility_name AS author_facility_name,author_facility.is_verified AS author_facility_verified';
+    if ($donorVerificationAvailable)
+        $publicOfferSelect .= ',u.donor_verified';
+    if ($offerTimeAvailable)
+        $publicOfferSelect .= ',cp.donation_available_time';
+    if ($offerLocationFieldsAvailable)
+        $publicOfferSelect .= ',cp.donation_province,cp.donation_city,cp.donation_barangay';
+    if ($offerStatusAvailable)
+        $publicOfferSelect .= ',cp.donation_status';
+    $publicOfferConditions = ["cp.post_type='donation'", 'cp.user_id<>:clinic_id', 'cp.content NOT LIKE \'%map-api-test-%\'', '(cp.donation_available_date IS NULL OR cp.donation_available_date>=CURDATE())', blife_offer_expiration_sql($pdo, 'cp')];
+    $publicOfferParams = [':clinic_id' => $userId];
+    if ($offerBloodTypeFilter !== '') {
+        $publicOfferConditions[] = 'cp.donation_blood_type=:offer_blood_type';
+        $publicOfferParams[':offer_blood_type'] = $offerBloodTypeFilter;
+    }
+    if ($offerProvinceFilter !== '') {
+        $publicOfferConditions[] = 'cp.donation_location LIKE :offer_province_like';
+        $publicOfferParams[':offer_province_like'] = '%' . $offerProvinceFilter . '%';
+    }
+    if ($offerStatusAvailable)
+        $publicOfferConditions[] = "cp.donation_status='available'";
+    $publicOfferStmt = $pdo->prepare("SELECT {$publicOfferSelect} FROM community_posts cp JOIN uinfo u ON u.id=cp.user_id LEFT JOIN clinic_profiles author_facility ON author_facility.user_id=cp.user_id WHERE " . implode(' AND ', $publicOfferConditions) . ' ORDER BY cp.created_at DESC LIMIT 40');
+    $publicOfferStmt->execute($publicOfferParams);
+    $publicOffers = $publicOfferStmt->fetchAll();
     if ($offerStatusAvailable)
         $completedOffers = array_values(array_filter($offers, static fn(array $offer): bool => ($offer['donation_status'] ?? '') === 'completed'));
 }
@@ -119,12 +163,12 @@ $messageStmt->execute([':viewer' => $userId, ':owner' => $userId]);
 $conversations = $messageStmt->fetchAll();
 $offerConversations = [];
 if ($offerMessagesAvailable) {
-    $offerUnreadSql = $offerMessageReadStateAvailable ? '(SELECT COUNT(*) FROM donation_offer_messages unread WHERE unread.post_id=threads.post_id AND unread.seeker_id=threads.seeker_id AND unread.sender_id<>:viewer AND unread.read_at IS NULL) unread_count' : '0 AS unread_count';
-    $offerInboxSql = "SELECT threads.post_id,threads.seeker_id,peer.fname,peer.lname,latest.message latest_message,latest.created_at latest_at,{$offerUnreadSql} FROM (SELECT post_id,seeker_id,MAX(id) latest_id FROM donation_offer_messages GROUP BY post_id,seeker_id) threads JOIN donation_offer_messages latest ON latest.id=threads.latest_id JOIN community_posts cp ON cp.id=threads.post_id JOIN uinfo peer ON peer.id=threads.seeker_id WHERE cp.user_id=:owner AND cp.post_type='donation' ORDER BY latest.created_at DESC";
+    $offerUnreadSql = $offerMessageReadStateAvailable ? '(SELECT COUNT(*) FROM donation_offer_messages unread WHERE unread.post_id=threads.post_id AND unread.seeker_id=threads.seeker_id AND unread.sender_id<>:viewer_unread AND unread.read_at IS NULL) unread_count' : '0 AS unread_count';
+    $offerInboxSql = "SELECT threads.post_id,threads.seeker_id,peer.fname,peer.lname,latest.message latest_message,latest.created_at latest_at,{$offerUnreadSql} FROM (SELECT post_id,seeker_id,MAX(id) latest_id FROM donation_offer_messages GROUP BY post_id,seeker_id) threads JOIN donation_offer_messages latest ON latest.id=threads.latest_id JOIN community_posts cp ON cp.id=threads.post_id JOIN uinfo peer ON peer.id=CASE WHEN threads.seeker_id=:viewer_peer THEN cp.user_id ELSE threads.seeker_id END WHERE (cp.user_id=:owner OR threads.seeker_id=:seeker_owner) AND cp.post_type='donation' ORDER BY latest.created_at DESC";
     $offerInboxStmt = $pdo->prepare($offerInboxSql);
-    $offerInboxValues = [':owner' => $userId];
+    $offerInboxValues = [':owner' => $userId, ':seeker_owner' => $userId, ':viewer_peer' => $userId];
     if ($offerMessageReadStateAvailable)
-        $offerInboxValues[':viewer'] = $userId;
+        $offerInboxValues[':viewer_unread'] = $userId;
     $offerInboxStmt->execute($offerInboxValues);
     $offerConversations = $offerInboxStmt->fetchAll();
 }
@@ -151,9 +195,18 @@ if ($selectedConversation) {
     $pdo->prepare('UPDATE request_response_messages SET read_at=NOW() WHERE response_id=:id AND sender_id<>:viewer AND read_at IS NULL')->execute([':id' => $selectedThread, ':viewer' => $userId]);
 }
 if ($selectedOfferPost && $selectedOfferSeeker && $offerMessagesAvailable) {
-    $selectedOfferStmt = $pdo->prepare("SELECT cp.id post_id,cp.content,cp.donation_blood_type,cp.donation_location,u.fname,u.lname FROM community_posts cp JOIN uinfo u ON u.id=:peer_id WHERE cp.id=:post_id AND cp.user_id=:owner_id AND cp.post_type='donation' AND EXISTS (SELECT 1 FROM donation_offer_messages existing WHERE existing.post_id=cp.id AND existing.seeker_id=:thread_peer_id)");
-    $selectedOfferStmt->execute([':peer_id' => $selectedOfferSeeker, ':thread_peer_id' => $selectedOfferSeeker, ':post_id' => $selectedOfferPost, ':owner_id' => $userId]);
+    $selectedOfferStmt = $pdo->prepare("SELECT cp.id post_id,cp.user_id offer_owner_id,cp.content,cp.donation_blood_type,cp.donation_location FROM community_posts cp WHERE cp.id=:post_id AND cp.post_type='donation' AND EXISTS (SELECT 1 FROM donation_offer_messages existing WHERE existing.post_id=cp.id AND existing.seeker_id=:thread_peer_id)");
+    $selectedOfferStmt->execute([':thread_peer_id' => $selectedOfferSeeker, ':post_id' => $selectedOfferPost]);
     $selectedOfferConversation = $selectedOfferStmt->fetch() ?: null;
+    if ($selectedOfferConversation && (int) $selectedOfferConversation['offer_owner_id'] !== $userId && $selectedOfferSeeker !== $userId) $selectedOfferConversation = null;
+    if ($selectedOfferConversation) {
+        $peerId = (int) $selectedOfferConversation['offer_owner_id'] === $userId ? $selectedOfferSeeker : (int) $selectedOfferConversation['offer_owner_id'];
+        $peerStmt = $pdo->prepare('SELECT fname,lname FROM uinfo WHERE id=:peer_id LIMIT 1');
+        $peerStmt->execute([':peer_id' => $peerId]);
+        $peer = $peerStmt->fetch() ?: [];
+        $selectedOfferConversation['fname'] = $peer['fname'] ?? '';
+        $selectedOfferConversation['lname'] = $peer['lname'] ?? '';
+    }
     if ($selectedOfferConversation) {
         $offerHistoryStmt = $pdo->prepare('SELECT m.*,sender.fname,sender.lname FROM donation_offer_messages m JOIN uinfo sender ON sender.id=m.sender_id WHERE m.post_id=:post_id AND m.seeker_id=:seeker_id ORDER BY m.created_at,m.id');
         $offerHistoryStmt->execute([':post_id' => $selectedOfferPost, ':seeker_id' => $selectedOfferSeeker]);
@@ -195,7 +248,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                         verified<?php endif; ?></small></div><?php clinic_sidebar_navigation($sidebarGroups, $page); ?>
         </aside>
         <main class="clinic-main">
-            <header class="clinic-header">
+            <header class="clinic-header <?= in_array($page, ['requests', 'donation-offers'], true) ? 'clinic-service-header' : '' ?>">
                 <div>
                     <p class="eyebrow">CLINIC / BLOOD BANK PORTAL</p>
                     <h1><?= clinic_h($nav[$page]) ?></h1>
@@ -238,6 +291,30 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                 <?php if (!$representationAvailable): ?>
                     <div class="notice notice-error" role="alert">Clinic representation records require the database migration
                         <code>database_sql/clinic_represented_posts_migration.sql</code>.</div><?php endif; ?>
+                <section class="clinic-member-offers" aria-labelledby="publicRequestsHeading">
+                    <div class="section-heading"><div><p class="eyebrow">BLOOD REQUESTS</p><h2 id="publicRequestsHeading">Need Blood? Request Now</h2><p><a href="dashboard.php?page=donation-offers">Browse donation offers</a>.</p></div></div>
+                    <form class="filter-form request-urgency-filter" method="get" action="dashboard.php"><input type="hidden" name="page" value="requests"><label>Urgency<select name="urgency"><option value="">All urgency levels</option><option value="emergency" <?= $requestUrgencyFilter === 'emergency' ? 'selected' : '' ?>>Emergency</option><option value="urgent" <?= $requestUrgencyFilter === 'urgent' ? 'selected' : '' ?>>Urgent</option><option value="routine" <?= $requestUrgencyFilter === 'routine' ? 'selected' : '' ?>>Routine</option></select></label><button class="button button-secondary button-small" type="submit">Filter requests</button><?php if ($requestUrgencyFilter !== ''): ?><a class="clear-link" href="dashboard.php?page=requests">Clear</a><?php endif; ?></form>
+                    <p class="urgency-disclaimer">Urgency is reported by the requester and does not replace professional medical assessment. For emergencies, contact emergency services or an authorized hospital.</p>
+                    <?php if (!$publicRequests): ?>
+                        <div class="empty-state panel clinic-empty"><strong>No active blood requests right now.</strong><span>New eligible requests will appear here.</span></div>
+                    <?php else: ?>
+                        <div class="clinic-feed" aria-label="Active blood requests visible in the member panel">
+                            <?php foreach ($publicRequests as $publicRequest): ?>
+                                <?php
+                                $requesterName = trim(($publicRequest['requester_name'] ?? '') . ' ' . ($publicRequest['requester_last_name'] ?? '')) ?: 'Member';
+                                $requesterLabel = $publicRequest['requester_facility_name'] ?: $requesterName;
+                                ?>
+                                <article class="request-card panel donation-offer-card request-card-own clinic-member-card" id="request-<?= (int) $publicRequest['id'] ?>">
+                                    <div class="request-heading"><span class="blood-mark"><?= clinic_h($publicRequest['blood_type']) ?></span><div class="post-author"><div class="post-author-heading"><strong><?= clinic_h($requesterLabel) ?></strong><?php if (!empty($publicRequest['requester_facility_name']) && (int) $publicRequest['requester_facility_verified'] === 1): ?><span class="verified-donor">Verified facility</span><?php endif; ?></div><span>Blood request</span></div><div class="request-heading-badges"><span class="urgency-badge urgency-<?= clinic_h($publicRequest['urgency']) ?>"><?= clinic_h(ucfirst($publicRequest['urgency'])) ?></span><span class="status-badge status-open">Open</span></div></div>
+                                    <div class="donation-offer-details request-offer-details"><p><strong>Units:</strong> <?= (int) $publicRequest['units'] ?></p><p><strong>Facility:</strong> <?= clinic_h($publicRequest['hospital']) ?></p><p><strong>Location:</strong> <?= clinic_h(trim(($publicRequest['city'] ?? '') . ', ' . ($publicRequest['location'] ?? ''), ', ')) ?></p><p><strong>Needed by:</strong> <?= clinic_h(date('M j, Y', strtotime($publicRequest['needed_by']))) ?></p></div>
+                                    <?php if (!empty($publicRequest['details'])): ?><p class="request-details"><?= nl2br(clinic_h($publicRequest['details'])) ?></p><?php endif; ?>
+                                    <p class="request-date"><?= (int) $publicRequest['response_count'] ?> response<?= (int) $publicRequest['response_count'] === 1 ? '' : 's' ?> received · Published <?= clinic_h(date('M j, Y', strtotime($publicRequest['created_at']))) ?></p>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+                <div class="clinic-owned-feed-heading"><h2>Your facility requests</h2><p>Manage requests published by your facility.</p></div>
                 <?php if (!$requests): ?>
                     <div class="empty-state panel clinic-empty"><strong>No blood requests yet.</strong><span>Requests published
                             for patients will appear here.</span></div><?php else: ?>
@@ -331,10 +408,48 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                     <div class="notice notice-error" role="alert">Clinic donation offers require
                         <code>database_sql/donation_offers_migration.sql</code> and
                         <code>database_sql/clinic_represented_posts_migration.sql</code>.</div><?php endif; ?>
+                <?php if ($offerFieldsAvailable): ?>
+                <section class="clinic-member-offers" aria-labelledby="publicOffersHeading">
+                    <div class="section-heading"><div><p class="eyebrow">DONATION OFFERS</p><h2 id="publicOffersHeading">Available donation offers</h2></div></div>
+                    <form class="filter-form donation-offer-filter" method="get" action="dashboard.php"><input type="hidden" name="page" value="donation-offers"><label>Blood type<select name="offer_btype"><option value="">All blood types</option><?php foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type): ?><option value="<?= clinic_h($type) ?>" <?= $offerBloodTypeFilter === $type ? 'selected' : '' ?>><?= clinic_h($type) ?></option><?php endforeach; ?></select></label><label>Province<select name="offer_city"><option value="">All provinces</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= clinic_h($province) ?>" <?= $offerProvinceFilter === $province ? 'selected' : '' ?>><?= clinic_h($province) ?></option><?php endforeach; ?></select></label><button class="button button-primary" type="submit">Search offers</button><?php if ($offerBloodTypeFilter !== '' || $offerProvinceFilter !== ''): ?><a class="clear-link" href="dashboard.php?page=donation-offers">Clear filters</a><?php endif; ?></form>
+                    <?php if (!$publicOffers): ?>
+                        <div class="empty-state panel clinic-empty"><strong>No available donation offers right now.</strong><span>New eligible offers will appear here.</span></div>
+                    <?php else: ?>
+                        <div class="clinic-feed" aria-label="Available donation offers visible in the member panel">
+                            <?php foreach ($publicOffers as $publicOffer): ?>
+                                <?php
+                                $publicOfferName = !empty($publicOffer['author_facility_name']) ? $publicOffer['author_facility_name'] : (trim(($publicOffer['fname'] ?? '') . ' ' . ($publicOffer['lname'] ?? '')) ?: 'Member');
+                                $publicOfferInitials = strtoupper(substr($publicOfferName, 0, 2));
+                                $publicOfferLocation = trim((string) ($publicOffer['donation_location'] ?? ''));
+                                if ($publicOfferLocation === '') $publicOfferLocation = trim(implode(', ', array_filter([$publicOffer['donation_barangay'] ?? '', $publicOffer['donation_city'] ?? '', $publicOffer['donation_province'] ?? ''])));
+                                ?>
+                                <article class="post-card panel donation-offer-card clinic-member-card" id="post-<?= (int) $publicOffer['id'] ?>">
+                                    <div class="post-meta"><span class="avatar avatar-small clinic-avatar"><?= clinic_h($publicOfferInitials) ?></span><div class="post-author"><div class="post-author-heading"><strong><?= clinic_h($publicOfferName) ?></strong><?php if (!empty($publicOffer['author_facility_name']) && (int) $publicOffer['author_facility_verified'] === 1): ?><span class="verified-donor">Verified facility</span><?php elseif (!empty($publicOffer['donor_verified'])): ?><span class="verified-donor">Verified donor</span><?php endif; ?></div><span>Donation offer</span></div><time><?= clinic_h(date('M j, Y', strtotime($publicOffer['created_at']))) ?></time></div>
+                                    <?php if ($offerStatusAvailable): ?><div class="clinic-offer-status-row"><span class="status-badge status-available">Available</span></div><?php endif; ?>
+                                    <div class="donation-offer-details"><p><strong>Blood type:</strong> <?= clinic_h($publicOffer['donation_blood_type']) ?></p><?php if ($publicOfferLocation !== ''): ?><p><strong>Location:</strong> <?= clinic_h($publicOfferLocation) ?></p><?php endif; ?><p><strong>Availability:</strong><?php if (!empty($publicOffer['donation_available_date'])): ?> <?= clinic_h(date('M j, Y', strtotime($publicOffer['donation_available_date']))) ?><?php if (!empty($publicOffer['donation_available_time'])): ?> · <?= clinic_h(date('g:i a', strtotime($publicOffer['donation_available_time']))) ?><?php endif; ?><?php else: ?> Not specified<?php endif; ?></p></div>
+                                    <p class="post-content clinic-offer-copy"><?= nl2br(clinic_h($publicOffer['content'])) ?></p>
+                                    <?php if ($offerMessagesAvailable): ?>
+                                        <details class="clinic-contact-offer">
+                                            <summary class="button button-primary message-donor-button"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Message donor</summary>
+                                            <form method="post" action="../dashboard/action.php" class="clinic-offer-contact-form">
+                                                <input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="donation_offer_message"><input type="hidden" name="post_id" value="<?= (int) $publicOffer['id'] ?>"><input type="hidden" name="seeker_id" value="<?= $userId ?>">
+                                                <label>Urgency<select name="urgency" required><option value="">Select urgency</option><option value="routine">Routine</option><option value="urgent">Urgent</option><option value="emergency">Emergency</option></select></label>
+                                                <label>Message<textarea name="message" maxlength="1000" rows="3" required placeholder="Ask the donor about this offer..."></textarea></label>
+                                                <button class="button button-primary" type="submit">Send message</button>
+                                            </form>
+                                        </details>
+                                    <?php endif; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
+                <div class="clinic-owned-feed-heading"><h2>Your facility offers</h2><p>Manage offers published by your facility.</p></div>
                 <?php if (!$offers): ?>
                     <div class="empty-state panel clinic-empty"><strong>No donation offers yet.</strong><span>Offers published
                             on behalf of potential donors will appear here.</span></div><?php else: ?>
-                    <section class="clinic-feed" aria-label="Donation offers published by your facility">
+                    <section class="clinic-feed" aria-label="Facility donation offers">
                         <?php foreach ($offers as $offer): ?>
                             <article class="post-card panel donation-offer-card clinic-member-card" id="post-<?= (int) $offer['id'] ?>">
                                 <details class="content-management-menu">

@@ -209,6 +209,25 @@
 
 /* Clinic request and offer feeds inherit the member panel card language. */
 .clinic-feed { display: grid; gap: 18px; }
+.clinic-member-offers { display: grid; gap: 14px; margin-top: 28px; }
+.clinic-service-header { width: 100%; max-width: 1080px; margin-right: auto; margin-left: auto; }
+.clinic-main .clinic-member-offers,
+.clinic-main .clinic-feed[aria-label^="Facility"] { width: 100%; max-width: 1080px; margin-right: auto; margin-left: auto; }
+.clinic-main:has(.clinic-service-header) > .clinic-empty { width: 100%; max-width: 1080px; margin-right: auto; margin-left: auto; }
+.clinic-member-offers .section-heading { margin: 0; }
+.clinic-member-offers .section-heading h2 { margin: 0; color: #1e293b; font-size: 1.25rem; }
+.clinic-member-offers .section-heading p { margin: 5px 0 0; color: #697b95; font-size: .92rem; }
+.clinic-member-offers .section-heading a { color: var(--clinic-primary); }
+.clinic-owned-feed-heading { width: 100%; max-width: 1080px; margin: 28px auto 12px; }
+.clinic-owned-feed-heading h2 { margin: 0; color: #1e293b; font-size: 1.2rem; }
+.clinic-owned-feed-heading p { margin: 5px 0 0; color: #697b95; font-size: .9rem; }
+.clinic-main .clinic-member-offers .filter-form { width: 100%; margin: 0; background: #fff; }
+.clinic-contact-offer { margin-top: 14px; }
+.clinic-contact-offer > summary { display: inline-flex; cursor: pointer; list-style: none; }
+.clinic-contact-offer > summary::-webkit-details-marker { display: none; }
+.clinic-offer-contact-form { display: grid; max-width: 600px; gap: 12px; margin-top: 12px; padding: 16px; border: 1px solid var(--clinic-line); border-radius: 12px; background: #fbfcfe; }
+.clinic-offer-contact-form textarea { width: 100%; min-height: 86px; padding: 10px 12px; border: 1px solid #d9e0e8; border-radius: 9px; font: inherit; resize: vertical; }
+.clinic-offer-contact-form .button { justify-self: start; }
 .clinic-main .clinic-member-card {
     position: relative;
     min-width: 0;
