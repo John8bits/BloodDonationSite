@@ -189,6 +189,7 @@ try {
             'latitude' => $viewerLocation['latitude'], 'longitude' => $viewerLocation['longitude'], 'location' => $viewerLocation['location'],
             'location_level' => $viewerLocation['location_level'], 'approximate' => $viewerLocation['approximate'],
         ],
+        'viewer_blood_type' => $role === 'user' && in_array((string) ($accountRow['btype'] ?? ''), ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true) ? $accountRow['btype'] : null,
     ]]);
 } catch (Throwable $error) {
     error_log('BLife PH map data API error: ' . $error->getMessage());

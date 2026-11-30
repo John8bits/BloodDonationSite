@@ -1,36 +1,34 @@
 .blood-map-page { display: grid; gap: 11px; }
-.blood-map-matching { min-width: 0; padding: 16px; border: 1px solid #dce3ec; border-radius: 14px; background: #fff; }
-.blood-map-matching h2 { margin: 0 0 12px; color: #243247; font-size: 17px; line-height: 1.3; }
+.blood-map-matching { min-width: 0; padding: 15px; border: 1px solid #dce3ec; border-radius: 14px; background: #fff; }
+.blood-map-matching h2 { margin: 0; color: #243247; font-size: 17px; line-height: 1.3; }
 .blood-map-matching h2 i { margin-right: 6px; color: #c9252b; }
-.blood-map-match-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: end; gap: 10px; }
-.blood-map-match-form label { display: grid; min-width: 0; gap: 5px; color: #334155; font-size: 13px; font-weight: 700; }
-.blood-map-match-form select { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #d5dce6; border-radius: 8px; background: #fff; color: #243247; font: inherit; }
-.blood-map-match-form button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid #c9252b; border-radius: 8px; background: #c9252b; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.blood-map-match-form button:hover { background: #a91f24; }
-.blood-map-match-form button:disabled { opacity: .55; cursor: not-allowed; }
 .blood-map-matching .blood-map-match-note, .blood-map-matching .blood-map-match-status { margin: 10px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .blood-map-match-status a { color: #b4232a; }
-.blood-map-match-results { margin-top: 10px; border-top: 1px solid #e5eaf1; }
+.blood-map-match-results { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5eaf1; }
 .blood-map-match-results[hidden] { display: none; }
-.blood-map-match-results summary { padding: 10px 0 0; color: #243247; font-size: 13px; font-weight: 700; cursor: pointer; }
-.blood-map-match-results ul { display: grid; gap: 8px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 10px 0 0; padding: 0 4px 2px 0; }
-.blood-map-match-results li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e5eaf1; border-radius: 9px; }
+.blood-map-match-results summary { margin: 0 0 10px; color: #243247; font-size: 13px; font-weight: 700; cursor: pointer; }
+.blood-map-match-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.blood-map-match-columns > section { min-width: 0; padding: 10px; border: 1px solid #e5eaf1; border-radius: 10px; background: #fbfcfe; }
+.blood-map-match-columns h3 { margin: 0; color: #334155; font-size: 13px; }
+.blood-map-match-results ul { display: grid; gap: 7px; list-style: none; margin: 8px 0; padding: 0; }
+.blood-map-match-results li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px; border: 1px solid #e5eaf1; border-radius: 9px; background: #fff; }
 .blood-map-match-copy { min-width: 0; }
 .blood-map-match-copy strong { color: #243247; font-size: 14px; }
 .blood-map-match-copy p { margin: 4px 0 0; color: #64748b; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.blood-map-match-badge { display: inline-block; margin-left: 8px; padding: 3px 7px; border-radius: 6px; color: #52637b; background: #eef2f7; font-size: 11px; }
-.blood-map-match-badge.is-exact { color: #a82029; background: #fff0f1; }
+.blood-map-match-status-badge { display: inline-flex; margin-top: 6px; padding: 3px 7px; border-radius: 999px; color: #52637b; background: #eef2f7; font-size: 11px; font-weight: 700; }
+.blood-map-match-status-badge.is-urgent, .blood-map-match-status-badge.is-emergency { color: #a82029; background: #fff0f1; }
+.blood-map-match-status-badge.is-available { color: #187348; background: #e8f5eb; }
+.blood-map-match-empty { display: block !important; padding: 10px !important; color: #64748b; font-size: 12px; }
 .blood-map-match-actions { display: flex; flex-wrap: wrap; flex: 0 0 auto; gap: 6px; }
 .blood-map-match-actions a, .blood-map-match-actions button { min-height: 34px; padding: 7px 9px; border: 1px solid #d5dce6; border-radius: 7px; background: #fff; color: #334155; font: inherit; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
 .blood-map-match-actions a { color: #b4232a; border-color: #efd3d5; }
 .blood-map-match-actions a:hover, .blood-map-match-actions button:hover { background: #f8fafc; }
-.blood-map-matching :is(select, button, a, summary):focus-visible { outline: 2px solid #c9252b; outline-offset: 3px; }
+.blood-map-view-all { display: inline-flex; color: #b4232a; font-size: 12px; font-weight: 700; text-decoration: none; }
+.blood-map-view-all:hover { text-decoration: underline; }
+.blood-map-matching :is(button, a, summary):focus-visible { outline: 2px solid #c9252b; outline-offset: 3px; }
 @media (max-width: 760px) {
-    .blood-map-match-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .blood-map-match-columns { grid-template-columns: 1fr; }
     .blood-map-match-results li { align-items: flex-start; flex-direction: column; gap: 8px; }
-}
-@media (max-width: 420px) {
-    .blood-map-match-form { grid-template-columns: 1fr; }
 }
 .blood-map-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 8px; padding: 0; background: transparent; border: 0; }
 .blood-map-filters label { display: grid; min-width: 0; gap: 4px; color: #334155; font-size: .82rem; font-weight: 700; }

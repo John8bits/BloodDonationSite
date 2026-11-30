@@ -93,6 +93,11 @@ $publicRequests = [];
 $requestExpirationSql = blife_request_expiration_sql($pdo, 'br');
 $publicRequestConditions = ['br.requester_id<>:clinic_id', "br.status='open'", 'br.needed_by>=CURDATE()', $requestExpirationSql, "COALESCE(br.details,'') NOT LIKE '%map-api-test-%'"];
 $publicRequestParams = [':clinic_id' => $userId];
+$mapRequestId = $page === 'requests' ? (filter_var($_GET['map_request'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0) : 0;
+if ($mapRequestId) {
+    $publicRequestConditions[] = "br.id=:map_request_id AND u.account_status='active' AND u.role IN ('user','clinic')";
+    $publicRequestParams[':map_request_id'] = $mapRequestId;
+}
 if ($requestUrgencyFilter !== '') {
     $publicRequestConditions[] = 'br.urgency=:urgency_filter';
     $publicRequestParams[':urgency_filter'] = $requestUrgencyFilter;

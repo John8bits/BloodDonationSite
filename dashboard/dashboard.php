@@ -390,6 +390,13 @@ try {
             $requestConditions[] = 'br.urgency = :urgency_filter';
             $requestParams[':urgency_filter'] = $requestUrgencyFilter;
         }
+        if ($activePage === 'blood-requests') {
+            $mapRequestId = filter_var($_GET['map_request'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
+            if ($mapRequestId) {
+                $requestConditions[] = "br.id = :map_request_id AND u.account_status = 'active' AND u.role IN ('user', 'clinic')";
+                $requestParams[':map_request_id'] = $mapRequestId;
+            }
+        }
         if ($activePage === 'search' && $searchQuery !== '') {
             foreach (['hospital', 'location', 'type', 'details'] as $field) {
                 $requestParams[':request_' . $field . '_search'] = '%' . $searchQuery . '%';

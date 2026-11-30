@@ -1,21 +1,12 @@
-/* Potential red-cell matches only; clinical typing and crossmatching remain required.
- * Reference: https://www.rch.org.au/bloodtrans/about_blood_products/Blood_Groups_and_Compatibilities/
- */
+/* Exact ABO/Rh post matching only. This is not clinical compatibility advice. */
 (function (root) {
     'use strict';
-    const recipients = Object.freeze({
-        'O-': ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'],
-        'O+': ['O+', 'A+', 'B+', 'AB+'],
-        'A-': ['A-', 'A+', 'AB-', 'AB+'],
-        'A+': ['A+', 'AB+'],
-        'B-': ['B-', 'B+', 'AB-', 'AB+'],
-        'B+': ['B+', 'AB+'],
-        'AB-': ['AB-', 'AB+'],
-        'AB+': ['AB+']
-    });
+    const bloodTypes = new Set(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']);
     function normalizeType(value) { return String(value || '').trim().toUpperCase(); }
-    function compatible(donor, recipient) {
-        return Object.hasOwn(recipients, normalizeType(donor)) && recipients[normalizeType(donor)].includes(normalizeType(recipient));
+    function compatible(first, second) {
+        const a = normalizeType(first);
+        const b = normalizeType(second);
+        return bloodTypes.has(a) && bloodTypes.has(b) && a === b;
     }
     function validPoint(point) {
         return point && ['latitude', 'longitude'].every(key => point[key] !== null && point[key] !== '' && Number.isFinite(Number(point[key])))
@@ -30,33 +21,61 @@
             + Math.cos(radians(Number(from.latitude))) * Math.cos(radians(Number(to.latitude))) * Math.sin(dLng / 2) ** 2));
         return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
-    // Items have already passed the authenticated map API's publication,
-    // account, and configured expiration checks. Dates use the database's day.
-    function findMatches(items, options) {
-        const bloodType = normalizeType(options.bloodType);
-        const radius = Number(options.radius);
-        if (!Object.hasOwn(recipients, bloodType) || !['donation', 'request'].includes(options.matchType)
-            || ![10, 25, 50, 100].includes(radius) || !validPoint(options.viewerLocation)) return [];
-        const seen = new Set();
-        const matches = [];
+    function nearbyPosts(items, type, bloodType, center, radius, excludedIds = new Set()) {
+        const byId = new Map();
+        if (!validPoint(center)) return [];
         for (const item of items) {
-            if (item.type !== options.matchType || (item.type === 'request' ? item.status !== 'open' : item.status !== 'available')) continue;
-            if (item.type === 'request' && options.showRequests === false) continue;
-            if (item.type === 'donation' && options.showOffers === false) continue;
-            const lastDate = item.type === 'request' ? item.needed_by : item.available_date;
-            if (options.today && lastDate && lastDate < options.today) continue;
-            const itemType = normalizeType(item.blood_type);
-            const isCompatible = item.type === 'donation' ? compatible(itemType, bloodType) : compatible(bloodType, itemType);
-            if (!isCompatible) continue;
-            const distance = distanceKm(options.viewerLocation, item);
-            const key = `${item.type}:${item.id}`;
-            if (distance > radius || seen.has(key)) continue;
-            seen.add(key);
-            matches.push({ item, distance, exact: itemType === bloodType });
+            if (item.type !== type || item.is_owner || (type === 'request' ? item.status !== 'open' : item.status !== 'available')) continue;
+            if (!compatible(item.blood_type, bloodType) || excludedIds.has(String(item.id))) continue;
+            const distance = distanceKm(center, item);
+            if (distance > radius) continue;
+            const key = String(item.id);
+            const existing = byId.get(key);
+            if (!existing || distance < existing.distance) byId.set(key, { item, distance });
         }
-        return matches.sort((a, b) => Number(b.exact) - Number(a.exact) || a.distance - b.distance || Number(a.item.id) - Number(b.item.id));
+        return [...byId.values()].sort((a, b) => a.distance - b.distance || Number(a.item.id) - Number(b.item.id));
     }
-    const api = Object.freeze({ compatible, distanceKm, findMatches });
+    function findPanelMatches(items, options) {
+        const role = options.role;
+        const radius = Number(options.radius ?? 50);
+        const requests = [];
+        const donors = [];
+        if (!['user', 'clinic'].includes(role) || radius !== 50 || options.showRequests === false && options.showOffers === false) return { donors, requests };
+        const activeOwnRequests = items.filter(item => item.type === 'request' && item.is_owner && item.status === 'open');
+        const availableOwnOffers = items.filter(item => item.type === 'donation' && item.is_owner && item.status === 'available');
+        const addMatches = (destination, bases, type, getBloodType, excludedIds) => {
+            const byId = new Map();
+            for (const base of bases) {
+                for (const match of nearbyPosts(items, type, getBloodType(base), base, radius, excludedIds)) {
+                    const key = String(match.item.id);
+                    const previous = byId.get(key);
+                    if (!previous || match.distance < previous.distance) byId.set(key, match);
+                }
+            }
+            destination.push(...[...byId.values()].sort((a, b) => a.distance - b.distance || Number(a.item.id) - Number(b.item.id)));
+        };
+        if (role === 'user') {
+            if (options.showOffers !== false) {
+                addMatches(donors, activeOwnRequests, 'donation', base => base.blood_type,
+                    new Set(items.filter(item => item.type === 'donation' && item.is_owner).map(item => String(item.id))));
+            }
+            if (options.showRequests !== false && bloodTypes.has(normalizeType(options.bloodType))) {
+                requests.push(...nearbyPosts(items, 'request', options.bloodType, options.viewerLocation, radius,
+                    new Set(items.filter(item => item.type === 'request' && item.is_owner).map(item => String(item.id)))));
+            }
+        } else {
+            if (options.showOffers !== false) {
+                addMatches(donors, activeOwnRequests, 'donation', base => base.blood_type,
+                    new Set(availableOwnOffers.map(item => String(item.id))));
+            }
+            if (options.showRequests !== false) {
+                addMatches(requests, availableOwnOffers, 'request', base => base.blood_type,
+                    new Set(activeOwnRequests.map(item => String(item.id))));
+            }
+        }
+        return { donors, requests };
+    }
+    const api = Object.freeze({ compatible, distanceKm, findPanelMatches });
     if (typeof module === 'object' && module.exports) module.exports = api;
     else root.BLifeBloodMatching = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -17,9 +17,11 @@
 
     function postHref(item, config) {
         const prefix = item.type === 'request' ? config.requestHref : config.offerHref;
-        const url = new URL(`${prefix}${encodeURIComponent(item.id)}`, window.location.href);
-        // Resolve older offers even when they fall outside the normal feed limit.
-        if (item.type === 'donation') url.searchParams.set('map_post', String(item.id));
+        const [path, fragment = ''] = String(prefix).split('#', 2);
+        const url = new URL(path, window.location.href);
+        // Resolve older posts beyond the ordinary feed limit and focus their cards.
+        url.searchParams.set(item.type === 'request' ? 'map_request' : 'map_post', String(item.id));
+        url.hash = `${fragment.replace(/-$/, '')}-${encodeURIComponent(item.id)}`;
         return url.href;
     }
 
@@ -84,16 +86,16 @@
         const resetViewButton = page.querySelector('[data-map-reset-view]');
         const nearbySlot = page.querySelector('[data-map-nearby-slot]');
         const filterDisclosure = page.querySelector('[data-map-filter-disclosure]');
-        const matchForm = page.querySelector('[data-blood-match-form]');
-        const matchButton = page.querySelector('[data-find-matches]');
         const matchStatus = page.querySelector('[data-match-status]');
-        const matchResults = page.querySelector('[data-match-results]');
         const matchSummary = page.querySelector('[data-match-summary]');
-        const matchList = page.querySelector('[data-match-list]');
+        const matchDonors = page.querySelector('[data-match-donors]');
+        const matchRequests = page.querySelector('[data-match-requests]');
+        const viewAllOffers = page.querySelector('[data-view-all-offers]');
+        const viewAllRequests = page.querySelector('[data-view-all-requests]');
         const markersByKey = new Map();
-        let matchOptions = null;
         let matchesReady = false;
         let asOfDate = '';
+        let viewerBloodType = null;
         const nearbyPlaceholder = document.createComment('nearby control position');
         nearbyButton.before(nearbyPlaceholder);
         let bodyScrollY = 0;
@@ -255,61 +257,78 @@
                 if (!payload.data.has_more) break;
                 offset += 500;
             }
-            return { items: fetchedItems, viewerLocation: pagePayload?.viewer_location || null, unmappedCount: Number(pagePayload?.unmapped_count || 0), asOfDate: pagePayload?.as_of_date || '' };
+            return { items: fetchedItems, viewerLocation: pagePayload?.viewer_location || null, viewerBloodType: pagePayload?.viewer_blood_type || null, unmappedCount: Number(pagePayload?.unmapped_count || 0), asOfDate: pagePayload?.as_of_date || '' };
         }
 
         function updateMatchingAvailability() {
-            matchButton.disabled = !matchesReady || !viewerLocation || (!showRequests && !showOffers);
             if (!matchesReady) return;
-            if (!showRequests && !showOffers) {
-                matchStatus.textContent = 'Blood service visibility is currently disabled for this map.';
-            } else if (!viewerLocation) {
-                const link = textNode('a', '', 'Update your saved location');
-                link.href = 'dashboard.php?page=profile';
-                matchStatus.replaceChildren(link, document.createTextNode(' to search for nearby matches.'));
+            if (!element.dataset.clinicPanel || element.dataset.clinicPanel !== '1') {
+                if (!viewerLocation) {
+                    const link = textNode('a', '', 'Update your saved location');
+                    link.href = 'dashboard.php?page=profile';
+                    matchStatus.replaceChildren(link, document.createTextNode(' to show requests near you.'));
+                } else if (!viewerBloodType) {
+                    const link = textNode('a', '', 'Add your blood type to your profile');
+                    link.href = 'dashboard.php?page=profile';
+                    matchStatus.replaceChildren(link, document.createTextNode(' to show matching requests.'));
+                } else {
+                    matchStatus.textContent = `Exact matches within 50 km of ${viewerLocation.location || 'your saved location'}.`;
+                }
             } else {
-                matchStatus.textContent = `Searching from ${viewerLocation.location || 'your saved location'}. Distances and map points are approximate; results may include your own posts.`;
+                matchStatus.textContent = 'Exact matches within 50 km of your facility posts.';
             }
         }
 
-        function renderMatching(openResults = false) {
-            matchList.replaceChildren();
-            matchResults.hidden = true;
-            updateMatchingAvailability();
-            if (!matchOptions || matchButton.disabled) return;
-            const results = matching.findMatches(items, { ...matchOptions, viewerLocation, showRequests, showOffers, today: asOfDate });
-            matchResults.hidden = false;
-            if (openResults) matchResults.open = true;
-            const exactCount = results.filter(result => result.exact).length;
-            matchSummary.textContent = `${results.length} potential ${results.length === 1 ? 'match' : 'matches'} within ${matchOptions.radius} km (${exactCount} exact)`;
-            if (!results.length) {
-                matchList.append(textNode('li', '', 'No active matching posts in this radius. Try a wider radius or refresh posts.'));
+        function renderMatchColumn(list, matches, type, emptyText) {
+            list.replaceChildren();
+            if (!matches.length) {
+                list.append(textNode('li', 'blood-map-match-empty', emptyText));
                 return;
             }
-            results.slice(0, 50).forEach(result => {
-                const item = result.item;
+            matches.slice(0, 2).forEach(({ item, distance }) => {
                 const row = document.createElement('li');
                 const copy = textNode('div', 'blood-map-match-copy', '');
-                copy.append(textNode('strong', '', item.blood_type));
-                copy.append(textNode('span', `blood-map-match-badge${result.exact ? ' is-exact' : ''}`, result.exact ? 'Exact type' : 'Potentially compatible'));
-                const name = item.facility_name || item.publisher_name || (item.type === 'request' ? 'Blood request' : 'Donation offer');
-                copy.append(textNode('p', '', `${name}${item.is_owner ? ' (your post)' : ''}`));
-                copy.append(textNode('p', '', `${item.location || 'Public area'} · Approx. ${result.distance.toFixed(1)} km`));
-                const detail = item.type === 'request'
-                    ? `${String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase())} · Needed by ${item.needed_by}`
-                    : item.available_date ? `Available · ${item.available_date}` : 'Available · Date not specified';
-                copy.append(textNode('p', '', detail));
+                copy.append(textNode('strong', '', `Blood Type ${item.blood_type}`));
+                copy.append(textNode('p', '', `${item.location || 'Public area'} · Approx. ${distance.toFixed(1)} km`));
+                copy.append(textNode('span', `blood-map-match-status-badge ${type === 'request' ? `is-${item.urgency || 'routine'}` : 'is-available'}`,
+                    type === 'request' ? String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase())
+                        : item.available_date ? `Available · ${item.available_date}` : 'Available'));
                 const actions = textNode('div', 'blood-map-match-actions', '');
-                const view = textNode('a', '', 'View Post');
+                const view = textNode('a', '', type === 'request' ? 'View Request' : 'View Offer');
                 view.href = postHref(item, element.dataset);
-                const locate = textNode('button', '', 'Locate on map');
+                const locate = textNode('button', '', 'View Map');
                 locate.type = 'button';
                 locate.addEventListener('click', () => locateMatch(item));
                 actions.append(view, locate);
                 row.append(copy, actions);
-                matchList.append(row);
+                list.append(row);
             });
-            if (results.length > 50) matchList.append(textNode('li', '', 'Showing the first 50 matches, with exact types first and nearest posts next. Narrow your radius to refine results.'));
+        }
+
+        function renderMatching() {
+            updateMatchingAvailability();
+            const result = matching.findPanelMatches(items, {
+                role: element.dataset.clinicPanel === '1' ? 'clinic' : 'user',
+                bloodType: viewerBloodType,
+                viewerLocation,
+                radius: 50,
+                showRequests,
+                showOffers
+            });
+            matchSummary.textContent = `Nearby exact matches · ${result.donors.length} offers · ${result.requests.length} requests`;
+            const noRequestType = !showRequests ? 'Blood request markers are disabled.'
+                : element.dataset.clinicPanel !== '1' && !viewerLocation ? 'Add your saved location to find nearby requests.'
+                    : element.dataset.clinicPanel !== '1' && !viewerBloodType ? 'Add your blood type and saved location to find requests.'
+                        : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'donation' && item.is_owner && item.status === 'available') ? 'Publish an available donation offer to find nearby requests.'
+                            : 'No exact blood request matches within 50 km.';
+            const noDonorType = !showOffers ? 'Donation offers are disabled.'
+                : element.dataset.clinicPanel === '1' && !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'Publish an active blood request to find potential donors.'
+                    : element.dataset.clinicPanel !== '1' && !items.some(item => item.type === 'request' && item.is_owner && item.status === 'open') ? 'Your active blood requests will be matched with nearby offers.'
+                        : 'No exact donor matches within 50 km.';
+            renderMatchColumn(matchDonors, result.donors, 'donation', noDonorType);
+            renderMatchColumn(matchRequests, result.requests, 'request', noRequestType);
+            viewAllOffers.href = element.dataset.offerListHref;
+            viewAllRequests.href = element.dataset.requestListHref;
         }
 
         function locateMatch(item) {
@@ -334,23 +353,6 @@
             if (typeof markerLayer.zoomToShowLayer === 'function') markerLayer.zoomToShowLayer(marker, openPopup);
             else openPopup();
         }
-
-        matchForm.addEventListener('submit', event => {
-            event.preventDefault();
-            if (matchButton.disabled || !matchForm.reportValidity()) return;
-            matchOptions = {
-                bloodType: matchForm.elements.blood_type.value,
-                matchType: matchForm.elements.match_type.value,
-                radius: Number(matchForm.elements.radius.value)
-            };
-            renderMatching(true);
-        });
-        matchForm.addEventListener('change', () => {
-            matchOptions = null;
-            matchList.replaceChildren();
-            matchResults.hidden = true;
-            updateMatchingAvailability();
-        });
 
         function populateLocations() {
             locations.clear();
@@ -486,11 +488,11 @@
             if (refreshing) return;
             refreshing = true;
             matchesReady = false;
-            matchButton.disabled = true;
             refreshButton.disabled = true; refreshButton.textContent = 'Refreshing...';
             try {
                 const result = await fetchMapItems();
                 items = result.items; viewerLocation = result.viewerLocation; unmappedCount = result.unmappedCount;
+                viewerBloodType = result.viewerBloodType;
                 asOfDate = result.asOfDate;
                 matchesReady = true;
                 nearbyButton.disabled = !viewerLocation;
@@ -499,8 +501,9 @@
                 renderMatching();
             } catch (error) {
                 matchesReady = false;
-                matchResults.hidden = true;
-                matchList.replaceChildren();
+                matchDonors.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
+                matchRequests.replaceChildren(textNode('li', 'blood-map-match-empty', 'Matching posts are unavailable.'));
+                matchSummary.textContent = 'Matches unavailable';
                 matchStatus.textContent = 'Matching data is unavailable. Use Refresh posts to try again.';
                 status.textContent = error.message || 'Map data could not be loaded. Please try again.';
                 status.dataset.state = 'error';
