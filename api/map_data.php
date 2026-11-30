@@ -58,6 +58,7 @@ if ($providedBounds) {
 
 try {
     $pdo = (new Database())->getConnection();
+    $asOfDate = (string) $pdo->query('SELECT CURRENT_DATE()')->fetchColumn();
     $requestExpirationSql = blife_request_expiration_sql($pdo, 'br');
     $offerExpirationSql = blife_offer_expiration_sql($pdo, 'cp');
     $userId = (int) current_user_id();
@@ -181,6 +182,7 @@ try {
     $offers = array_values(array_filter($pageItems, static fn(array $item): bool => $item['type'] === 'donation'));
     map_json_response(200, ['success' => true, 'data' => [
         'requests' => $requests, 'donations' => $offers, 'count' => $total, 'unmapped_count' => $unmappedCount,
+        'as_of_date' => $asOfDate,
         'offset' => $offset, 'limit' => $limit, 'has_more' => $offset + $limit < $total,
         'coordinate_precision' => 'public map points are rounded to 2 decimal places',
         'viewer_location' => $viewerLocation === null ? null : [

@@ -1,6 +1,8 @@
 (function () {
     'use strict';
-    if (!window.L) return;
+    const matching = window.BLifeBloodMatching;
+    if (!window.L || !matching) return;
+    const distanceKm = matching.distanceKm;
 
     const philippinesBounds = L.latLngBounds([4.0, 114.0], [21.7, 127.5]);
     const philippinesDisplayBounds = L.latLngBounds([4.2, 116.5], [21.4, 127.1]);
@@ -13,14 +15,12 @@
         return node;
     }
 
-    function distanceKm(from, to) {
-        const radians = value => value * Math.PI / 180;
-        const dLat = radians(Number(to.latitude) - Number(from.latitude));
-        const dLng = radians(Number(to.longitude) - Number(from.longitude));
-        const lat1 = radians(Number(from.latitude));
-        const lat2 = radians(Number(to.latitude));
-        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    function postHref(item, config) {
+        const prefix = item.type === 'request' ? config.requestHref : config.offerHref;
+        const url = new URL(`${prefix}${encodeURIComponent(item.id)}`, window.location.href);
+        // Resolve older offers even when they fall outside the normal feed limit.
+        if (item.type === 'donation') url.searchParams.set('map_post', String(item.id));
+        return url.href;
     }
 
     function createPopup(item, config) {
@@ -40,14 +40,11 @@
             popup.append(textNode('p', 'map-popup-availability', item.available_date ? `Available · ${item.available_date}` : 'Available'));
         }
         if (item.publisher_name) popup.append(textNode('p', item.facility_verified ? 'map-popup-verified' : 'map-popup-publisher', item.publisher_name + (item.facility_verified ? ' - Verified facility' : '')));
-        const canNavigate = !config.clinicPanel || item.is_owner;
-        if (canNavigate) {
-            const link = document.createElement('a');
-            link.className = 'blood-map-popup-link';
-            link.href = `${isRequest ? config.requestHref : config.offerHref}${encodeURIComponent(item.id)}`;
-            link.textContent = isRequest ? 'View Request' : 'View Offer';
-            popup.append(link);
-        }
+        const link = document.createElement('a');
+        link.className = 'blood-map-popup-link';
+        link.href = postHref(item, config);
+        link.textContent = isRequest ? 'View Request' : 'View Offer';
+        popup.append(link);
         return popup;
     }
 
@@ -87,6 +84,16 @@
         const resetViewButton = page.querySelector('[data-map-reset-view]');
         const nearbySlot = page.querySelector('[data-map-nearby-slot]');
         const filterDisclosure = page.querySelector('[data-map-filter-disclosure]');
+        const matchForm = page.querySelector('[data-blood-match-form]');
+        const matchButton = page.querySelector('[data-find-matches]');
+        const matchStatus = page.querySelector('[data-match-status]');
+        const matchResults = page.querySelector('[data-match-results]');
+        const matchSummary = page.querySelector('[data-match-summary]');
+        const matchList = page.querySelector('[data-match-list]');
+        const markersByKey = new Map();
+        let matchOptions = null;
+        let matchesReady = false;
+        let asOfDate = '';
         const nearbyPlaceholder = document.createComment('nearby control position');
         nearbyButton.before(nearbyPlaceholder);
         let bodyScrollY = 0;
@@ -248,8 +255,102 @@
                 if (!payload.data.has_more) break;
                 offset += 500;
             }
-            return { items: fetchedItems, viewerLocation: pagePayload?.viewer_location || null, unmappedCount: Number(pagePayload?.unmapped_count || 0) };
+            return { items: fetchedItems, viewerLocation: pagePayload?.viewer_location || null, unmappedCount: Number(pagePayload?.unmapped_count || 0), asOfDate: pagePayload?.as_of_date || '' };
         }
+
+        function updateMatchingAvailability() {
+            matchButton.disabled = !matchesReady || !viewerLocation || (!showRequests && !showOffers);
+            if (!matchesReady) return;
+            if (!showRequests && !showOffers) {
+                matchStatus.textContent = 'Blood service visibility is currently disabled for this map.';
+            } else if (!viewerLocation) {
+                const link = textNode('a', '', 'Update your saved location');
+                link.href = 'dashboard.php?page=profile';
+                matchStatus.replaceChildren(link, document.createTextNode(' to search for nearby matches.'));
+            } else {
+                matchStatus.textContent = `Searching from ${viewerLocation.location || 'your saved location'}. Distances and map points are approximate; results may include your own posts.`;
+            }
+        }
+
+        function renderMatching(openResults = false) {
+            matchList.replaceChildren();
+            matchResults.hidden = true;
+            updateMatchingAvailability();
+            if (!matchOptions || matchButton.disabled) return;
+            const results = matching.findMatches(items, { ...matchOptions, viewerLocation, showRequests, showOffers, today: asOfDate });
+            matchResults.hidden = false;
+            if (openResults) matchResults.open = true;
+            const exactCount = results.filter(result => result.exact).length;
+            matchSummary.textContent = `${results.length} potential ${results.length === 1 ? 'match' : 'matches'} within ${matchOptions.radius} km (${exactCount} exact)`;
+            if (!results.length) {
+                matchList.append(textNode('li', '', 'No active matching posts in this radius. Try a wider radius or refresh posts.'));
+                return;
+            }
+            results.slice(0, 50).forEach(result => {
+                const item = result.item;
+                const row = document.createElement('li');
+                const copy = textNode('div', 'blood-map-match-copy', '');
+                copy.append(textNode('strong', '', item.blood_type));
+                copy.append(textNode('span', `blood-map-match-badge${result.exact ? ' is-exact' : ''}`, result.exact ? 'Exact type' : 'Potentially compatible'));
+                const name = item.facility_name || item.publisher_name || (item.type === 'request' ? 'Blood request' : 'Donation offer');
+                copy.append(textNode('p', '', `${name}${item.is_owner ? ' (your post)' : ''}`));
+                copy.append(textNode('p', '', `${item.location || 'Public area'} · Approx. ${result.distance.toFixed(1)} km`));
+                const detail = item.type === 'request'
+                    ? `${String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase())} · Needed by ${item.needed_by}`
+                    : item.available_date ? `Available · ${item.available_date}` : 'Available · Date not specified';
+                copy.append(textNode('p', '', detail));
+                const actions = textNode('div', 'blood-map-match-actions', '');
+                const view = textNode('a', '', 'View Post');
+                view.href = postHref(item, element.dataset);
+                const locate = textNode('button', '', 'Locate on map');
+                locate.type = 'button';
+                locate.addEventListener('click', () => locateMatch(item));
+                actions.append(view, locate);
+                row.append(copy, actions);
+                matchList.append(row);
+            });
+            if (results.length > 50) matchList.append(textNode('li', '', 'Showing the first 50 matches, with exact types first and nearest posts next. Narrow your radius to refine results.'));
+        }
+
+        function locateMatch(item) {
+            const key = `${item.type}:${item.id}`;
+            if (!markersByKey.has(key)) {
+                filters.type.value = item.type;
+                filters['blood-type'].value = 'all';
+                filters.urgency.value = 'all';
+                nearbyOnly = false;
+                nearbyButton.setAttribute('aria-pressed', 'false');
+                nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
+                updateUrgencyVisibility();
+                renderMarkers();
+            }
+            const marker = markersByKey.get(key);
+            if (!marker) return;
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            map.invalidateSize({ pan: false });
+            isDefaultOverview = false;
+            map.setView(marker.getLatLng(), 12);
+            const openPopup = () => marker.openPopup();
+            if (typeof markerLayer.zoomToShowLayer === 'function') markerLayer.zoomToShowLayer(marker, openPopup);
+            else openPopup();
+        }
+
+        matchForm.addEventListener('submit', event => {
+            event.preventDefault();
+            if (matchButton.disabled || !matchForm.reportValidity()) return;
+            matchOptions = {
+                bloodType: matchForm.elements.blood_type.value,
+                matchType: matchForm.elements.match_type.value,
+                radius: Number(matchForm.elements.radius.value)
+            };
+            renderMatching(true);
+        });
+        matchForm.addEventListener('change', () => {
+            matchOptions = null;
+            matchList.replaceChildren();
+            matchResults.hidden = true;
+            updateMatchingAvailability();
+        });
 
         function populateLocations() {
             locations.clear();
@@ -342,6 +443,7 @@
 
         function renderMarkers() {
             markerLayer.clearLayers();
+            markersByKey.clear();
             const matches = currentMatches();
             updateNearbyCount(matches);
             visibleItems = matches.filter(item => {
@@ -351,13 +453,14 @@
             });
             visibleItems.forEach(item => {
                 const latitude = Number(item.latitude); const longitude = Number(item.longitude);
-                L.marker([latitude, longitude], { icon: markerIcon(item.type), title: `${item.type === 'request' ? 'Blood request' : 'Donation offer'} - ${item.blood_type || ''}` })
+                const marker = L.marker([latitude, longitude], { icon: markerIcon(item.type), title: `${item.type === 'request' ? 'Blood request' : 'Donation offer'} - ${item.blood_type || ''}` })
                     .bindPopup(createPopup(item, {
                         requestHref: element.dataset.requestHref,
                         offerHref: element.dataset.offerHref,
                         clinicPanel: element.dataset.clinicPanel === '1'
                     }))
                     .addTo(markerLayer);
+                markersByKey.set(`${item.type}:${item.id}`, marker);
             });
             const count = visibleItems.length;
             if (count === 0) {
@@ -382,14 +485,23 @@
         async function refreshMapData() {
             if (refreshing) return;
             refreshing = true;
+            matchesReady = false;
+            matchButton.disabled = true;
             refreshButton.disabled = true; refreshButton.textContent = 'Refreshing...';
             try {
                 const result = await fetchMapItems();
                 items = result.items; viewerLocation = result.viewerLocation; unmappedCount = result.unmappedCount;
+                asOfDate = result.asOfDate;
+                matchesReady = true;
                 nearbyButton.disabled = !viewerLocation;
                 locationStatus.textContent = '';
                 populateLocations(); updateUrgencyVisibility(); renderMarkers();
+                renderMatching();
             } catch (error) {
+                matchesReady = false;
+                matchResults.hidden = true;
+                matchList.replaceChildren();
+                matchStatus.textContent = 'Matching data is unavailable. Use Refresh posts to try again.';
                 status.textContent = error.message || 'Map data could not be loaded. Please try again.';
                 status.dataset.state = 'error';
             } finally {

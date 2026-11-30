@@ -130,6 +130,11 @@ if ($offerFieldsAvailable) {
         $publicOfferSelect .= ',cp.donation_status';
     $publicOfferConditions = ["cp.post_type='donation'", 'cp.user_id<>:clinic_id', 'cp.content NOT LIKE \'%map-api-test-%\'', '(cp.donation_available_date IS NULL OR cp.donation_available_date>=CURDATE())', blife_offer_expiration_sql($pdo, 'cp')];
     $publicOfferParams = [':clinic_id' => $userId];
+    $mapPostId = $page === 'donation-offers' ? (filter_var($_GET['map_post'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0) : 0;
+    if ($mapPostId) {
+        $publicOfferConditions[] = "cp.id=:map_post_id AND cp.status='published' AND u.account_status='active' AND u.role IN ('user','clinic')";
+        $publicOfferParams[':map_post_id'] = $mapPostId;
+    }
     if ($offerBloodTypeFilter !== '') {
         $publicOfferConditions[] = 'cp.donation_blood_type=:offer_blood_type';
         $publicOfferParams[':offer_blood_type'] = $offerBloodTypeFilter;
@@ -805,6 +810,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <script src="../validation/location-picker.js"></script>
+    <script src="../validation/blood-type-matching.js"></script>
     <script src="../validation/blood-donation-map.js"></script>
     <script src="../validation/modal-layout.js"></script>
     <script src="../validation/clinic-dashboard.js"></script><?php if ($flash): ?>
@@ -816,22 +822,22 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
 <?php
 function clinic_request_fields(array $request = [], bool $requiresPermission = false, array $provinces = []): void
 { ?>
-    <div class="form-row">
+    <div class="clinic-request-fields">
         <label>Blood type<select name="blood_type" required><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
             <option value="<?= clinic_h($type) ?>" <?= ($request['blood_type'] ?? '') === $type ? 'selected' : '' ?>><?= clinic_h($type) ?></option>
         <?php endforeach; ?></select></label>
         <label>Units<input type="number" name="units" min="1" max="20" required value="<?= (int) ($request['units'] ?? 1) ?>"></label>
-    </div>
-    <?php blife_location_picker($provinces, 'request', 'clinicRequestMap' . (int) ($request['id'] ?? 0), ['province' => $request['location'] ?? '', 'city' => $request['city'] ?? '', 'barangay' => $request['barangay'] ?? '', 'latitude' => $request['latitude'] ?? '', 'longitude' => $request['longitude'] ?? ''], 'location', false); ?>
-    <label>Facility / hospital<input name="hospital" maxlength="160" required value="<?= clinic_h($request['hospital'] ?? '') ?>"></label>
-    <label>Urgency<select name="urgency" required><?php foreach (['routine' => 'Routine', 'urgent' => 'Urgent', 'emergency' => 'Emergency'] as $value => $label): ?>
+        <?php blife_location_picker($provinces, 'request', 'clinicRequestMap' . (int) ($request['id'] ?? 0), ['province' => $request['location'] ?? '', 'city' => $request['city'] ?? '', 'barangay' => $request['barangay'] ?? '', 'latitude' => $request['latitude'] ?? '', 'longitude' => $request['longitude'] ?? ''], 'location', false); ?>
+        <label>Facility / hospital<input name="hospital" maxlength="160" required value="<?= clinic_h($request['hospital'] ?? '') ?>"></label>
+        <label>Urgency<select name="urgency" required><?php foreach (['routine' => 'Routine', 'urgent' => 'Urgent', 'emergency' => 'Emergency'] as $value => $label): ?>
         <option value="<?= clinic_h($value) ?>" <?= ($request['urgency'] ?? 'routine') === $value ? 'selected' : '' ?>><?= clinic_h($label) ?></option>
-    <?php endforeach; ?></select></label>
-    <label>Needed by<input type="date" name="needed_by" min="<?= clinic_h(date('Y-m-d')) ?>" required value="<?= clinic_h($request['needed_by'] ?? '') ?>"></label>
-    <label><span class="label-heading-row"><span>Additional Details</span><span class="optional">Optional</span></span><textarea name="details" maxlength="1000" rows="3" placeholder="Add helpful context for potential donors."><?= clinic_h($request['details'] ?? '') ?></textarea></label>
-    <?php if ($requiresPermission): ?>
-        <label class="clinic-permission-check"><input type="checkbox" name="represented_person_permission" value="1" required><span>I confirm the patient or their authorized representative gave permission for this request. I have not included their name, phone number, or other unnecessary identifying details.</span></label>
-    <?php endif; ?>
+        <?php endforeach; ?></select></label>
+        <label>Needed by<input type="date" name="needed_by" min="<?= clinic_h(date('Y-m-d')) ?>" required value="<?= clinic_h($request['needed_by'] ?? '') ?>"></label>
+        <label class="clinic-request-details"><span class="label-heading-row"><span>Additional Details</span><span class="optional">Optional</span></span><textarea name="details" maxlength="1000" rows="3" placeholder="Add helpful context for potential donors."><?= clinic_h($request['details'] ?? '') ?></textarea></label>
+        <?php if ($requiresPermission): ?>
+            <label class="clinic-permission-check"><input type="checkbox" name="represented_person_permission" value="1" required><span>I confirm the patient or their authorized representative gave permission for this request. I have not included their name, phone number, or other unnecessary identifying details.</span></label>
+        <?php endif; ?>
+    </div>
 <?php }
 
 ?>

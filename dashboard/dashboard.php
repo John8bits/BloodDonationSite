@@ -442,6 +442,11 @@ try {
         } elseif ($activePage === 'donation-offers') {
             $postConditions[] = "cp.post_type = 'donation'";
             $postConditions[] = $offerExpirationSql;
+            $mapPostId = filter_var($_GET['map_post'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
+            if ($mapPostId) {
+                $postConditions[] = "cp.id = :map_post_id AND cp.status = 'published' AND u.account_status = 'active' AND u.role IN ('user', 'clinic')";
+                $postParams[':map_post_id'] = $mapPostId;
+            }
             if ($donationStatusAvailable) $postConditions[] = "cp.donation_status = 'available'";
             if ($donationFieldsAvailable && in_array($offerBloodType, $bloodTypes, true)) {
                 $postConditions[] = 'cp.donation_blood_type = :offer_blood_type';
@@ -1484,6 +1489,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <script src="../validation/location-picker.js"></script>
+    <script src="../validation/blood-type-matching.js"></script>
     <script src="../validation/blood-donation-map.js"></script>
     <script src="../validation/modal-layout.js"></script>
     <script src="../validation/user-dashboard.js"></script>

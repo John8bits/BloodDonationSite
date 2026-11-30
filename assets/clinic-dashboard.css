@@ -324,6 +324,20 @@
     gap: 14px;
     padding: 18px 24px;
 }
+.clinic-main .clinic-request-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px 12px;
+}
+.clinic-main .clinic-request-fields > .location-picker,
+.clinic-main .clinic-request-fields > .location-picker > .location-fields {
+    display: contents;
+}
+.clinic-main .clinic-request-fields > .clinic-request-details,
+.clinic-main .clinic-request-fields > .clinic-permission-check {
+    grid-column: 1 / -1;
+}
 .clinic-main .dashboard-modal .modal-scroll-body label {
     min-width: 0;
 }
@@ -428,6 +442,9 @@
     .clinic-main .clinic-member-card .request-heading-badges { width: 100%; margin: 0 0 0 64px; justify-content: flex-start; }
     .clinic-main .clinic-member-card .post-meta time { width: 100%; margin-left: 58px; }
     .clinic-main .clinic-member-card .clinic-offer-status-row { margin-left: 58px; }
+    .clinic-main .clinic-request-fields { grid-template-columns: 1fr; }
+    .clinic-main .clinic-request-fields > .clinic-request-details,
+    .clinic-main .clinic-request-fields > .clinic-permission-check { grid-column: 1; }
     .clinic-event-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
     .clinic-event-heading .status-badge { margin-left: 0; }
     .clinic-main .clinic-event-form .form-row { grid-template-columns: 1fr; }

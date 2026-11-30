@@ -12,6 +12,21 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
     $showOffers = ($settings['map_show_offers'] ?? '1') === '1';
     ?>
     <section class="blood-map-page" aria-label="Blood donation map">
+        <section class="blood-map-matching" aria-labelledby="bloodMatchingTitle">
+            <h2 id="bloodMatchingTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Type Matching</h2>
+            <form class="blood-map-match-form" data-blood-match-form aria-describedby="bloodMatchingNote">
+                <label>Blood Type<select name="blood_type" required><option value="">Select blood type</option><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType): ?><option value="<?= $escape($bloodType) ?>"><?= $escape($bloodType) ?></option><?php endforeach; ?></select></label>
+                <label>Match Type<select name="match_type"><option value="donation" <?= !$showOffers ? 'disabled' : '' ?>>Find Donors</option><option value="request" <?= !$showRequests ? 'disabled' : '' ?> <?= !$showOffers && $showRequests ? 'selected' : '' ?>>Find Blood Requests</option></select></label>
+                <label>Search Radius<select name="radius"><?php foreach ([10, 25, 50, 100] as $matchRadius): ?><option value="<?= $matchRadius ?>" <?= $matchRadius === 50 ? 'selected' : '' ?>><?= $matchRadius ?> km</option><?php endforeach; ?></select></label>
+                <button type="submit" data-find-matches disabled><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Find Matches</button>
+            </form>
+            <p id="bloodMatchingNote" class="blood-map-match-note">Find Donors uses the recipient's blood type; Find Blood Requests uses the donor's. Potential red blood cell matches only. Medical verification and crossmatching are required.</p>
+            <p class="blood-map-match-status" data-match-status role="status" aria-live="polite">Loading matching data...</p>
+            <details class="blood-map-match-results" data-match-results hidden>
+                <summary data-match-summary>Matching posts</summary>
+                <ul data-match-list aria-label="Potential blood type matches"></ul>
+            </details>
+        </section>
         <div class="blood-map-toolbar">
             <p class="blood-map-nearby-count" data-nearby-count aria-live="polite">Nearby counts unavailable</p>
             <div class="blood-map-toolbar-actions">
