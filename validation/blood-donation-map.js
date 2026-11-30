@@ -190,7 +190,40 @@
             window.setTimeout(() => { applyingOverviewFit = false; }, 0);
         }
 
-        function resetMapView() { setDefaultView(); }
+        function syncNearbyButton() {
+            nearbyButton.setAttribute('aria-pressed', nearbyOnly ? 'true' : 'false');
+            nearbyButton.textContent = nearbyOnly ? 'Show All Posts' : 'Show Nearby';
+        }
+
+        function focusNearbyResults() {
+            if (!viewerLocation) return;
+            map.invalidateSize({ pan: false });
+            isDefaultOverview = false;
+            const points = visibleItems.map(item => [Number(item.latitude), Number(item.longitude)]);
+            if (points.length > 1) {
+                map.fitBounds(points, { padding: [32, 32], maxZoom: 11 });
+            } else if (points.length === 1) {
+                map.setView(points[0], 11);
+            } else {
+                const zoom = viewerLocation.location_level === 'province' ? 8 : 10;
+                map.setView([Number(viewerLocation.latitude), Number(viewerLocation.longitude)], zoom);
+            }
+        }
+
+        function setNearbyMode(active, focusResults = true) {
+            nearbyOnly = Boolean(active && viewerLocation);
+            syncNearbyButton();
+            renderMarkers();
+            if (nearbyOnly && focusResults) focusNearbyResults();
+            else if (!nearbyOnly) setDefaultView();
+        }
+
+        function resetMapView() {
+            nearbyOnly = false;
+            syncNearbyButton();
+            renderMarkers();
+            setDefaultView();
+        }
 
         fullMapButton.addEventListener('click', () => setFullMapMode(true));
         exitFullMapButton.addEventListener('click', () => setFullMapMode(false));
@@ -280,7 +313,7 @@
                 list.append(textNode('li', 'blood-map-match-empty', emptyText));
                 return;
             }
-            matches.slice(0, 2).forEach(({ item, distance }) => {
+            matches.slice(0, 2).forEach(({ item }) => {
                 const row = document.createElement('li');
                 const copy = textNode('div', 'blood-map-match-copy', '');
                 const heading = textNode('div', 'blood-map-match-card-heading', '');
@@ -288,7 +321,7 @@
                 heading.append(textNode('span', `blood-map-match-status-badge ${type === 'request' ? `is-${item.urgency || 'routine'}` : 'is-available'}`,
                     type === 'request' ? String(item.urgency || 'routine').replace(/^./, c => c.toUpperCase()) : 'Available'));
                 copy.append(heading);
-                copy.append(textNode('p', '', `${item.location || 'Public area'} · Approx. ${distance.toFixed(1)} km`));
+                copy.append(textNode('p', '', `${item.location || 'Public area'} · Nearby`));
                 const actions = textNode('div', 'blood-map-match-actions', '');
                 const view = textNode('a', '', type === 'request' ? 'View Request' : 'View Offer');
                 view.href = postHref(item, element.dataset);
@@ -333,7 +366,7 @@
                 filters.urgency.value = 'all';
                 nearbyOnly = false;
                 nearbyButton.setAttribute('aria-pressed', 'false');
-                nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
+                nearbyButton.textContent = 'Show Nearby';
                 updateUrgencyVisibility();
                 renderMarkers();
             }
@@ -511,10 +544,11 @@
         filterForm.addEventListener('submit', event => event.preventDefault());
         filterForm.addEventListener('change', event => {
             updateUrgencyVisibility(); renderMarkers();
+            if (nearbyOnly) focusNearbyResults();
         });
         filterForm.addEventListener('reset', () => window.setTimeout(() => {
-            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
-            updateUrgencyVisibility(); renderMarkers();
+            nearbyOnly = false; syncNearbyButton();
+            updateUrgencyVisibility(); renderMarkers(); setDefaultView();
         }, 0));
 
         function goToLocation() {
@@ -538,25 +572,19 @@
             }
             if (!focused) { locationStatus.textContent = 'No mapped city or province matches that search.'; return; }
             isDefaultOverview = false;
-            nearbyOnly = false; nearbyButton.setAttribute('aria-pressed', 'false'); nearbyButton.textContent = `Show Nearby (${nearbyRadiusKm} km)`;
+            nearbyOnly = false; syncNearbyButton(); renderMarkers();
             locationStatus.textContent = `Map centered on ${label}.`;
             setLocationsPanel(false);
             locationsToggle.focus();
         }
         refreshButton.addEventListener('click', async () => {
             await refreshMapData();
-            setDefaultView();
+            if (nearbyOnly) focusNearbyResults();
+            else setDefaultView();
         });
         nearbyButton.addEventListener('click', () => {
             if (!viewerLocation) return;
-            nearbyOnly = !nearbyOnly;
-            nearbyButton.setAttribute('aria-pressed', nearbyOnly ? 'true' : 'false');
-            nearbyButton.textContent = nearbyOnly ? 'Show All Posts' : `Show Nearby (${nearbyRadiusKm} km)`;
-            if (nearbyOnly) {
-                isDefaultOverview = false;
-                map.setView([Number(viewerLocation.latitude), Number(viewerLocation.longitude)], viewerLocation.location_level === 'province' ? 8 : 10);
-            }
-            renderMarkers();
+            setNearbyMode(!nearbyOnly);
         });
         page.querySelector('[data-location-go]').addEventListener('click', goToLocation);
         locationInput.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); goToLocation(); } });

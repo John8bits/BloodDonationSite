@@ -19,7 +19,7 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
                 <summary class="blood-map-match-header">
                     <span class="blood-map-match-heading">
                         <h2 id="bloodMatchingTitle"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Blood Type Matching</h2>
-                        <span class="blood-map-match-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-match-status role="status" aria-live="polite">Loading saved location</span> · Within 50 km</span>
+                        <span class="blood-map-match-location"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> <span data-match-status role="status" aria-live="polite">Loading saved location</span> · Nearby</span>
                     </span>
                     <span class="blood-map-blood-type" data-match-blood-type aria-label="Your blood type">—</span>
                 </summary>
@@ -41,7 +41,7 @@ function blife_render_blood_donation_map(string $apiUrl, string $requestHref, st
         <div class="blood-map-toolbar">
             <p class="blood-map-nearby-count" data-nearby-count aria-live="polite">Nearby counts unavailable</p>
             <div class="blood-map-toolbar-actions">
-                <button class="blood-map-nearby" type="button" data-nearby-toggle aria-pressed="false" disabled>Show Nearby (<?= $escape($radius) ?> km)</button>
+                <button class="blood-map-nearby" type="button" data-nearby-toggle aria-pressed="false" disabled>Show Nearby</button>
                 <button class="blood-map-refresh" type="button" data-map-refresh>Refresh posts</button>
             </div>
         </div>
