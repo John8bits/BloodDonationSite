@@ -26,7 +26,8 @@ function blife_location_picker(array $provinces, string $prefix, string $id, arr
             <input type="hidden" name="<?= $escape($prefix) ?>_latitude" value="<?= $escape($latitude) ?>" data-location-latitude>
             <input type="hidden" name="<?= $escape($prefix) ?>_longitude" value="<?= $escape($longitude) ?>" data-location-longitude>
         <?php else: ?>
-            <!-- <p class="form-help location-map-status" data-location-status aria-live="polite">Select a province and city or municipality. Barangay is optional.</p> -->
+            <input type="hidden" name="<?= $escape($prefix) ?>_latitude" value="<?= $escape($latitude) ?>" data-location-latitude>
+            <input type="hidden" name="<?= $escape($prefix) ?>_longitude" value="<?= $escape($longitude) ?>" data-location-longitude>
         <?php endif; ?>
     </section>
     <?php

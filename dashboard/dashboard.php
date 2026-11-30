@@ -1728,21 +1728,34 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <?php endif; ?>
         </div>
         <?php if ($isOwnPost): ?>
-            <dialog class="dashboard-modal" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
-                <div class="modal-heading"><div><p class="eyebrow"><?= $post['post_type'] === 'donation' ? 'DONATION OFFER' : 'COMMUNITY' ?></p><h2 id="editPostTitle<?= (int) $post['id'] ?>">Edit your <?= $post['post_type'] === 'donation' ? 'offer' : 'post' ?></h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close edit form">×</button></div>
-                <form class="modal-form content-edit-form" method="post" action="action.php">
-                    <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
-                    <label>Post content<textarea name="content" maxlength="1000" rows="4" required><?= h($post['content']) ?></textarea></label>
-                    <?php if ($post['post_type'] === 'donation'): ?>
-                        <label>Blood type<select name="donation_blood_type" required><?php foreach (['A+','A-','B+','B-','AB+','AB-','O+','O-'] as $type): ?><option value="<?= h($type) ?>" <?= ($post['donation_blood_type'] ?? '') === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label>
-                        <?php blife_location_picker($philippineProvinces, 'donation', 'donationEditMap' . (int) $post['id'], ['province' => $post['donation_province'] ?? (in_array($post['donation_location'] ?? '', $philippineProvinces, true) ? $post['donation_location'] : ''), 'city' => $post['donation_city'] ?? (in_array($post['donation_location'] ?? '', $philippineProvinces, true) ? '' : ($post['donation_location'] ?? '')), 'barangay' => $post['donation_barangay'] ?? '', 'latitude' => $post['donation_latitude'] ?? '', 'longitude' => $post['donation_longitude'] ?? '']); ?>
-                        <label>Available date<input type="date" name="donation_available_date" value="<?= h($post['donation_available_date'] ?? '') ?>"></label>
-                        <?php if ($donationTimeAvailable): ?><label>Available time<input type="time" name="donation_available_time" value="<?= h($post['donation_available_time'] ?? '') ?>"></label><?php endif; ?>
-                    <?php elseif ($post['post_type'] === 'event'): ?>
-                        <label>Event date<input type="date" name="event_date" required value="<?= h($post['event_date'] ?? '') ?>"></label>
-                    <?php endif; ?>
-                    <button class="button button-primary" type="submit">Save changes</button>
-                </form>
+            <dialog class="dashboard-modal<?= $post['post_type'] === 'donation' ? ' donation-edit-modal' : '' ?>" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
+                <div class="modal-heading"><div><p class="eyebrow"><?= $post['post_type'] === 'donation' ? 'POTENTIAL DONOR' : 'COMMUNITY' ?></p><h2 id="editPostTitle<?= (int) $post['id'] ?>"><?= $post['post_type'] === 'donation' ? 'Edit Donation Offer' : 'Edit your post' ?></h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close edit form">×</button></div>
+                <?php if ($post['post_type'] === 'donation'): ?>
+                    <form class="post-composer panel modal-form donation-modal-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                        <label class="donation-offer-description">Offer details
+                            <textarea name="content" maxlength="1000" rows="3" required placeholder="Share when you may be available to donate."><?= h($post['content']) ?></textarea>
+                        </label>
+                        <div class="donation-offer-fields" data-donation-fields>
+                            <label>Blood type
+                                <select name="donation_blood_type" required><option value="">Select blood type</option><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?><option value="<?= h($type) ?>" <?= ($post['donation_blood_type'] ?? '') === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select>
+                            </label>
+                            <?php blife_location_picker($philippineProvinces, 'donation', 'donationEditMap' . (int) $post['id'], ['province' => $post['donation_province'] ?? (in_array($post['donation_location'] ?? '', $philippineProvinces, true) ? $post['donation_location'] : ''), 'city' => $post['donation_city'] ?? (in_array($post['donation_location'] ?? '', $philippineProvinces, true) ? '' : ($post['donation_location'] ?? '')), 'barangay' => $post['donation_barangay'] ?? '', 'latitude' => $post['donation_latitude'] ?? '', 'longitude' => $post['donation_longitude'] ?? ''], null, false); ?>
+                            <div class="form-row">
+                                <label>Available date <span class="optional">(optional)</span><input type="date" name="donation_available_date" min="<?= h(date('Y-m-d')) ?>" value="<?= h($post['donation_available_date'] ?? '') ?>"></label>
+                                <?php if ($donationTimeAvailable): ?><label>Available time <span class="optional">(optional)</span><input type="time" name="donation_available_time" value="<?= h($post['donation_available_time'] ?? '') ?>"></label><?php endif; ?>
+                            </div>
+                        </div>
+                        <button class="button button-primary" type="submit">Save Changes</button>
+                    </form>
+                <?php else: ?>
+                    <form class="modal-form content-edit-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                        <label>Post content<textarea name="content" maxlength="1000" rows="4" required><?= h($post['content']) ?></textarea></label>
+                        <?php if ($post['post_type'] === 'event'): ?><label>Event date<input type="date" name="event_date" required value="<?= h($post['event_date'] ?? '') ?>"></label><?php endif; ?>
+                        <button class="button button-primary" type="submit">Save changes</button>
+                    </form>
+                <?php endif; ?>
             </dialog>
         <?php endif; ?>
         <?php if ($hasCommunityActions && (int) $post['user_id'] !== $userId && !$post['reported_by_me']): ?>

@@ -15,6 +15,7 @@
         const barangaySelect = root.querySelector('[data-location-barangay]');
         const endpoint = root.dataset.locationApi;
         let locationSequence = 0;
+        let marker = null;
 
         function fillLocationSelect(select, names, placeholder, getName) {
             if (!select) return;
@@ -47,8 +48,10 @@
             } catch (error) {
                 if (sequence !== locationSequence) return;
                 fillLocationSelect(barangaySelect, [], 'Barangays unavailable', item => item.name);
-                status.textContent = error.message || 'Could not load barangays.';
-                status.dataset.state = 'error';
+                if (status) {
+                    status.textContent = error.message || 'Could not load barangays.';
+                    status.dataset.state = 'error';
+                }
             }
         }
 
@@ -68,20 +71,24 @@
             } catch (error) {
                 if (sequence !== locationSequence) return;
                 fillLocationSelect(citySelect, [], 'Cities unavailable', item => item);
-                status.textContent = error.message || 'Could not load cities / municipalities.';
-                status.dataset.state = 'error';
+                if (status) {
+                    status.textContent = error.message || 'Could not load cities / municipalities.';
+                    status.dataset.state = 'error';
+                }
             }
         }
 
         function clearMapPointForLocationChange() {
-            latInput.value = '';
-            lngInput.value = '';
+            if (latInput) latInput.value = '';
+            if (lngInput) lngInput.value = '';
             if (marker) {
                 marker.remove();
                 marker = null;
             }
-            status.textContent = 'Location changed. Select a public point on the map or choose the correct barangay area.';
-            status.dataset.state = '';
+            if (status) {
+                status.textContent = 'Location changed. Select a public point on the map or choose the correct barangay area.';
+                status.dataset.state = '';
+            }
         }
 
         async function initializeLocationSelects() {
@@ -98,8 +105,10 @@
                 }
             } catch (error) {
                 fillLocationSelect(provinceSelect, [], 'Provinces unavailable', item => item);
-                status.textContent = error.message || 'Could not load provinces.';
-                status.dataset.state = 'error';
+                if (status) {
+                    status.textContent = error.message || 'Could not load provinces.';
+                    status.dataset.state = 'error';
+                }
             }
 
             provinceSelect.addEventListener('change', () => {
@@ -132,7 +141,6 @@
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
 
-        let marker = null;
         function setPoint(point, zoom) {
             if (!bounds.contains(point)) {
                 status.textContent = 'Choose a point within the Philippines.';

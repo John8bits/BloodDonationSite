@@ -3608,12 +3608,14 @@ input:disabled {
 }
 
 #requestModal,
-#donationOfferModal {
+#donationOfferModal,
+.dashboard-modal.donation-edit-modal {
     width: min(680px, calc(100vw - 32px));
     max-width: 720px;
 }
 
-#donationOfferModal .donation-offer-fields {
+#donationOfferModal .donation-offer-fields,
+.dashboard-modal.donation-edit-modal .donation-offer-fields {
     gap: 14px;
     margin: 0;
     padding: 0;
@@ -3622,12 +3624,14 @@ input:disabled {
     border-radius: 0;
 }
 
-#donationOfferModal .donation-offer-description textarea {
+#donationOfferModal .donation-offer-description textarea,
+.dashboard-modal.donation-edit-modal .donation-offer-description textarea {
     min-height: 96px;
     resize: vertical;
 }
 
-#donationOfferModal .donation-offer-fields .location-picker {
+#donationOfferModal .donation-offer-fields .location-picker,
+.dashboard-modal.donation-edit-modal .donation-offer-fields .location-picker {
     width: 100%;
 }
 
