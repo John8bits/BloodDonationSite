@@ -368,11 +368,11 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                     <?= clinic_h(date('M j, Y', strtotime($request['created_at']))) ?></p>
                             </article>
                             <?php if ($request['status'] === 'open'): ?>
-                                <dialog class="dashboard-modal" id="clinicEditRequest<?= (int) $request['id'] ?>"
+                                <dialog class="dashboard-modal clinic-service-form-modal" id="clinicEditRequest<?= (int) $request['id'] ?>"
                                     aria-labelledby="clinicEditRequestTitle<?= (int) $request['id'] ?>">
                                     <div class="modal-heading">
                                         <div>
-                                            <p class="eyebrow">BLOOD REQUEST</p>
+                                            <p class="eyebrow">NEED BLOOD?</p>
                                             <h2 id="clinicEditRequestTitle<?= (int) $request['id'] ?>">Edit your request</h2>
                                         </div><button class="modal-close" type="button" data-modal-close
                                             aria-label="Close edit request form">&times;</button>
@@ -381,25 +381,24 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                             name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                                             value="clinic_request_edit"><input type="hidden" name="request_id"
                                             value="<?= (int) $request['id'] ?>"><?php clinic_request_fields($request, false, $philippineProvinces); ?><button
-                                            class="button button-primary" type="submit">Save request</button></form>
+                                            class="button button-primary" type="submit">Save Changes</button></form>
                                 </dialog><?php endif; ?>
                         <?php endforeach; ?>
                     </section><?php endif; ?>
-                <dialog class="dashboard-modal" id="clinicRequestDialog" aria-labelledby="clinicRequestTitle">
+                <dialog class="dashboard-modal clinic-service-form-modal" id="clinicRequestDialog" aria-labelledby="clinicRequestTitle">
                     <div class="modal-heading">
                         <div>
-                            <p class="eyebrow">BLOOD REQUEST</p>
-                            <h2 id="clinicRequestTitle">Request blood for a patient</h2>
+                            <p class="eyebrow">NEED BLOOD?</p>
+                            <h2 id="clinicRequestTitle">Post a blood request</h2>
                         </div><button class="modal-close" type="button" data-modal-close
                             aria-label="Close request form">&times;</button>
                     </div>
                     <form class="stacked-form modal-form" method="post" action="action.php"><input type="hidden"
                             name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                             value="clinic_request_create">
-                        <!-- <p class="form-help">The facility will appear as the requester. Do not enter the patient's name,
-                            contact details, or medical record number.</p> -->
+                        <p class="form-help">Requests are for coordination only. Care and transfusions remain with authorized facilities.</p>
                         <?php clinic_request_fields([], true, $philippineProvinces); ?><button class="button button-primary"
-                            type="submit">Publish blood request</button>
+                            type="submit">Publish request</button>
                     </form>
                 </dialog>
             <?php elseif ($page === 'donation-offers' && !$mustChange): ?>
@@ -502,12 +501,12 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                     conversation<?= (int) $offer['message_count'] === 1 ? '' : 's' ?></p>
                             </article>
                             <?php if (($offer['donation_status'] ?? 'available') !== 'completed'): ?>
-                                <dialog class="dashboard-modal" id="clinicEditOffer<?= (int) $offer['id'] ?>"
+                                <dialog class="dashboard-modal clinic-service-form-modal" id="clinicEditOffer<?= (int) $offer['id'] ?>"
                                     aria-labelledby="clinicEditOfferTitle<?= (int) $offer['id'] ?>">
                                     <div class="modal-heading">
                                         <div>
-                                            <p class="eyebrow">DONATION OFFER</p>
-                                            <h2 id="clinicEditOfferTitle<?= (int) $offer['id'] ?>">Edit your offer</h2>
+                                            <p class="eyebrow">POTENTIAL DONOR</p>
+                                            <h2 id="clinicEditOfferTitle<?= (int) $offer['id'] ?>">Edit Donation Offer</h2>
                                         </div><button class="modal-close" type="button" data-modal-close
                                             aria-label="Close edit offer form">&times;</button>
                                     </div>
@@ -515,30 +514,31 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                             name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                                             value="clinic_offer_edit"><input type="hidden" name="post_id"
                                             value="<?= (int) $offer['id'] ?>"><label>Offer details<textarea name="content"
-                                                maxlength="1000" rows="3" required><?= clinic_h($offer['content']) ?></textarea></label>
-                                        <div class="form-row"><label>Blood type<select name="donation_blood_type"
-                                                    required><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
-                                                        <option value="<?= clinic_h($type) ?>"
-                                                            <?= $offer['donation_blood_type'] === $type ? 'selected' : '' ?>><?= clinic_h($type) ?>
-                                                        </option><?php endforeach; ?>
-                                                </select></label></div>
-                                        <?php blife_location_picker($philippineProvinces, 'donation', 'clinicDonationEditMap' . (int) $offer['id'], ['province' => $offer['donation_province'] ?? (in_array($offer['donation_location'], $philippineProvinces, true) ? $offer['donation_location'] : ''), 'city' => $offer['donation_city'] ?? (in_array($offer['donation_location'], $philippineProvinces, true) ? '' : $offer['donation_location']), 'barangay' => $offer['donation_barangay'] ?? '', 'latitude' => $offer['donation_latitude'] ?? '', 'longitude' => $offer['donation_longitude'] ?? '']); ?>
-                                        <div class="form-row"><label>Available date<input type="date" name="donation_available_date"
+                                                maxlength="1000" rows="3" required
+                                                placeholder="Share when you may be available to donate..."><?= clinic_h($offer['content']) ?></textarea></label>
+                                        <label>Blood type<select name="donation_blood_type" required>
+                                            <option value="">Select blood type</option>
+                                            <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
+                                                <option value="<?= clinic_h($type) ?>" <?= $offer['donation_blood_type'] === $type ? 'selected' : '' ?>><?= clinic_h($type) ?></option>
+                                            <?php endforeach; ?>
+                                        </select></label>
+                                        <?php blife_location_picker($philippineProvinces, 'donation', 'clinicDonationEditMap' . (int) $offer['id'], ['province' => $offer['donation_province'] ?? (in_array($offer['donation_location'], $philippineProvinces, true) ? $offer['donation_location'] : ''), 'city' => $offer['donation_city'] ?? (in_array($offer['donation_location'], $philippineProvinces, true) ? '' : $offer['donation_location']), 'barangay' => $offer['donation_barangay'] ?? '', 'latitude' => $offer['donation_latitude'] ?? '', 'longitude' => $offer['donation_longitude'] ?? ''], null, false); ?>
+                                        <div class="form-row"><label>Available date <span class="optional">(optional)</span><input type="date" name="donation_available_date"
                                                     min="<?= clinic_h(date('Y-m-d')) ?>"
                                                     value="<?= clinic_h($offer['donation_available_date'] ?? '') ?>"></label><?php if ($offerTimeAvailable): ?><label>Available
-                                                    time<input type="time" name="donation_available_time"
+                                                    time <span class="optional">(optional)</span><input type="time" name="donation_available_time"
                                                         value="<?= clinic_h(isset($offer['donation_available_time']) ? substr($offer['donation_available_time'], 0, 5) : '') ?>"></label><?php endif; ?>
-                                        </div><button class="button button-primary" type="submit">Save changes</button>
+                                        </div><button class="button button-primary" type="submit">Save Changes</button>
                                     </form>
                                 </dialog><?php endif; ?>
                         <?php endforeach; ?>
                     </section><?php endif; ?>
                 <?php if ($representationAvailable && $offerFieldsAvailable): ?>
-                    <dialog class="dashboard-modal" id="clinicOfferDialog" aria-labelledby="clinicOfferTitle">
+                    <dialog class="dashboard-modal clinic-service-form-modal" id="clinicOfferDialog" aria-labelledby="clinicOfferTitle">
                         <div class="modal-heading">
                             <div>
-                                <p class="eyebrow">DONATION OFFER</p>
-                                <h2 id="clinicOfferTitle">Offer to donate on behalf of a potential donor</h2>
+                                <p class="eyebrow">POTENTIAL DONOR</p>
+                                <h2 id="clinicOfferTitle">Offer to donate blood</h2>
                             </div><button class="modal-close" type="button" data-modal-close
                                 aria-label="Close donation offer form">&times;</button>
                         </div>
@@ -546,24 +546,21 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                 name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                                 value="clinic_offer_create"><label>Offer details<textarea name="content" maxlength="1000"
                                     rows="3" required
-                                    placeholder="Describe the donor's stated availability..."></textarea></label>
-                            <div class="form-row"><label>Blood type<select name="donation_blood_type" required>
-                                        <option value="">Select blood type</option>
-                                        <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
-                                            <option value="<?= clinic_h($type) ?>"><?= clinic_h($type) ?></option>
-                                        <?php endforeach; ?>
-                                    </select></label></div>
-                            <?php blife_location_picker($philippineProvinces, 'donation', 'clinicDonationCreateMap', []); ?>
-                            <div class="form-row"><label>Available date (optional)<input type="date"
+                                    placeholder="Share when you may be available to donate..."></textarea></label>
+                            <label>Blood type<select name="donation_blood_type" required>
+                                <option value="">Select blood type</option>
+                                <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
+                                    <option value="<?= clinic_h($type) ?>"><?= clinic_h($type) ?></option>
+                                <?php endforeach; ?>
+                            </select></label>
+                            <?php blife_location_picker($philippineProvinces, 'donation', 'clinicDonationCreateMap', [], null, false); ?>
+                            <div class="form-row"><label>Available date <span class="optional">(optional)</span><input type="date"
                                         name="donation_available_date"
                                         min="<?= clinic_h(date('Y-m-d')) ?>"></label><?php if ($offerTimeAvailable): ?><label>Available
-                                        time (optional)<input type="time" name="donation_available_time"></label><?php endif; ?>
+                                        time <span class="optional">(optional)</span><input type="time" name="donation_available_time"></label><?php endif; ?>
                             </div>
-                            <p class="form-help">The facility is shown as the offer contact. Do not enter the person's name,
-                                contact details, or medical record number. Availability does not confirm eligibility.</p><label
-                                class="clinic-permission-check"><input type="checkbox" name="represented_person_permission"
-                                    value="1" required><span>I confirm the potential donor gave permission for this offer to be
-                                    published.</span></label><button class="button button-primary" type="submit">Publish
+                            <label class="clinic-permission-check"><input type="checkbox" name="represented_person_permission"
+                                    value="1" required><span>I confirm the potential donor gave permission to publish this donation offer on their behalf. I have not included their private contact information or other unnecessary identifying details.</span></label><button class="button button-primary" type="submit">Publish
                                 donation offer</button>
                         </form>
                     </dialog><?php endif; ?>
@@ -819,26 +816,22 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
 <?php
 function clinic_request_fields(array $request = [], bool $requiresPermission = false, array $provinces = []): void
 { ?>
-    <div class="form-row"><label>Blood type<select name="blood_type"
-                required><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
-                    <option value="<?= clinic_h($type) ?>" <?= ($request['blood_type'] ?? '') === $type ? 'selected' : '' ?>>
-                        <?= clinic_h($type) ?></option><?php endforeach; ?>
-            </select></label><label>Units<input type="number" name="units" min="1" max="20" required
-                value="<?= (int) ($request['units'] ?? 1) ?>"></label></div><label>Facility / hospital<input name="hospital"
-            maxlength="160" required value="<?= clinic_h($request['hospital'] ?? '') ?>"></label>
-    <?php blife_location_picker($provinces, 'request', 'clinicRequestMap' . (int) ($request['id'] ?? 0), ['province' => $request['location'] ?? '', 'city' => $request['city'] ?? '', 'barangay' => $request['barangay'] ?? '', 'latitude' => $request['latitude'] ?? '', 'longitude' => $request['longitude'] ?? ''], 'location'); ?>
-    <div class="form-row"><label>Needed by<input type="date" name="needed_by" min="<?= clinic_h(date('Y-m-d')) ?>" required
-                value="<?= clinic_h($request['needed_by'] ?? '') ?>"></label><label>Urgency<select name="urgency"
-                required><?php foreach (['routine' => 'Routine', 'urgent' => 'Urgent', 'emergency' => 'Emergency'] as $value => $label): ?>
-                    <option value="<?= clinic_h($value) ?>" <?= ($request['urgency'] ?? 'routine') === $value ? 'selected' : '' ?>>
-                        <?= clinic_h($label) ?></option><?php endforeach; ?>
-            </select></label></div>
-    <label>Additional information <span class="optional">(optional)</span><textarea name="details" maxlength="1000" rows="3"><?= clinic_h($request['details'] ?? '') ?></textarea></label>
-    <?php if ($requiresPermission): ?><label
-            class="clinic-permission-check">
-            <input type="checkbox" name="represented_person_permission" value="1"
-                required><span>I confirm the patient or their authorized representative gave permission for this request. I have
-                not included their name, phone number, or other unnecessary identifying details.</span></label><?php endif; ?>
+    <div class="form-row">
+        <label>Blood type<select name="blood_type" required><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
+            <option value="<?= clinic_h($type) ?>" <?= ($request['blood_type'] ?? '') === $type ? 'selected' : '' ?>><?= clinic_h($type) ?></option>
+        <?php endforeach; ?></select></label>
+        <label>Units<input type="number" name="units" min="1" max="20" required value="<?= (int) ($request['units'] ?? 1) ?>"></label>
+    </div>
+    <?php blife_location_picker($provinces, 'request', 'clinicRequestMap' . (int) ($request['id'] ?? 0), ['province' => $request['location'] ?? '', 'city' => $request['city'] ?? '', 'barangay' => $request['barangay'] ?? '', 'latitude' => $request['latitude'] ?? '', 'longitude' => $request['longitude'] ?? ''], 'location', false); ?>
+    <label>Facility / hospital<input name="hospital" maxlength="160" required value="<?= clinic_h($request['hospital'] ?? '') ?>"></label>
+    <label>Urgency<select name="urgency" required><?php foreach (['routine' => 'Routine', 'urgent' => 'Urgent', 'emergency' => 'Emergency'] as $value => $label): ?>
+        <option value="<?= clinic_h($value) ?>" <?= ($request['urgency'] ?? 'routine') === $value ? 'selected' : '' ?>><?= clinic_h($label) ?></option>
+    <?php endforeach; ?></select></label>
+    <label>Needed by<input type="date" name="needed_by" min="<?= clinic_h(date('Y-m-d')) ?>" required value="<?= clinic_h($request['needed_by'] ?? '') ?>"></label>
+    <label><span class="label-heading-row"><span>Additional Details</span><span class="optional">Optional</span></span><textarea name="details" maxlength="1000" rows="3" placeholder="Add helpful context for potential donors."><?= clinic_h($request['details'] ?? '') ?></textarea></label>
+    <?php if ($requiresPermission): ?>
+        <label class="clinic-permission-check"><input type="checkbox" name="represented_person_permission" value="1" required><span>I confirm the patient or their authorized representative gave permission for this request. I have not included their name, phone number, or other unnecessary identifying details.</span></label>
+    <?php endif; ?>
 <?php }
 
 ?>
