@@ -3537,7 +3537,9 @@ input:disabled {
     margin-top: auto;
 }
 
-.settings-card { max-width: 1000px; margin: 0 auto; padding: 18px 22px; }
+.dashboard-main.member-settings-page > .page-heading,
+.dashboard-main.member-settings-page > .settings-card { width: 100%; max-width: 960px; margin-right: auto; margin-left: auto; }
+.dashboard-main.member-settings-page > .settings-card { padding: 18px 22px; }
 .settings-section { padding: 14px 0; min-width: 0; border: 0; border-bottom: 1px solid #e8edf3; border-radius: 0; box-shadow: none; }
 .settings-section:last-of-type { padding-bottom: 4px; border-bottom: 0; }
 .settings-section > header { display: flex; align-items: center; gap: 12px; min-height: 0; margin: 0 0 6px; padding: 0 0 4px; border: 0; }
@@ -3753,7 +3755,7 @@ input:disabled {
 .settings-modal { max-width: 800px; }
 
 @media (max-width: 760px) {
-    .settings-card { padding: 16px; }
+    .dashboard-main.member-settings-page > .settings-card { padding: 16px; }
     .settings-section { padding: 16px 0; }
     .settings-action-row, .settings-link-row { align-items: flex-start; flex-direction: column; }
     .settings-action-row > .button, .settings-link-row > .button { width: 100%; justify-content: center; }

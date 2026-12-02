@@ -257,7 +257,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                     · <?php if ((int) $clinic['is_verified'] === 1): ?><b>Verified Institution</b><?php else: ?>Not
                         verified<?php endif; ?></small></div><?php clinic_sidebar_navigation($sidebarGroups, $page); ?>
         </aside>
-        <main class="clinic-main">
+        <main class="clinic-main<?= $page === 'settings' ? ' clinic-settings-page' : '' ?>">
             <header class="clinic-header <?= in_array($page, ['requests', 'donation-offers'], true) ? 'clinic-service-header' : '' ?>">
                 <div>
                     <?php if (!in_array($page, ['requests', 'donation-offers'], true)): ?><p class="eyebrow">CLINIC / BLOOD BANK PORTAL</p><?php endif; ?>

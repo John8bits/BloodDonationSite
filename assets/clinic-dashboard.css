@@ -84,6 +84,9 @@
 .clinic-sidebar nav a:hover i,
 .clinic-sidebar nav a.active i { color: var(--clinic-primary); }
 .clinic-main { width: 100%; max-width: 1440px; min-width: 0; margin: 0 auto; padding: 30px clamp(18px, 3vw, 42px) 48px; }
+.clinic-main.clinic-settings-page > .clinic-header,
+.clinic-main.clinic-settings-page > .clinic-panel { width: 100%; max-width: 960px; margin-right: auto; margin-left: auto; }
+.clinic-main.clinic-settings-page > .clinic-panel { padding: 18px 22px; }
 .clinic-header,
 .clinic-section-title,
 .clinic-request header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -143,7 +146,7 @@
 .clinic-secondary:hover { background: #ffe5e6; }
 .clinic-form,
 .clinic-admin-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.clinic-account-security-form { max-width: 720px; gap: 14px 16px; }
+.clinic-account-security-form { width: 100%; gap: 14px 16px; }
 .clinic-account-security-form .clinic-account-security-full,
 .clinic-account-security-actions { grid-column: 1 / -1; }
 .clinic-account-security-actions { display: flex; justify-content: flex-end; }
@@ -483,6 +486,7 @@
     .clinic-stats { gap: 10px; }
     .clinic-stats article { min-height: 88px; padding: 15px; }
     .clinic-panel { padding: 18px; }
+    .clinic-main.clinic-settings-page > .clinic-panel { padding: 16px; }
     .clinic-section-title { align-items: flex-start; flex-direction: column; }
     .clinic-form, .clinic-admin-form { grid-template-columns: 1fr; }
     .clinic-account-security-actions .clinic-primary { width: 100%; }
