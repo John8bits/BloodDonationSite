@@ -917,7 +917,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
             <input type="hidden" name="post_type" value="community">
             <div class="modal-scroll-body">
                 <label for="<?= h($formId) ?>Content">Post content
-                    <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="6" required placeholder="Share an update about the BLife PH community"></textarea>
+                    <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="4" required placeholder="Share an update about the BLife PH community"></textarea>
                 </label>
             </div>
             <div class="modal-actions">
@@ -1766,7 +1766,7 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
                     <form class="modal-form content-edit-form community-post-form" method="post" action="action.php">
                         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
                         <div class="modal-scroll-body">
-                            <label>Post content<textarea name="content" maxlength="1000" rows="6" required><?= h($post['content']) ?></textarea></label>
+                            <label>Post content<textarea name="content" maxlength="1000" rows="4" required><?= h($post['content']) ?></textarea></label>
                         </div>
                         <div class="modal-actions">
                             <button class="button button-secondary" type="button" data-modal-close>Cancel</button>
