@@ -865,7 +865,7 @@ $pageTitles = [
     'messages' => 'Messages',
     'notifications' => 'Notifications',
     'profile' => 'My Profile',
-    'settings' => 'Settings & Privacy',
+    'settings' => 'Settings',
     'help' => 'Help & Support',
     'search' => 'Search Results'
 ];
@@ -998,7 +998,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     </summary>
                     <div class="profile-dropdown" aria-label="Account">
                         <a href="dashboard.php?page=profile"><i class="fa-regular fa-user" aria-hidden="true"></i><span>My Profile</span></a>
-                        <a href="dashboard.php?page=settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings &amp; Privacy</span></a>
+                        <a href="dashboard.php?page=settings"><i class="fa-solid fa-gear" aria-hidden="true"></i><span>Settings</span></a>
                         <a href="dashboard.php?page=help"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><span>Help &amp; Support</span></a>
                         <a href="../logout.php"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Sign Out</span></a>
                     </div>
@@ -1440,26 +1440,17 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </form>
                     </section>
                 <?php elseif ($activePage === 'settings'): ?>
-                    <section class="panel settings-card" aria-label="Settings and privacy options">
-                        <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
+                    <section class="panel settings-card" aria-label="Account settings">
+                        <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
                         <section class="settings-section"><header><div><p class="settings-label">SECURITY</p><h2>Sign-in &amp; sessions</h2></div></header>
                             <div class="settings-action-row"><div><strong>Password</strong></div><button class="button button-secondary button-small" type="button" data-modal-open="changePasswordModal">Change</button></div>
                             <div class="settings-action-row"><div><strong>Email</strong><small><?= h($profile['email']) ?><?php if ($pendingEmailChange): ?> · Verification pending: <?= h($pendingEmailChange['new_email']) ?><?php endif; ?></small></div><button class="button button-secondary button-small" type="button" data-modal-open="changeEmailModal">Update</button></div>
                             <h3>Active sessions</h3>
                             <?php if (!$activeSessions): ?><p class="form-help">No active session records.</p><?php else: ?><ul class="session-list"><?php foreach ($activeSessions as $session): ?><li><div><strong><?= !empty($session['is_current']) ? 'This device' : 'Other device' ?></strong><small><?= h(substr((string)$session['user_agent'], 0, 180) ?: 'Browser session') ?> · <?= h(date('M j, Y g:i a', strtotime($session['last_seen_at']))) ?></small></div><?php if (empty($session['is_current'])): ?><form method="post" action="action.php" data-confirm-action="Sign out this session?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="session_record_id" value="<?= (int)$session['id'] ?>"><button class="text-button" type="submit">Sign out</button></form><?php else: ?><span class="current-session-badge">Current</span><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
                         </section>
-                        <section class="settings-section"><header><div><p class="settings-label">PRIVACY</p><h2>Profile visibility</h2></div></header>
-                            <form class="settings-privacy-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="privacy_settings">
-                                <label class="settings-toggle"><span><strong>Appear in donor search</strong><small>Does not confirm donation availability.</small></span><input type="checkbox" name="donor_available" value="1" <?= !empty($profile['donor_available']) ? 'checked' : '' ?>></label>
-                                <div class="settings-suboptions"><span class="form-help">Share these profile details</span><label class="checkbox-label"><input type="checkbox" name="show_first_name" value="1" <?= !empty($profile['show_first_name']) ? 'checked' : '' ?>><span>First name</span></label><label class="checkbox-label"><input type="checkbox" name="show_blood_type" value="1" <?= !empty($profile['show_blood_type']) ? 'checked' : '' ?>><span>Blood type</span></label><label class="checkbox-label"><input type="checkbox" name="show_province" value="1" <?= !empty($profile['show_province']) ? 'checked' : '' ?>><span>Province (approximate)</span></label></div>
-                                <label class="settings-toggle"><span><strong>Location discovery</strong><small>Uses province-level location only.</small></span><input type="checkbox" name="location_discovery_enabled" value="1" <?= !empty($profile['location_discovery_enabled']) ? 'checked' : '' ?>></label>
-                                <label class="checkbox-label"><input type="checkbox" name="optional_privacy_consent" value="1" <?= !empty($profile['optional_privacy_consent']) ? 'checked' : '' ?>><span>Optional privacy consent</span></label><button class="button button-primary button-small" type="submit">Save choices</button>
-                            </form>
-                        </section>
                         <section class="settings-section"><header><div><p class="settings-label">DATA</p><h2>Your information</h2></div></header>
                             <div class="settings-link-row"><div><strong>Account data</strong><small>Profile and activity export.</small></div><a class="button button-secondary button-small" href="data_export.php">Download</a></div>
                             <div class="settings-link-row"><div><strong>Privacy Policy</strong></div><a class="button button-secondary button-small" href="../privacy.php">View</a></div>
-                            <p class="privacy-callout"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Existing requests and offers are unchanged.</p>
                         </section>
                         <section class="settings-section settings-danger"><header><div><p class="settings-label">ACCOUNT</p><h2>Account actions</h2></div></header>
                             <div class="settings-action-row"><div><strong>Deactivate account</strong><small>Sign out and hide your donor listing.</small></div><button class="button button-secondary button-small" type="button" data-modal-open="deactivateAccountModal">Deactivate</button></div>
@@ -1473,7 +1464,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                 <?php elseif ($activePage === 'help'): ?>
                     <section class="help-grid">
                         <article class="panel"><h2>Using BLife PH safely</h2><p>BLife PH helps members find one another. It does not confirm medical eligibility, blood inventory, or a donor's ability to donate.</p><p>Screening, storage, transportation, and transfusion must be performed by an authorized hospital or blood bank.</p></article>
-                        <article class="panel"><h2>Protect your information</h2><p>Do not post patient records, test results, private phone numbers, or home addresses. Contact facilities directly to confirm requirements and availability.</p><a href="dashboard.php?page=settings">Review privacy settings</a></article>
+                        <article class="panel"><h2>Protect your information</h2><p>Do not post patient records, test results, private phone numbers, or home addresses. Contact facilities directly to confirm requirements and availability.</p><a href="dashboard.php?page=settings">Open Settings</a></article>
                         <article class="panel"><h2>Report a post</h2><p>Use the Report action on a community post to flag content for administrator review. Reports do not mean that a medical claim has been verified.</p><a href="dashboard.php?page=home">Return to the community feed</a></article>
                     </section>
                 <?php elseif ($activePage === 'search'): ?>
