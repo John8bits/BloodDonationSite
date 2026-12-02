@@ -921,6 +921,17 @@ try {
                 redirect_member('That offer has already been reviewed.', 'info', 'my-requests');
             }
 
+            $handledOfferNotification = $pdo->prepare(
+                "UPDATE member_notifications SET is_read = 1
+                 WHERE user_id = :requester_id AND actor_id = :responder_id
+                   AND notification_type = 'request_response' AND target_id = :request_id AND is_read = 0"
+            );
+            $handledOfferNotification->execute([
+                ':requester_id' => $userId,
+                ':responder_id' => (int) $offer['responder_id'],
+                ':request_id' => (int) $offer['request_id']
+            ]);
+
             $notifyStmt = $pdo->prepare(
                 'INSERT INTO member_notifications (user_id, actor_id, notification_type, target_id, message)
                  SELECT id, :actor_id, \'request_response\', :target_id, :message

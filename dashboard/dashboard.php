@@ -124,6 +124,7 @@ $newMessageOffer = null;
 $selectedThread = '';
 $activeMessageCategory = 'donors';
 $unreadNotifications = 0;
+$activityCounts = ['activity' => 0, 'messages' => 0, 'my-posts' => 0, 'responded' => 0, 'saved' => 0, 'total' => 0];
 $statistics = ['posts' => 0, 'offers' => 0, 'requests' => 0, 'responses' => 0, 'saved' => 0];
 $schemaReady = false;
 $schemaError = '';
@@ -315,6 +316,123 @@ try {
             ':saved_user' => $userId
         ]);
         $statistics = $countStmt->fetch();
+
+        // Visiting these pages shows the corresponding persisted activity, so acknowledge only that section's items.
+        if ($activePage === 'my-posts') {
+            $pdo->prepare(
+                "UPDATE member_notifications n
+                 JOIN community_posts cp ON cp.id = n.target_id AND cp.user_id = n.user_id
+                 SET n.is_read = 1
+                 WHERE n.user_id = :user_id AND n.is_read = 0
+                   AND n.notification_type IN ('post_like', 'post_comment', 'post_share', 'post_save')"
+            )->execute([':user_id' => $userId]);
+        } elseif ($activePage === 'responded') {
+            $pdo->prepare(
+                "UPDATE member_notifications n
+                 JOIN blood_requests br ON br.id = n.target_id AND br.requester_id = n.actor_id
+                 JOIN request_responses rr ON rr.request_id = br.id AND rr.user_id = n.user_id AND rr.status = 'accepted'
+                 SET n.is_read = 1
+                 WHERE n.user_id = :user_id AND n.is_read = 0 AND n.notification_type = 'request_response'"
+            )->execute([':user_id' => $userId]);
+        }
+
+        $conversationStateAvailableForCounts = blife_conversation_state_available($pdo);
+        $pendingOfferDeletedFilter = $conversationStateAvailableForCounts
+            ? "AND NOT EXISTS (SELECT 1 FROM conversation_user_state cs WHERE cs.user_id = :pending_deleted_user AND cs.thread_key = CONCAT('request-', rr.id))"
+            : '';
+        $activityCountStmt = $pdo->prepare(
+            "SELECT
+                (SELECT COUNT(*) FROM member_notifications n
+                 WHERE n.user_id = :activity_user AND n.is_read = 0 AND n.notification_type = 'request_response'
+                   AND EXISTS (SELECT 1 FROM blood_requests br JOIN request_responses rr ON rr.request_id = br.id
+                               WHERE br.id = n.target_id AND br.requester_id = n.user_id AND rr.user_id = n.actor_id
+                                 AND rr.status <> 'pending')) AS activity_count,
+                (SELECT COUNT(*) FROM member_notifications n
+                 JOIN community_posts cp ON cp.id = n.target_id AND cp.user_id = n.user_id
+                 WHERE n.user_id = :post_user AND n.is_read = 0
+                   AND n.notification_type IN ('post_like', 'post_comment', 'post_share', 'post_save')) AS post_count,
+                (SELECT COUNT(*) FROM member_notifications n
+                 WHERE n.user_id = :response_user AND n.is_read = 0 AND n.notification_type = 'request_response'
+                   AND EXISTS (SELECT 1 FROM blood_requests br JOIN request_responses rr ON rr.request_id = br.id
+                               WHERE br.id = n.target_id AND rr.user_id = n.user_id AND br.requester_id = n.actor_id
+                                 AND rr.status = 'accepted')) AS response_count,
+                (SELECT COUNT(*) FROM member_notifications n
+                 JOIN blood_requests br ON br.id = n.target_id AND br.requester_id = n.user_id
+                 JOIN request_responses rr ON rr.request_id = br.id AND rr.user_id = n.actor_id
+                 WHERE n.user_id = :pending_user AND n.is_read = 0 AND n.notification_type = 'request_response'
+                   AND rr.status = 'pending' AND br.status = 'open' AND br.needed_by >= CURDATE()
+                   AND " . blife_request_expiration_sql($pdo, 'br') . " {$pendingOfferDeletedFilter}) AS pending_offer_count"
+        );
+        $activityCountParams = [
+            ':activity_user' => $userId,
+            ':post_user' => $userId,
+            ':response_user' => $userId,
+            ':pending_user' => $userId
+        ];
+        if ($conversationStateAvailableForCounts) $activityCountParams[':pending_deleted_user'] = $userId;
+        $activityCountStmt->execute($activityCountParams);
+        $activityCountRow = $activityCountStmt->fetch() ?: [];
+        $activityCounts['activity'] = (int) ($activityCountRow['activity_count'] ?? 0);
+        $activityCounts['my-posts'] = (int) ($activityCountRow['post_count'] ?? 0);
+        $activityCounts['responded'] = (int) ($activityCountRow['response_count'] ?? 0);
+        $activityCounts['messages'] = (int) ($activityCountRow['pending_offer_count'] ?? 0);
+
+        if ($messageInboxAvailable) {
+            $requestDeletedFilter = $conversationStateAvailableForCounts
+                ? "AND NOT EXISTS (SELECT 1 FROM conversation_user_state cs WHERE cs.user_id = :request_deleted_user AND cs.thread_key = CONCAT('request-', rr.id))"
+                : '';
+            $offerUnreadSql = '0';
+            if ($offerMessagesAvailable && $offerReadStateAvailable) {
+                $offerDeletedFilter = $conversationStateAvailableForCounts
+                    ? "AND NOT EXISTS (SELECT 1 FROM conversation_user_state cs WHERE cs.user_id = :offer_deleted_user AND cs.thread_key = CONCAT('offer-', cp.id, '-', om.seeker_id))"
+                    : '';
+                $offerStatusFilter = $donationStatusAvailable ? "AND cp.donation_status = 'available'" : '';
+                $offerDateFilter = $donationFieldsAvailable ? 'AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE())' : '';
+                $offerUnreadSql = "(SELECT COUNT(*) FROM donation_offer_messages om
+                   JOIN community_posts cp ON cp.id = om.post_id
+                   WHERE om.read_at IS NULL AND om.sender_id <> :offer_viewer
+                     AND (cp.user_id = :offer_owner OR om.seeker_id = :offer_seeker)
+                     AND cp.post_type = 'donation' {$offerStatusFilter} {$offerDateFilter}
+                     AND " . blife_offer_expiration_sql($pdo, 'cp') . " {$offerDeletedFilter})";
+            }
+            $messageCountSql = "SELECT
+                (SELECT COUNT(*) FROM request_response_messages rm
+                 JOIN request_responses rr ON rr.id = rm.response_id
+                 JOIN blood_requests br ON br.id = rr.request_id
+                 WHERE rm.read_at IS NULL AND rm.sender_id <> :request_viewer AND rr.status = 'accepted'
+                   AND (br.requester_id = :request_owner OR rr.user_id = :request_responder)
+                   AND br.status = 'open' AND br.needed_by >= CURDATE()
+                   AND " . blife_request_expiration_sql($pdo, 'br') . " {$requestDeletedFilter})
+                + {$offerUnreadSql} AS message_count";
+            $messageCountStmt = $pdo->prepare($messageCountSql);
+            $messageCountParams = [
+                ':request_viewer' => $userId,
+                ':request_owner' => $userId,
+                ':request_responder' => $userId
+            ];
+            if ($conversationStateAvailableForCounts && $offerMessagesAvailable && $offerReadStateAvailable) {
+                $messageCountParams[':offer_viewer'] = $userId;
+                $messageCountParams[':offer_owner'] = $userId;
+                $messageCountParams[':offer_seeker'] = $userId;
+                $messageCountParams[':request_deleted_user'] = $userId;
+                $messageCountParams[':offer_deleted_user'] = $userId;
+            } elseif ($offerMessagesAvailable && $offerReadStateAvailable) {
+                $messageCountParams[':offer_viewer'] = $userId;
+                $messageCountParams[':offer_owner'] = $userId;
+                $messageCountParams[':offer_seeker'] = $userId;
+            }
+            if ($conversationStateAvailableForCounts && (!$offerMessagesAvailable || !$offerReadStateAvailable)) {
+                $messageCountParams[':request_deleted_user'] = $userId;
+            }
+            $messageCountStmt->execute($messageCountParams);
+            $activityCounts['messages'] += (int) $messageCountStmt->fetchColumn();
+        }
+        $activityCounts['total'] = array_sum([
+            $activityCounts['activity'],
+            $activityCounts['messages'],
+            $activityCounts['my-posts'],
+            $activityCounts['responded']
+        ]);
 
         $unreadStmt = $pdo->prepare('SELECT COUNT(*) FROM member_notifications WHERE user_id = :user_id AND is_read = 0');
         $unreadStmt->execute([':user_id' => $userId]);
@@ -614,7 +732,7 @@ try {
                     $conversation['peer_name'] = $peerName !== '' ? $peerName : 'BLife PH member';
                     $conversation['peer_initials'] = member_initials($conversation['peer_name']);
                     $conversation['context'] = 'Donation offer · ' . ($conversation['donation_blood_type'] ?: 'Blood type not specified');
-                    $conversation['unread_count'] = (int) $conversation['unread_count'];
+                    $conversation['unread_count'] = $conversation['archive_label'] === null ? (int) $conversation['unread_count'] : 0;
                     $messageConversations[] = $conversation;
                 }
             }
@@ -627,7 +745,13 @@ try {
                         responder.fname AS responder_first, responder.lname AS responder_last,
                         (SELECT COUNT(*) FROM request_response_messages unread
                          WHERE unread.response_id = rr.id AND unread.sender_id <> :request_unread_user
-                           AND unread.read_at IS NULL) AS unread_count
+                           AND unread.read_at IS NULL) AS unread_count,
+                        (SELECT COUNT(*) FROM member_notifications pending
+                         WHERE pending.user_id = :pending_viewer AND pending.actor_id = rr.user_id
+                           AND pending.notification_type = \'request_response\' AND pending.target_id = br.id
+                           AND pending.is_read = 0 AND rr.status = \'pending\'
+                           AND br.status = \'open\' AND br.needed_by >= CURDATE()
+                           AND ' . blife_request_expiration_sql($pdo, 'br') . ') AS pending_offer_unread
                  FROM request_responses rr
                  JOIN blood_requests br ON br.id = rr.request_id
                  LEFT JOIN request_response_messages latest ON latest.id = (
@@ -642,6 +766,7 @@ try {
             );
             $requestInboxStmt->execute([
                 ':request_unread_user' => $userId,
+                ':pending_viewer' => $userId,
                 ':request_owner' => $userId,
                 ':request_responder' => $userId
             ]);
@@ -662,7 +787,9 @@ try {
                 $conversation['context'] = 'Blood request · ' . $conversation['blood_type'] . ' · ' . $conversation['hospital'];
                 $conversation['latest_at'] = $conversation['latest_at'] ?: $conversation['started_at'];
                 $conversation['latest_message'] = $conversation['latest_message'] ?: 'No messages yet';
-                $conversation['unread_count'] = (int) $conversation['unread_count'];
+                $conversation['unread_count'] = $conversation['archive_label'] === null
+                    ? (int) $conversation['unread_count'] + (int) $conversation['pending_offer_unread']
+                    : 0;
                 $messageConversations[] = $conversation;
             }
 
@@ -685,22 +812,6 @@ try {
                     break;
                 }
             }
-            if ($selectedConversation === null && $requestedThread === '' && !isset($_GET['offer']) && $visibleConversations) {
-                foreach ($visibleConversations as $conversation) {
-                    if ($conversation['category'] === $activeMessageCategory) {
-                        $selectedConversation = $conversation;
-                        break;
-                    }
-                }
-                if ($selectedConversation === null && $requestedCategory === null) {
-                    $selectedConversation = $visibleConversations[0];
-                    $activeMessageCategory = $selectedConversation['category'];
-                }
-                if ($selectedConversation !== null) {
-                    $selectedThread = $selectedConversation['thread_key'];
-                }
-            }
-
             $offerId = null;
             if (isset($_GET['offer']) && is_string($_GET['offer']) && ctype_digit($_GET['offer'])) {
                 $offerId = (int) $_GET['offer'];
@@ -747,6 +858,7 @@ try {
             }
 
             if ($selectedConversation !== null) {
+                $responseNoticeReadNow = 0;
                 if ($selectedConversation['kind'] === 'donation_offer') {
                     $postId = (int) $selectedConversation['post_id'];
                     $seekerId = (int) $selectedConversation['seeker_id'];
@@ -820,6 +932,18 @@ try {
                         ':peer_id' => $peerId,
                         ':request_id' => (int) $selectedConversation['request_id']
                     ]);
+                    $markResponseNotificationStmt = $pdo->prepare(
+                        "UPDATE member_notifications SET is_read = 1
+                         WHERE user_id = :viewer_id AND actor_id = :peer_id
+                           AND notification_type = 'request_response'
+                           AND target_id = :request_id AND is_read = 0"
+                    );
+                    $markResponseNotificationStmt->execute([
+                        ':viewer_id' => $userId,
+                        ':peer_id' => $peerId,
+                        ':request_id' => (int) $selectedConversation['request_id']
+                    ]);
+                    $responseNoticeReadNow = $markResponseNotificationStmt->rowCount();
                     $historyStmt = $pdo->prepare(
                         'SELECT m.id, m.sender_id, m.message, m.created_at,
                                 sender.fname, sender.lname,
@@ -832,6 +956,7 @@ try {
                     $historyStmt->execute([':reporter_id' => $userId, ':response_id' => $responseId]);
                     $selectedThreadMessages = $historyStmt->fetchAll();
                 }
+                $messagesReadNow = (int) $selectedConversation['unread_count'];
                 $selectedConversation['unread_count'] = 0;
                 foreach ($messageConversations as &$inboxConversation) {
                     if ($inboxConversation['thread_key'] === $selectedThread) {
@@ -842,7 +967,13 @@ try {
                 unset($inboxConversation);
                 foreach ($notificationRows as &$notification) {
                     if (
-                        $notification['notification_type'] === ($selectedConversation['kind'] === 'donation_offer' ? 'donation_offer_message' : 'request_message')
+                        in_array(
+                            $notification['notification_type'],
+                            $selectedConversation['kind'] === 'donation_offer'
+                                ? ['donation_offer_message']
+                                : ['request_message', 'request_response'],
+                            true
+                        )
                         && (int) $notification['target_id'] === (int) ($selectedConversation['kind'] === 'donation_offer' ? $selectedConversation['post_id'] : $selectedConversation['request_id'])
                         && (int) $notification['actor_id'] === $peerId
                     ) {
@@ -850,6 +981,18 @@ try {
                     }
                 }
                 unset($notification);
+                if ($selectedConversation['archive_label'] === null) {
+                    $activityCounts['messages'] = max(0, $activityCounts['messages'] - $messagesReadNow);
+                    if ($selectedConversation['kind'] === 'request_response' && empty($selectedConversation['viewer_is_request_owner'])) {
+                        $activityCounts['responded'] = max(0, $activityCounts['responded'] - $responseNoticeReadNow);
+                    }
+                    $activityCounts['total'] = array_sum([
+                        $activityCounts['activity'],
+                        $activityCounts['messages'],
+                        $activityCounts['my-posts'],
+                        $activityCounts['responded']
+                    ]);
+                }
                 $unreadStmt = $pdo->prepare('SELECT COUNT(*) FROM member_notifications WHERE user_id = :user_id AND is_read = 0');
                 $unreadStmt->execute([':user_id' => $userId]);
                 $unreadNotifications = (int) $unreadStmt->fetchColumn();
@@ -867,6 +1010,7 @@ $fullName = trim(($profile['fname'] ?? '') . ' ' . ($profile['lname'] ?? ''));
 $displayName = $fullName !== '' ? $fullName : ($profile['email'] ?? 'Member');
 $firstName = trim((string) ($profile['fname'] ?? ''));
 $initials = member_initials($displayName);
+$activityBadgeText = static fn(int $count): string => $count > 99 ? '99+' : (string) $count;
 $pageTitles = [
     'home' => 'Community Feed',
     'find-blood' => 'Find Blood',
@@ -1028,13 +1172,13 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
             <a class="member-nav-link <?= $activePage === 'blood-map' ? 'active' : '' ?>" href="dashboard.php?page=blood-map" <?= $activePage === 'blood-map' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i><span>Blood Donation Map</span></a>
             <?php $activityPages = ['activity', 'messages', 'my-posts', 'responded', 'saved']; ?>
             <details class="member-activities-menu header-dropdown <?= in_array($activePage, $activityPages, true) ? 'has-active' : '' ?>">
-                <summary class="member-nav-link <?= in_array($activePage, $activityPages, true) ? 'active' : '' ?>"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Activities</span><i class="fa-solid fa-chevron-down menu-chevron" aria-hidden="true"></i></summary>
+                <summary class="member-nav-link <?= in_array($activePage, $activityPages, true) ? 'active' : '' ?>" aria-label="Activities<?= $activityCounts['total'] > 0 ? ', ' . $activityCounts['total'] . ' new activities' : '' ?>"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Activities</span><i class="fa-solid fa-chevron-down menu-chevron" aria-hidden="true"></i><?php if ($activityCounts['total'] > 0): ?><span class="member-activities-count" aria-hidden="true"><?= h($activityBadgeText($activityCounts['total'])) ?></span><?php endif; ?></summary>
                 <div class="member-nav-dropdown" aria-label="Activities">
-                    <a href="dashboard.php?page=activity" <?= $activePage === 'activity' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>My Activity</span></a>
-                    <a href="dashboard.php?page=messages" <?= $activePage === 'messages' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-comments" aria-hidden="true"></i><span>Messages</span></a>
-                    <a href="dashboard.php?page=my-posts" <?= $activePage === 'my-posts' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span>My Post</span></a>
-                    <a href="dashboard.php?page=responded" <?= $activePage === 'responded' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-reply" aria-hidden="true"></i><span>My Responses</span></a>
-                    <a href="dashboard.php?page=saved" <?= $activePage === 'saved' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-bookmark" aria-hidden="true"></i><span>Saved Posts</span></a>
+                    <a href="dashboard.php?page=activity" <?= $activePage === 'activity' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span>My Activity</span><?php if ($activityCounts['activity'] > 0): ?><span class="activity-nav-count" aria-label="<?= $activityCounts['activity'] ?> new activity updates"><?= h($activityBadgeText($activityCounts['activity'])) ?></span><?php endif; ?></a>
+                    <a href="dashboard.php?page=messages" <?= $activePage === 'messages' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-comments" aria-hidden="true"></i><span>Messages</span><?php if ($activityCounts['messages'] > 0): ?><span class="activity-nav-count" aria-label="<?= $activityCounts['messages'] ?> unread messages"><?= h($activityBadgeText($activityCounts['messages'])) ?></span><?php endif; ?></a>
+                    <a href="dashboard.php?page=my-posts" <?= $activePage === 'my-posts' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-file-lines" aria-hidden="true"></i><span>My Post</span><?php if ($activityCounts['my-posts'] > 0): ?><span class="activity-nav-count" aria-label="<?= $activityCounts['my-posts'] ?> new post interactions"><?= h($activityBadgeText($activityCounts['my-posts'])) ?></span><?php endif; ?></a>
+                    <a href="dashboard.php?page=responded" <?= $activePage === 'responded' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-reply" aria-hidden="true"></i><span>My Responses</span><?php if ($activityCounts['responded'] > 0): ?><span class="activity-nav-count" aria-label="<?= $activityCounts['responded'] ?> new response updates"><?= h($activityBadgeText($activityCounts['responded'])) ?></span><?php endif; ?></a>
+                    <a href="dashboard.php?page=saved" <?= $activePage === 'saved' ? 'aria-current="page"' : '' ?>><i class="fa-solid fa-bookmark" aria-hidden="true"></i><span>Saved Posts</span><?php if ($activityCounts['saved'] > 0): ?><span class="activity-nav-count" aria-label="<?= $activityCounts['saved'] ?> saved post updates"><?= h($activityBadgeText($activityCounts['saved'])) ?></span><?php endif; ?></a>
                 </div>
             </details>
         </nav>
@@ -1348,7 +1492,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                                                 <small><?= h($conversation['context']) ?><?php if ($conversation['archive_label'] !== null): ?> <span class="conversation-status-badge"><?= h($conversation['archive_label']) ?></span><?php endif; ?></small>
                                                                 <span class="inbox-preview"><?= $isPendingConversation ? '<span class="inbox-sent-badge">' . (($conversation['viewer_is_request_owner'] ?? false) ? 'New offer' : 'Sent') . '</span> ' . h(($conversation['viewer_is_request_owner'] ?? false) ? 'Waiting for your response...' : 'Waiting for response...') : h($conversation['latest_message']) ?></span>
                                                             </span>
-                                                            <?php if ($conversation['unread_count'] > 0): ?><span class="unread-indicator" aria-label="<?= (int) $conversation['unread_count'] ?> unread messages"><?= (int) $conversation['unread_count'] > 99 ? '99+' : (int) $conversation['unread_count'] ?></span><?php endif; ?><span class="inbox-chevron" aria-hidden="true">›</span>
+                                                            <?php if ($conversation['unread_count'] > 0): ?><span class="unread-indicator" aria-label="<?= (int) $conversation['unread_count'] ?> unread messages or pending offers"><?= (int) $conversation['unread_count'] > 99 ? '99+' : (int) $conversation['unread_count'] ?></span><?php endif; ?><span class="inbox-chevron" aria-hidden="true">›</span>
                                                         </a><?php if ($conversation['archive_label'] !== null && $conversationStateAvailable): ?><form class="conversation-delete-form" method="post" action="action.php" data-confirm-action="Delete this archived conversation?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="delete_conversation"><input type="hidden" name="thread_key" value="<?= h($conversation['thread_key']) ?>"><button type="submit" aria-label="Delete archived conversation with <?= h($conversation['peer_name']) ?>" title="Delete archived conversation"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form><?php endif; ?></div>
                                                     <?php endforeach; ?>
                                                 <?php endforeach; ?>

@@ -3366,16 +3366,17 @@ input:disabled {
 
 .unread-indicator {
     display: inline-flex;
-    min-width: 20px;
-    height: 20px;
+    min-width: 18px;
+    height: 18px;
     align-items: center;
     justify-content: center;
     padding: 0 5px;
-    color: white;
-    background: var(--primary);
+    color: #8f3540;
+    background: #f8e8ea;
+    border: 1px solid #f1d4d7;
     border-radius: 999px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .inbox-empty,
@@ -3933,6 +3934,29 @@ input:disabled {
     display: none;
 }
 
+.member-activities-count,
+.activity-nav-count {
+    display: inline-flex;
+    min-width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.member-activities-count {
+    position: absolute;
+    top: 4px;
+    right: 22px;
+    color: #fff;
+    background: var(--primary);
+    border: 2px solid #fff;
+}
+
 .menu-chevron,
 .account-chevron {
     margin-left: 2px;
@@ -3976,6 +4000,17 @@ input:disabled {
     width: 17px;
     color: #718096;
     text-align: center;
+}
+
+.member-nav-dropdown a > span:first-of-type {
+    flex: 1;
+}
+
+.member-nav-dropdown .activity-nav-count {
+    flex: 0 0 auto;
+    color: #9f2732;
+    background: #fff0f1;
+    border: 1px solid #f1d4d7;
 }
 
 .member-nav-dropdown a:hover,
