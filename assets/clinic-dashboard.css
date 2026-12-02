@@ -203,6 +203,14 @@
 .clinic-conversation:hover strong { color: var(--clinic-primary); }
 .clinic-conversation small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clinic-conversation b { align-self: center; padding: 3px 8px; border-radius: 20px; background: var(--clinic-soft-red); color: var(--clinic-primary); }
+.clinic-message-tabs { display: flex; gap: 8px; margin: 12px 0 8px; border-bottom: 1px solid var(--clinic-line); }
+.clinic-panel .clinic-message-tabs a { padding: 8px 10px; color: var(--clinic-muted); text-decoration: none; font-weight: 700; border-bottom: 2px solid transparent; }
+.clinic-panel .clinic-message-tabs a.active { color: var(--clinic-primary); border-bottom-color: var(--clinic-primary); }
+.clinic-conversation-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid #edf0f4; }
+.clinic-conversation-row .clinic-conversation { flex: 1; min-width: 0; border-top: 0; }
+.clinic-conversation-status { display: inline-flex; padding: 2px 7px; border-radius: 999px; background: #eef1f5; color: #526078; font-size: .72rem; font-weight: 700; }
+.clinic-conversation-delete button { border: 0; background: transparent; color: var(--clinic-primary); padding: 8px; border-radius: 8px; cursor: pointer; }
+.clinic-conversation-delete button:hover, .clinic-conversation-delete button:focus-visible { background: var(--clinic-soft-red); }
 .clinic-history { display: grid; gap: 12px; padding: 0; list-style: none; }
 .clinic-history li { padding: 14px; border: 1px solid var(--clinic-line); border-radius: 12px; background: #f8fafc; }
 .clinic-history li.own { border-color: #f3d5d6; background: #fff5f5; }

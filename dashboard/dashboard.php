@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/member_session_security.php';
 require_once __DIR__ . '/../includes/system_settings.php';
+require_once __DIR__ . '/../includes/message_conversations.php';
 require_once __DIR__ . '/../includes/system_settings.php';
 require_once __DIR__ . '/../includes/location_picker.php';
 require_once __DIR__ . '/../includes/blood_donation_map.php';
@@ -565,10 +566,14 @@ try {
         $notificationRows = $notificationStmt->fetchAll();
 
         if ($activePage === 'messages' && $messageInboxAvailable) {
+            $deletedConversations = blife_deleted_conversations($pdo, $userId);
+            $conversationStateAvailable = blife_conversation_state_available($pdo);
+            $activeMessageView = ($_GET['view'] ?? '') === 'archived' ? 'archived' : 'active';
             if ($offerMessagesAvailable) {
+                $offerStatusSelect = $donationStatusAvailable ? 'cp.donation_status' : "'available' AS donation_status";
                 $offerInboxStmt = $pdo->prepare(
                     'SELECT threads.post_id, threads.seeker_id, cp.user_id AS donor_id, cp.content AS offer_content,
-                            cp.donation_blood_type, cp.donation_location, cp.donation_available_date,
+                            cp.donation_blood_type, cp.donation_location, cp.donation_available_date, cp.created_at AS post_created_at, ' . $offerStatusSelect . ',
                             latest.message AS latest_message, latest.sender_id AS latest_sender_id, latest.created_at AS latest_at,
                             (SELECT first_message.urgency FROM donation_offer_messages first_message
                              WHERE first_message.post_id = threads.post_id AND first_message.seeker_id = threads.seeker_id
@@ -604,6 +609,8 @@ try {
                     $conversation['category'] = $isOfferOwner ? 'requesters' : 'donors';
                     $conversation['conversation_status'] = 'accepted';
                     $conversation['thread_key'] = 'offer-' . (int) $conversation['post_id'] . '-' . (int) $conversation['seeker_id'];
+                    if (isset($deletedConversations[$conversation['thread_key']])) continue;
+                    $conversation['archive_label'] = blife_conversation_archive_label($pdo, 'donation_offer', $conversation);
                     $conversation['peer_name'] = $peerName !== '' ? $peerName : 'BLife PH member';
                     $conversation['peer_initials'] = member_initials($conversation['peer_name']);
                     $conversation['context'] = 'Donation offer · ' . ($conversation['donation_blood_type'] ?: 'Blood type not specified');
@@ -614,7 +621,7 @@ try {
 
             $requestInboxStmt = $pdo->prepare(
                 'SELECT rr.id AS response_id, rr.status AS approval_status, rr.created_at AS started_at, br.id AS request_id, br.requester_id, rr.user_id AS responder_id,
-                        br.blood_type, br.hospital, br.location, br.urgency AS request_urgency, br.status AS request_status, br.needed_by,
+                        br.blood_type, br.hospital, br.location, br.urgency AS request_urgency, br.status AS request_status, br.needed_by, br.created_at AS post_created_at,
                         latest.message AS latest_message, latest.sender_id AS latest_sender_id, latest.created_at AS latest_at,
                         requester.fname AS requester_first, requester.lname AS requester_last,
                         responder.fname AS responder_first, responder.lname AS responder_last,
@@ -648,6 +655,8 @@ try {
                 $conversation['viewer_is_request_owner'] = $isRequester;
                 $conversation['conversation_status'] = $conversation['approval_status'] ?? 'accepted';
                 $conversation['thread_key'] = 'request-' . (int) $conversation['response_id'];
+                if (isset($deletedConversations[$conversation['thread_key']])) continue;
+                $conversation['archive_label'] = blife_conversation_archive_label($pdo, 'request_response', $conversation);
                 $conversation['peer_name'] = $peerName !== '' ? $peerName : 'BLife PH member';
                 $conversation['peer_initials'] = member_initials($conversation['peer_name']);
                 $conversation['context'] = 'Blood request · ' . $conversation['blood_type'] . ' · ' . $conversation['hospital'];
@@ -665,8 +674,9 @@ try {
             $requestedCategory = isset($_GET['category']) && is_string($_GET['category']) && in_array($_GET['category'], ['donors', 'requesters'], true)
                 ? $_GET['category']
                 : (isset($_GET['offer']) ? 'donors' : null);
-            $activeMessageCategory = $requestedCategory ?? ($messageConversations[0]['category'] ?? 'donors');
-            foreach ($messageConversations as $conversation) {
+            $visibleConversations = array_values(array_filter($messageConversations, static fn(array $item): bool => ($item['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
+            $activeMessageCategory = $requestedCategory ?? ($visibleConversations[0]['category'] ?? 'donors');
+            foreach ($visibleConversations as $conversation) {
                 if ($conversation['thread_key'] === $requestedThread) {
                     $selectedConversation = $conversation;
                     $selectedThread = $requestedThread;
@@ -674,15 +684,15 @@ try {
                     break;
                 }
             }
-            if ($selectedConversation === null && $requestedThread === '' && !isset($_GET['offer']) && $messageConversations) {
-                foreach ($messageConversations as $conversation) {
+            if ($selectedConversation === null && $requestedThread === '' && !isset($_GET['offer']) && $visibleConversations) {
+                foreach ($visibleConversations as $conversation) {
                     if ($conversation['category'] === $activeMessageCategory) {
                         $selectedConversation = $conversation;
                         break;
                     }
                 }
                 if ($selectedConversation === null && $requestedCategory === null) {
-                    $selectedConversation = $messageConversations[0];
+                    $selectedConversation = $visibleConversations[0];
                     $activeMessageCategory = $selectedConversation['category'];
                 }
                 if ($selectedConversation !== null) {
@@ -700,7 +710,7 @@ try {
             ) {
                 $offerId = (int) $threadParts[1];
             }
-            if ($selectedConversation === null && $offerId !== null) {
+            if ($activeMessageView === 'active' && $selectedConversation === null && $offerId !== null) {
                 $offerSelect = 'cp.id, cp.user_id, cp.content, cp.donation_blood_type, cp.donation_location, cp.donation_available_date';
                 if ($donationTimeAvailable) {
                     $offerSelect .= ', cp.donation_available_time';
@@ -714,13 +724,16 @@ try {
                      WHERE cp.id = :post_id AND cp.post_type = 'donation'
                        AND cp.user_id <> :viewer_id
                        AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE())
+                       " . ($donationStatusAvailable ? "AND cp.donation_status = 'available'" : '') . "
+                       AND " . blife_offer_expiration_sql($pdo, 'cp') . "
                      LIMIT 1"
                 );
                 $newOfferStmt->execute([':post_id' => $offerId, ':viewer_id' => $userId]);
                 $newMessageOffer = $newOfferStmt->fetch() ?: null;
                 if ($newMessageOffer) {
                     $newThreadKey = 'offer-' . $offerId . '-' . $userId;
-                    foreach ($messageConversations as $conversation) {
+                    if (isset($deletedConversations[$newThreadKey])) $newMessageOffer = null;
+                    foreach ($visibleConversations as $conversation) {
                         if ($conversation['thread_key'] === $newThreadKey) {
                             $selectedConversation = $conversation;
                             $selectedThread = $newThreadKey;
@@ -1299,38 +1312,43 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             <aside class="panel inbox-panel" aria-label="Conversations">
                                 <div class="inbox-heading"><h2>Messages</h2><span><?= count($messageConversations) ?> conversation<?= count($messageConversations) === 1 ? '' : 's' ?></span></div>
                                 <?php
-                                $donorChatItems = array_values(array_filter($messageConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'donors'));
-                                $requesterChatItems = array_values(array_filter($messageConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'requesters'));
+                                $donorChatItems = array_values(array_filter($visibleConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'donors'));
+                                $requesterChatItems = array_values(array_filter($visibleConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'requesters'));
                                 $activeChatItems = $activeMessageCategory === 'requesters' ? $requesterChatItems : $donorChatItems;
                                 ?>
+                                <nav class="message-category-tabs message-view-tabs" aria-label="Conversation status">
+                                    <a href="dashboard.php?page=messages" class="<?= $activeMessageView === 'active' ? 'active' : '' ?>" <?= $activeMessageView === 'active' ? 'aria-current="page"' : '' ?>>Active Chats</a>
+                                    <a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived</a>
+                                </nav>
                                 <nav class="message-category-tabs" aria-label="Message categories">
-                                    <a href="dashboard.php?page=messages&amp;category=donors" class="<?= $activeMessageCategory === 'donors' ? 'active' : '' ?>" <?= $activeMessageCategory === 'donors' ? 'aria-current="page"' : '' ?>>Donors Chat <span><?= count($donorChatItems) ?></span></a>
-                                    <a href="dashboard.php?page=messages&amp;category=requesters" class="<?= $activeMessageCategory === 'requesters' ? 'active' : '' ?>" <?= $activeMessageCategory === 'requesters' ? 'aria-current="page"' : '' ?>>Requester Chat <span><?= count($requesterChatItems) ?></span></a>
+                                    <a href="dashboard.php?page=messages&amp;view=<?= h($activeMessageView) ?>&amp;category=donors" class="<?= $activeMessageCategory === 'donors' ? 'active' : '' ?>" <?= $activeMessageCategory === 'donors' ? 'aria-current="page"' : '' ?>>Donors Chat <span><?= count($donorChatItems) ?></span></a>
+                                    <a href="dashboard.php?page=messages&amp;view=<?= h($activeMessageView) ?>&amp;category=requesters" class="<?= $activeMessageCategory === 'requesters' ? 'active' : '' ?>" <?= $activeMessageCategory === 'requesters' ? 'aria-current="page"' : '' ?>>Requester Chat <span><?= count($requesterChatItems) ?></span></a>
                                 </nav>
                                 <?php if (!$activeChatItems): ?>
-                                    <div class="empty-state inbox-empty"><strong>No <?= $activeMessageCategory === 'requesters' ? 'requester' : 'donor' ?> chats yet.</strong><span><?= $activeMessageCategory === 'requesters' ? 'Conversations with members who responded to your donation offers will appear here.' : 'Open a donation offer to message a donor, or review offers on your blood requests.' ?></span><?php if ($activeMessageCategory === 'donors'): ?><a class="button button-secondary button-small" href="dashboard.php?page=donation-offers">Browse donation offers</a><?php endif; ?></div>
+                                    <div class="empty-state inbox-empty"><strong><?= $activeMessageView === 'archived' ? 'No archived chats.' : 'No ' . ($activeMessageCategory === 'requesters' ? 'requester' : 'donor') . ' chats yet.' ?></strong><?php if ($activeMessageView === 'active'): ?><span><?= $activeMessageCategory === 'requesters' ? 'Conversations with members who responded to your donation offers will appear here.' : 'Open a donation offer to message a donor, or review offers on your blood requests.' ?></span><?php if ($activeMessageCategory === 'donors'): ?><a class="button button-secondary button-small" href="dashboard.php?page=donation-offers">Browse donation offers</a><?php endif; ?><?php endif; ?></div>
                                 <?php else: ?>
                                     <nav class="inbox-list" aria-label="Message threads">
                                         <?php foreach (['donors' => 'Donors Chat', 'requesters' => 'Requester Chat'] as $categoryKey => $categoryTitle):
-                                            $categoryItems = array_values(array_filter($messageConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === $categoryKey));
+                                            $categoryItems = array_values(array_filter($visibleConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === $categoryKey));
                                             $pendingItems = array_values(array_filter($categoryItems, static fn(array $item): bool => ($item['conversation_status'] ?? 'accepted') === 'pending'));
                                             $activeItems = array_values(array_filter($categoryItems, static fn(array $item): bool => ($item['conversation_status'] ?? 'accepted') !== 'pending'));
+                                            $groups = $activeMessageView === 'archived' ? ['archived' => $categoryItems] : ['pending' => $pendingItems, 'active' => $activeItems];
                                             $categoryUnread = array_sum(array_column($categoryItems, 'unread_count'));
                                         ?>
                                             <?php if ($categoryItems && $categoryKey === $activeMessageCategory): ?><section class="inbox-category" aria-label="<?= h($categoryTitle) ?>">
                                                 <?php if ($categoryUnread): ?><p class="inbox-category-unread"><?= $categoryUnread > 99 ? '99+' : $categoryUnread ?> unread</p><?php endif; ?>
-                                                <?php foreach (['pending' => $pendingItems, 'active' => $activeItems] as $groupStatus => $group): if (!$group) continue; $statusTitle = $groupStatus === 'pending' ? (($categoryKey === 'requesters') ? 'Requests Sent' : 'Pending Offers') : 'Active Chats'; ?>
+                                                <?php foreach ($groups as $groupStatus => $group): if (!$group) continue; $statusTitle = $groupStatus === 'archived' ? 'Archived Chats' : ($groupStatus === 'pending' ? (($categoryKey === 'requesters') ? 'Requests Sent' : 'Pending Offers') : 'Active Chats'); ?>
                                                     <h4 class="inbox-status-heading"><?= h($statusTitle) ?><span><?= count($group) ?></span></h4>
                                                     <?php foreach ($group as $conversation): $isPendingConversation = ($conversation['conversation_status'] ?? 'accepted') === 'pending'; ?>
-                                                        <a class="inbox-conversation <?= $selectedThread === $conversation['thread_key'] ? 'selected' : '' ?>" href="dashboard.php?page=messages&amp;category=<?= h($categoryKey) ?>&amp;thread=<?= h($conversation['thread_key']) ?>" <?= $selectedThread === $conversation['thread_key'] ? 'aria-current="page"' : '' ?>>
+                                                        <div class="inbox-conversation-row"><a class="inbox-conversation <?= $selectedThread === $conversation['thread_key'] ? 'selected' : '' ?>" href="dashboard.php?page=messages&amp;view=<?= h($activeMessageView) ?>&amp;category=<?= h($categoryKey) ?>&amp;thread=<?= h($conversation['thread_key']) ?>" <?= $selectedThread === $conversation['thread_key'] ? 'aria-current="page"' : '' ?>>
                                                             <span class="avatar inbox-avatar"><?= h($conversation['peer_initials']) ?></span>
                                                             <span class="inbox-conversation-copy">
                                                                 <span class="inbox-conversation-top"><strong><?= h($conversation['peer_name']) ?></strong><time datetime="<?= h($conversation['latest_at']) ?>"><?= h(date('M j', strtotime($conversation['latest_at']))) ?></time></span>
-                                                                <small><?= h($conversation['context']) ?></small>
+                                                                <small><?= h($conversation['context']) ?><?php if ($conversation['archive_label'] !== null): ?> <span class="conversation-status-badge"><?= h($conversation['archive_label']) ?></span><?php endif; ?></small>
                                                                 <span class="inbox-preview"><?= $isPendingConversation ? '<span class="inbox-sent-badge">' . (($conversation['viewer_is_request_owner'] ?? false) ? 'New offer' : 'Sent') . '</span> ' . h(($conversation['viewer_is_request_owner'] ?? false) ? 'Waiting for your response...' : 'Waiting for response...') : h($conversation['latest_message']) ?></span>
                                                             </span>
                                                             <?php if ($conversation['unread_count'] > 0): ?><span class="unread-indicator" aria-label="<?= (int) $conversation['unread_count'] ?> unread messages"><?= (int) $conversation['unread_count'] > 99 ? '99+' : (int) $conversation['unread_count'] ?></span><?php endif; ?><span class="inbox-chevron" aria-hidden="true">›</span>
-                                                        </a>
+                                                        </a><?php if ($conversation['archive_label'] !== null && $conversationStateAvailable): ?><form class="conversation-delete-form" method="post" action="action.php" data-confirm-action="Delete this archived conversation?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="delete_conversation"><input type="hidden" name="thread_key" value="<?= h($conversation['thread_key']) ?>"><button type="submit" aria-label="Delete archived conversation with <?= h($conversation['peer_name']) ?>" title="Delete archived conversation"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form><?php endif; ?></div>
                                                     <?php endforeach; ?>
                                                 <?php endforeach; ?>
                                             </section><?php endif; ?>
@@ -1342,7 +1360,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                 <?php if ($selectedConversation !== null): ?>
                                     <header class="message-thread-heading">
                                         <span class="avatar avatar-large"><?= h($selectedConversation['peer_initials']) ?></span>
-                                        <div><h2><?= h($selectedConversation['peer_name']) ?></h2><p><?= h($selectedConversation['context']) ?></p></div>
+                                        <div><h2><?= h($selectedConversation['peer_name']) ?><?php if ($selectedConversation['archive_label'] !== null): ?> <span class="conversation-status-badge"><?= h($selectedConversation['archive_label']) ?></span><?php endif; ?></h2><p><?= h($selectedConversation['context']) ?></p></div>
                                     </header>
                                     <?php if ($selectedConversation['kind'] === 'donation_offer'): ?>
                                         <div class="message-context-note">
@@ -1377,7 +1395,9 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                             </li>
                                         <?php endforeach; ?>
                                     </ol>
-                                    <?php if ($selectedConversation['kind'] === 'donation_offer'): ?>
+                                    <?php if ($selectedConversation['archive_label'] !== null): ?>
+                                        <p class="conversation-closed">This conversation is archived and read-only.</p>
+                                    <?php elseif ($selectedConversation['kind'] === 'donation_offer'): ?>
                                         <?php render_offer_message_form((int) $selectedConversation['post_id'], (int) $selectedConversation['seeker_id'], $csrfToken, true, false, 'messages'); ?>
                                     <?php elseif (($selectedConversation['approval_status'] ?? 'accepted') === 'pending'): ?>
                                         <p class="conversation-closed">Offer sent. Private messaging becomes available after the requester accepts this response.</p>

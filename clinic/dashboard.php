@@ -3,6 +3,7 @@ session_start();
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/system_settings.php';
+require_once __DIR__ . '/../includes/message_conversations.php';
 require_once __DIR__ . '/../includes/location_picker.php';
 require_once __DIR__ . '/../includes/blood_donation_map.php';
 require_login('../login.php');
@@ -168,20 +169,38 @@ $stats = $statsStmt->fetch() ?: [];
 $responseStmt = $pdo->prepare("SELECT rr.id response_id,rr.request_id,rr.message,rr.status approval_status,rr.created_at,br.blood_type,br.units,br.hospital,br.location,br.urgency,br.status request_status,br.needed_by,u.fname,u.lname FROM request_responses rr JOIN blood_requests br ON br.id=rr.request_id JOIN uinfo u ON u.id=rr.user_id WHERE br.requester_id=:id ORDER BY FIELD(br.urgency,'emergency','urgent','routine'),rr.created_at DESC");
 $responseStmt->execute([':id' => $userId]);
 $responses = $responseStmt->fetchAll();
-$messageStmt = $pdo->prepare("SELECT rr.id response_id,br.id request_id,br.blood_type,br.hospital,br.urgency,peer.fname,peer.lname,lm.message latest_message,lm.created_at latest_at,(SELECT COUNT(*) FROM request_response_messages unread WHERE unread.response_id=rr.id AND unread.sender_id<>:viewer AND unread.read_at IS NULL) unread_count FROM request_responses rr JOIN blood_requests br ON br.id=rr.request_id JOIN uinfo peer ON peer.id=rr.user_id LEFT JOIN request_response_messages lm ON lm.id=(SELECT MAX(m.id) FROM request_response_messages m WHERE m.response_id=rr.id) WHERE br.requester_id=:owner AND rr.status='accepted' ORDER BY lm.created_at DESC");
+$messageStmt = $pdo->prepare("SELECT rr.id response_id,br.id request_id,br.blood_type,br.hospital,br.urgency,br.status AS request_status,br.needed_by,br.created_at AS post_created_at,peer.fname,peer.lname,lm.message latest_message,lm.created_at latest_at,(SELECT COUNT(*) FROM request_response_messages unread WHERE unread.response_id=rr.id AND unread.sender_id<>:viewer AND unread.read_at IS NULL) unread_count FROM request_responses rr JOIN blood_requests br ON br.id=rr.request_id JOIN uinfo peer ON peer.id=rr.user_id LEFT JOIN request_response_messages lm ON lm.id=(SELECT MAX(m.id) FROM request_response_messages m WHERE m.response_id=rr.id) WHERE br.requester_id=:owner AND rr.status='accepted' ORDER BY lm.created_at DESC");
 $messageStmt->execute([':viewer' => $userId, ':owner' => $userId]);
 $conversations = $messageStmt->fetchAll();
+$deletedConversations = blife_deleted_conversations($pdo, $userId);
+$conversationStateAvailable = blife_conversation_state_available($pdo);
+$activeMessageView = ($_GET['view'] ?? '') === 'archived' ? 'archived' : 'active';
+foreach ($conversations as &$conversation) {
+    $conversation['thread_key'] = 'request-' . (int) $conversation['response_id'];
+    $conversation['archive_label'] = blife_conversation_archive_label($pdo, 'request_response', $conversation);
+}
+unset($conversation);
+$conversations = array_values(array_filter($conversations, static fn(array $row): bool => !isset($deletedConversations[$row['thread_key']])));
 $offerConversations = [];
 if ($offerMessagesAvailable) {
     $offerUnreadSql = $offerMessageReadStateAvailable ? '(SELECT COUNT(*) FROM donation_offer_messages unread WHERE unread.post_id=threads.post_id AND unread.seeker_id=threads.seeker_id AND unread.sender_id<>:viewer_unread AND unread.read_at IS NULL) unread_count' : '0 AS unread_count';
-    $offerInboxSql = "SELECT threads.post_id,threads.seeker_id,peer.fname,peer.lname,latest.message latest_message,latest.created_at latest_at,{$offerUnreadSql} FROM (SELECT post_id,seeker_id,MAX(id) latest_id FROM donation_offer_messages GROUP BY post_id,seeker_id) threads JOIN donation_offer_messages latest ON latest.id=threads.latest_id JOIN community_posts cp ON cp.id=threads.post_id JOIN uinfo peer ON peer.id=CASE WHEN threads.seeker_id=:viewer_peer THEN cp.user_id ELSE threads.seeker_id END WHERE (cp.user_id=:owner OR threads.seeker_id=:seeker_owner) AND cp.post_type='donation' ORDER BY latest.created_at DESC";
+    $offerStatusSelect = $offerStatusAvailable ? 'cp.donation_status' : "'available' AS donation_status";
+    $offerInboxSql = "SELECT threads.post_id,threads.seeker_id,cp.donation_available_date,cp.created_at AS post_created_at,{$offerStatusSelect},peer.fname,peer.lname,latest.message latest_message,latest.created_at latest_at,{$offerUnreadSql} FROM (SELECT post_id,seeker_id,MAX(id) latest_id FROM donation_offer_messages GROUP BY post_id,seeker_id) threads JOIN donation_offer_messages latest ON latest.id=threads.latest_id JOIN community_posts cp ON cp.id=threads.post_id JOIN uinfo peer ON peer.id=CASE WHEN threads.seeker_id=:viewer_peer THEN cp.user_id ELSE threads.seeker_id END WHERE (cp.user_id=:owner OR threads.seeker_id=:seeker_owner) AND cp.post_type='donation' ORDER BY latest.created_at DESC";
     $offerInboxStmt = $pdo->prepare($offerInboxSql);
     $offerInboxValues = [':owner' => $userId, ':seeker_owner' => $userId, ':viewer_peer' => $userId];
     if ($offerMessageReadStateAvailable)
         $offerInboxValues[':viewer_unread'] = $userId;
     $offerInboxStmt->execute($offerInboxValues);
     $offerConversations = $offerInboxStmt->fetchAll();
+    foreach ($offerConversations as &$conversation) {
+        $conversation['thread_key'] = 'offer-' . (int) $conversation['post_id'] . '-' . (int) $conversation['seeker_id'];
+        $conversation['archive_label'] = blife_conversation_archive_label($pdo, 'donation_offer', $conversation);
+    }
+    unset($conversation);
+    $offerConversations = array_values(array_filter($offerConversations, static fn(array $row): bool => !isset($deletedConversations[$row['thread_key']])));
 }
+$visibleRequestConversations = array_values(array_filter($conversations, static fn(array $row): bool => ($row['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
+$visibleOfferConversations = array_values(array_filter($offerConversations, static fn(array $row): bool => ($row['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
 $selectedThread = filter_var($_GET['thread'] ?? null, FILTER_VALIDATE_INT) ?: 0;
 $selectedOfferPost = 0;
 $selectedOfferSeeker = 0;
@@ -193,7 +212,7 @@ $selectedConversation = null;
 $selectedOfferConversation = null;
 $offerMessages = [];
 $messages = [];
-foreach ($conversations as $conversation)
+foreach ($visibleRequestConversations as $conversation)
     if ((int) $conversation['response_id'] === $selectedThread) {
         $selectedConversation = $conversation;
         break;
@@ -205,10 +224,13 @@ if ($selectedConversation) {
     $pdo->prepare('UPDATE request_response_messages SET read_at=NOW() WHERE response_id=:id AND sender_id<>:viewer AND read_at IS NULL')->execute([':id' => $selectedThread, ':viewer' => $userId]);
 }
 if ($selectedOfferPost && $selectedOfferSeeker && $offerMessagesAvailable) {
-    $selectedOfferStmt = $pdo->prepare("SELECT cp.id post_id,cp.user_id offer_owner_id,cp.content,cp.donation_blood_type,cp.donation_location FROM community_posts cp WHERE cp.id=:post_id AND cp.post_type='donation' AND EXISTS (SELECT 1 FROM donation_offer_messages existing WHERE existing.post_id=cp.id AND existing.seeker_id=:thread_peer_id)");
+    $offerStatusSelect = $offerStatusAvailable ? 'cp.donation_status' : "'available' AS donation_status";
+    $selectedOfferStmt = $pdo->prepare("SELECT cp.id post_id,cp.user_id offer_owner_id,cp.content,cp.donation_blood_type,cp.donation_location,cp.donation_available_date,cp.created_at AS post_created_at,{$offerStatusSelect} FROM community_posts cp WHERE cp.id=:post_id AND cp.post_type='donation' AND EXISTS (SELECT 1 FROM donation_offer_messages existing WHERE existing.post_id=cp.id AND existing.seeker_id=:thread_peer_id)");
     $selectedOfferStmt->execute([':thread_peer_id' => $selectedOfferSeeker, ':post_id' => $selectedOfferPost]);
     $selectedOfferConversation = $selectedOfferStmt->fetch() ?: null;
     if ($selectedOfferConversation && (int) $selectedOfferConversation['offer_owner_id'] !== $userId && $selectedOfferSeeker !== $userId) $selectedOfferConversation = null;
+    if ($selectedOfferConversation && (isset($deletedConversations['offer-' . $selectedOfferPost . '-' . $selectedOfferSeeker]) || (blife_conversation_archive_label($pdo, 'donation_offer', $selectedOfferConversation) === null ? 'active' : 'archived') !== $activeMessageView)) $selectedOfferConversation = null;
+    if ($selectedOfferConversation) $selectedOfferConversation['archive_label'] = blife_conversation_archive_label($pdo, 'donation_offer', $selectedOfferConversation);
     if ($selectedOfferConversation) {
         $peerId = (int) $selectedOfferConversation['offer_owner_id'] === $userId ? $selectedOfferSeeker : (int) $selectedOfferConversation['offer_owner_id'];
         $peerStmt = $pdo->prepare('SELECT fname,lname FROM uinfo WHERE id=:peer_id LIMIT 1');
@@ -664,43 +686,44 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
             <?php elseif ($page === 'messages' && !$mustChange): ?>
                 <div class="clinic-messages">
                     <section class="clinic-panel">
-                        <h2>Active conversations</h2>
-                        <?php foreach ($conversations as $conversation): ?><a class="clinic-conversation"
-                                href="dashboard.php?page=messages&amp;thread=<?= (int) $conversation['response_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small><?= clinic_h($conversation['hospital']) ?>
+                        <h2>Messages</h2>
+                        <nav class="clinic-message-tabs" aria-label="Conversation status"><a href="dashboard.php?page=messages" class="<?= $activeMessageView === 'active' ? 'active' : '' ?>" <?= $activeMessageView === 'active' ? 'aria-current="page"' : '' ?>>Active Chats</a><a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived</a></nav>
+                        <?php foreach ($visibleRequestConversations as $conversation): ?><div class="clinic-conversation-row"><a class="clinic-conversation"
+                                href="dashboard.php?page=messages&amp;view=<?= clinic_h($activeMessageView) ?>&amp;thread=<?= (int) $conversation['response_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small><?= clinic_h($conversation['hospital']) ?>
                                     ·
-                                    <?= clinic_h($conversation['latest_message'] ?: 'Conversation started') ?></small><?php if ((int) $conversation['unread_count']): ?><b><?= (int) $conversation['unread_count'] ?></b><?php endif; ?></a><?php endforeach; ?>
-                        <?php foreach ($offerConversations as $conversation): ?><a class="clinic-conversation"
-                                href="dashboard.php?page=messages&amp;thread=offer-<?= (int) $conversation['post_id'] ?>-<?= (int) $conversation['seeker_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small>Donation
+                                    <?= clinic_h($conversation['latest_message'] ?: 'Conversation started') ?></small><?php if ($conversation['archive_label'] !== null): ?><span class="clinic-conversation-status"><?= clinic_h($conversation['archive_label']) ?></span><?php elseif ((int) $conversation['unread_count']): ?><b><?= (int) $conversation['unread_count'] ?></b><?php endif; ?></a><?php if ($conversation['archive_label'] !== null && $conversationStateAvailable): ?><form method="post" action="../dashboard/action.php" class="confirm-delete-form clinic-conversation-delete"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="delete_conversation"><input type="hidden" name="thread_key" value="<?= clinic_h($conversation['thread_key']) ?>"><button type="submit" aria-label="Delete archived conversation" title="Delete archived conversation"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form><?php endif; ?></div><?php endforeach; ?>
+                        <?php foreach ($visibleOfferConversations as $conversation): ?><div class="clinic-conversation-row"><a class="clinic-conversation"
+                                href="dashboard.php?page=messages&amp;view=<?= clinic_h($activeMessageView) ?>&amp;thread=offer-<?= (int) $conversation['post_id'] ?>-<?= (int) $conversation['seeker_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small>Donation
                                     offer ·
-                                    <?= clinic_h($conversation['latest_message'] ?: 'Conversation started') ?></small><?php if ((int) $conversation['unread_count']): ?><b><?= (int) $conversation['unread_count'] ?></b><?php endif; ?></a><?php endforeach; ?>
-                        <?php if (!$conversations && !$offerConversations): ?>
-                            <p>No active conversations yet.</p><?php endif; ?>
+                                    <?= clinic_h($conversation['latest_message'] ?: 'Conversation started') ?></small><?php if ($conversation['archive_label'] !== null): ?><span class="clinic-conversation-status"><?= clinic_h($conversation['archive_label']) ?></span><?php elseif ((int) $conversation['unread_count']): ?><b><?= (int) $conversation['unread_count'] ?></b><?php endif; ?></a><?php if ($conversation['archive_label'] !== null && $conversationStateAvailable): ?><form method="post" action="../dashboard/action.php" class="confirm-delete-form clinic-conversation-delete"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="delete_conversation"><input type="hidden" name="thread_key" value="<?= clinic_h($conversation['thread_key']) ?>"><button type="submit" aria-label="Delete archived conversation" title="Delete archived conversation"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form><?php endif; ?></div><?php endforeach; ?>
+                        <?php if (!$visibleRequestConversations && !$visibleOfferConversations): ?>
+                            <p>No <?= $activeMessageView === 'archived' ? 'archived' : 'active' ?> conversations yet.</p><?php endif; ?>
                     </section>
                     <section class="clinic-panel">
                         <?php if ($selectedConversation): ?>
                             <h2><?= clinic_h(trim($selectedConversation['fname'] . ' ' . $selectedConversation['lname']) ?: 'Member') ?>
                             </h2>
                             <p><?= clinic_h($selectedConversation['hospital']) ?> ·
-                                <?= clinic_h(ucfirst($selectedConversation['urgency'])) ?> urgency</p>
+                                <?= clinic_h(ucfirst($selectedConversation['urgency'])) ?> urgency<?php if ($selectedConversation['archive_label'] !== null): ?> · <span class="clinic-conversation-status"><?= clinic_h($selectedConversation['archive_label']) ?></span><?php endif; ?></p>
                             <ol class="clinic-history"><?php foreach ($messages as $message): ?>
                                     <li class="<?= (int) $message['sender_id'] === $userId ? 'own' : '' ?>">
                                         <strong><?= (int) $message['sender_id'] === $userId ? 'Facility' : clinic_h(trim($message['fname'] . ' ' . $message['lname'])) ?></strong><time><?= clinic_h(date('M j, Y g:i a', strtotime($message['created_at']))) ?></time>
                                         <p><?= nl2br(clinic_h($message['message'])) ?></p>
                                     </li><?php endforeach; ?>
                             </ol>
-                            <form class="clinic-form" method="post" action="../dashboard/action.php"><input type="hidden"
+                            <?php if ($selectedConversation['archive_label'] === null): ?><form class="clinic-form" method="post" action="../dashboard/action.php"><input type="hidden"
                                     name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                                     value="request_message"><input type="hidden" name="response_id"
                                     value="<?= (int) $selectedThread ?>"><input type="hidden" name="return_page"
                                     value="messages"><label>Reply<textarea name="message" maxlength="1000"
                                         required></textarea></label><button class="button button-primary">Send message</button>
-                            </form>
+                            </form><?php else: ?><p class="conversation-closed">This conversation is archived and read-only.</p><?php endif; ?>
                         <?php elseif ($selectedOfferConversation): ?>
                             <h2><?= clinic_h(trim($selectedOfferConversation['fname'] . ' ' . $selectedOfferConversation['lname']) ?: 'Member') ?>
                             </h2>
                             <p>Donation offer ·
                                 <?= clinic_h($selectedOfferConversation['donation_blood_type'] ?: 'Blood type not specified') ?>
-                                · <?= clinic_h($selectedOfferConversation['donation_location'] ?: 'Location not specified') ?>
+                                · <?= clinic_h($selectedOfferConversation['donation_location'] ?: 'Location not specified') ?><?php if ($selectedOfferConversation['archive_label'] !== null): ?> · <span class="clinic-conversation-status"><?= clinic_h($selectedOfferConversation['archive_label']) ?></span><?php endif; ?>
                             </p>
                             <p><?= nl2br(clinic_h($selectedOfferConversation['content'])) ?></p>
                             <ol class="clinic-history"><?php foreach ($offerMessages as $message): ?>
@@ -709,14 +732,14 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                         <p><?= nl2br(clinic_h($message['message'])) ?></p>
                                     </li><?php endforeach; ?>
                             </ol>
-                            <form class="clinic-form" method="post" action="../dashboard/action.php"><input type="hidden"
+                            <?php if ($selectedOfferConversation['archive_label'] === null): ?><form class="clinic-form" method="post" action="../dashboard/action.php"><input type="hidden"
                                     name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
                                     value="donation_offer_message"><input type="hidden" name="post_id"
                                     value="<?= (int) $selectedOfferPost ?>"><input type="hidden" name="seeker_id"
                                     value="<?= (int) $selectedOfferSeeker ?>"><input type="hidden" name="return_page"
                                     value="messages"><label>Reply<textarea name="message" maxlength="1000"
                                         required></textarea></label><button class="button button-primary">Send message</button>
-                            </form>
+                            </form><?php else: ?><p class="conversation-closed">This conversation is archived and read-only.</p><?php endif; ?>
                         <?php else: ?>
                             <p>Select a conversation.</p><?php endif; ?>
                     </section>

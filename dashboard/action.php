@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/post_location_validation.php';
 require_once __DIR__ . '/../includes/philippine_psgc_locations.php';
 require_once __DIR__ . '/../includes/member_session_security.php';
 require_once __DIR__ . '/../includes/system_settings.php';
+require_once __DIR__ . '/../includes/message_conversations.php';
 $philippineProvinces = require __DIR__ . '/../config/philippine_provinces.php';
 
 require_login('../login.php');
@@ -27,7 +28,10 @@ function redirect_member(string $message, string $type, string $section, ?int $p
     if ($postId !== null && $postId > 0) {
         $location .= '#post-' . $postId;
     }
-    if ($thread !== null && preg_match('/^(offer|request)-\d+(-\d+)?$/', $thread)) {
+    if (is_clinic() && $thread !== null && preg_match('/^request-(\d+)$/', $thread, $requestThread)) {
+        $thread = $requestThread[1];
+    }
+    if ($thread !== null && (preg_match('/^(offer|request)-\d+(-\d+)?$/', $thread) || (is_clinic() && ctype_digit($thread)))) {
         $location .= (strpos($location, '?') === false ? '?' : '&') . 'thread=' . rawurlencode($thread);
     }
     header('Location: ' . $location);
@@ -68,7 +72,7 @@ if (is_clinic() && (int)($_SESSION['must_change_password'] ?? 0) === 1) {
     header('Location: ../clinic/dashboard.php?page=settings');
     exit;
 }
-if (is_clinic() && !in_array($action, ['request_message', 'accept_request_response', 'notification_open', 'donation_offer_message'], true)) {
+if (is_clinic() && !in_array($action, ['request_message', 'accept_request_response', 'notification_open', 'donation_offer_message', 'delete_conversation'], true)) {
     header('Location: ../clinic/dashboard.php');
     exit;
 }
@@ -125,6 +129,29 @@ try {
     }
 
     switch ($action) {
+        case 'delete_conversation':
+            $threadKey = $_POST['thread_key'] ?? '';
+            if (!blife_conversation_state_available($pdo)) redirect_member('Apply the conversation archive migration before deleting chats.', 'error', 'messages');
+            if (preg_match('/^request-([1-9][0-9]*)$/', $threadKey, $parts)) {
+                $stmt = $pdo->prepare('SELECT rr.status AS approval_status, br.status AS request_status, br.needed_by, br.created_at AS post_created_at FROM request_responses rr JOIN blood_requests br ON br.id = rr.request_id WHERE rr.id = :response_id AND (br.requester_id = :viewer_owner OR rr.user_id = :viewer_responder) LIMIT 1');
+                $stmt->execute([':response_id' => (int) $parts[1], ':viewer_owner' => $userId, ':viewer_responder' => $userId]);
+                $thread = $stmt->fetch();
+                $archiveLabel = $thread ? blife_conversation_archive_label($pdo, 'request_response', $thread) : null;
+            } elseif (preg_match('/^offer-([1-9][0-9]*)-([1-9][0-9]*)$/', $threadKey, $parts)) {
+                $hasStatus = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_posts' AND COLUMN_NAME = 'donation_status'")->fetchColumn() > 0;
+                $statusSelect = $hasStatus ? 'cp.donation_status' : "'available' AS donation_status";
+                $stmt = $pdo->prepare("SELECT cp.donation_available_date, cp.created_at AS post_created_at, {$statusSelect} FROM community_posts cp WHERE cp.id = :post_id AND cp.post_type = 'donation' AND (cp.user_id = :owner_id OR :seeker_id = :viewer_id) AND EXISTS (SELECT 1 FROM donation_offer_messages m WHERE m.post_id = cp.id AND m.seeker_id = :thread_seeker) LIMIT 1");
+                $stmt->execute([':post_id' => (int) $parts[1], ':owner_id' => $userId, ':seeker_id' => (int) $parts[2], ':viewer_id' => $userId, ':thread_seeker' => (int) $parts[2]]);
+                $thread = $stmt->fetch();
+                $archiveLabel = $thread ? blife_conversation_archive_label($pdo, 'donation_offer', $thread) : null;
+            } else {
+                redirect_member('Invalid conversation.', 'error', 'messages');
+            }
+            if (!$thread || $archiveLabel === null) redirect_member('Only your archived conversations can be deleted.', 'error', 'messages');
+            $stmt = $pdo->prepare('INSERT INTO conversation_user_state (user_id, thread_key) VALUES (:user_id, :thread_key) ON DUPLICATE KEY UPDATE deleted_at = deleted_at');
+            $stmt->execute([':user_id' => $userId, ':thread_key' => $threadKey]);
+            redirect_member('Conversation removed from your chat list.', 'success', 'messages');
+
         case 'profile':
             $firstName = trim($_POST['fname'] ?? '');
             $lastName = trim($_POST['lname'] ?? '');
@@ -976,7 +1003,7 @@ try {
 
             $threadStmt = $pdo->prepare(
                 'SELECT rr.id, rr.status AS approval_status, rr.user_id AS responder_id, br.id AS request_id,
-                        br.requester_id, br.status, br.needed_by, br.urgency
+                        br.requester_id, br.status, br.needed_by, br.urgency, br.created_at AS post_created_at
                  FROM request_responses rr
                  JOIN blood_requests br ON br.id = rr.request_id
                  WHERE rr.id = :response_id
@@ -997,6 +1024,10 @@ try {
             }
             if ($thread['status'] !== 'open' || $thread['needed_by'] < date('Y-m-d')) {
                 redirect_member('This blood request is closed, so its conversation can no longer receive replies.', 'error', $thread['requester_id'] == $userId ? 'my-requests' : 'responded');
+            }
+            if (blife_conversation_archive_label($pdo, 'request_response', ['request_status' => $thread['status'], 'needed_by' => $thread['needed_by'], 'post_created_at' => $thread['post_created_at'] ?? null]) !== null
+                || blife_conversation_deleted_for_either($pdo, 'request-' . $responseId, $userId, (int) ((int) $thread['requester_id'] === $userId ? $thread['responder_id'] : $thread['requester_id']))) {
+                redirect_member('This conversation is archived or was removed and cannot receive replies.', 'error', 'messages');
             }
 
             $recipientId = (int) $thread['requester_id'] === $userId
@@ -1040,10 +1071,13 @@ try {
                 redirect_member('Enter a private offer message of 1 to 1,000 characters.', 'error', $returnToMessages ? 'messages' : 'donation-offers', null, $returnToMessages && $postId && $seekerId ? 'offer-' . $postId . '-' . $seekerId : null);
             }
 
+            $hasOfferStatus = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'community_posts' AND COLUMN_NAME = 'donation_status'")->fetchColumn() > 0;
+            $offerStatusSelect = $hasOfferStatus ? 'donation_status' : "'available' AS donation_status";
             $offerStmt = $pdo->prepare(
-                "SELECT id, user_id FROM community_posts
+                "SELECT id, user_id, donation_available_date, created_at AS post_created_at, {$offerStatusSelect} FROM community_posts
                  WHERE id = :id AND post_type = 'donation'
-                   AND (donation_available_date IS NULL OR donation_available_date >= CURDATE()) AND " . blife_offer_expiration_sql($pdo, 'community_posts') . "
+                   AND (donation_available_date IS NULL OR donation_available_date >= CURDATE())
+                   " . ($hasOfferStatus ? "AND donation_status = 'available'" : '') . " AND " . blife_offer_expiration_sql($pdo, 'community_posts') . "
                  LIMIT 1"
             );
             $offerStmt->execute([':id' => $postId]);
@@ -1055,6 +1089,9 @@ try {
             $offerOwnerId = (int) $offer['user_id'];
             if ($offerOwnerId === $seekerId || ($userId !== $offerOwnerId && $userId !== $seekerId)) {
                 redirect_member('This private conversation is not available to your account.', 'error', $returnToMessages ? 'messages' : 'donation-offers');
+            }
+            if (blife_conversation_deleted_for_either($pdo, 'offer-' . $postId . '-' . $seekerId, $offerOwnerId, $seekerId)) {
+                redirect_member('This conversation was removed and cannot be reopened.', 'error', 'messages');
             }
             $threadStmt = $pdo->prepare(
                 'SELECT 1 FROM donation_offer_messages
