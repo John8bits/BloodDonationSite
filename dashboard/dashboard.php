@@ -369,12 +369,14 @@ try {
         }
 
         $respondedStmt = $pdo->prepare(
-            'SELECT br.*, rr.id AS response_id, rr.message AS response_message, rr.status AS approval_status, rr.created_at AS responded_at, u.fname AS requester_name
+            "SELECT br.*, CASE WHEN br.status = 'open' AND br.needed_by < CURDATE() THEN 'expired' ELSE br.status END AS effective_status,
+                    rr.id AS response_id, rr.message AS response_message, rr.status AS approval_status, rr.created_at AS responded_at,
+                    TRIM(CONCAT_WS(' ', u.fname, u.lname)) AS requester_name
              FROM request_responses rr
              JOIN blood_requests br ON br.id = rr.request_id
              JOIN uinfo u ON u.id = br.requester_id
              WHERE rr.user_id = :user_id
-             ORDER BY rr.created_at DESC LIMIT 50'
+             ORDER BY rr.created_at DESC LIMIT 50"
         );
         $respondedStmt->execute([':user_id' => $userId]);
         $respondedRequests = $respondedStmt->fetchAll();
@@ -1025,7 +1027,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     </header>
 
     <div class="dashboard-layout">
-        <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?>">
+        <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?><?= $activePage === 'responded' ? ' member-responses-page' : '' ?>">
             <?php if ($profileWelcome): ?><div class="notice notice-info" role="status">Welcome to BLife PH! Please complete your profile before continuing.</div><?php endif; ?>
             <?php if ($loginSuccess): ?>
                 <!-- <div class="notice notice-success" role="status">Welcome back to BloodLife.</div> -->
@@ -1258,20 +1260,21 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <?php endif; ?>
                 <?php elseif ($activePage === 'my-requests' || $activePage === 'responded'): ?>
                     <?php $requestList = $activePage === 'my-requests' ? $myRequests : $respondedRequests; ?>
-                    <?php if (!$requestList): ?><div class="empty-state panel"><strong><?= $activePage === 'my-requests' ? 'You have not posted a blood request.' : "You haven't responded to any requests yet." ?></strong><span>Browse requests to offer help, or post a request when you need one.</span><a class="button button-primary" href="dashboard.php?page=blood-requests">View Blood Requests</a></div><?php else: ?>
-                        <section class="request-list">
+                    <?php if (!$requestList): ?><div class="empty-state panel<?= $activePage === 'responded' ? ' responses-empty' : '' ?>"><strong><?= $activePage === 'my-requests' ? 'You have not posted a blood request.' : "You haven't responded to any requests yet." ?></strong><span><?= $activePage === 'my-requests' ? 'Browse requests to offer help, or post a request when you need one.' : 'Browse blood requests to offer help.' ?></span><a class="button button-primary<?= $activePage === 'responded' ? ' button-small' : '' ?>" href="dashboard.php?page=blood-requests">View Blood Requests</a></div><?php else: ?>
+                        <section class="request-list<?= $activePage === 'responded' ? ' responses-list' : '' ?>">
                             <?php foreach ($requestList as $request): ?>
                                 <?php if ($activePage === 'my-requests'): ?><?php render_request_card($request, $csrfToken, true, true, $philippineProvinces); ?>
                                 <?php else: ?>
-                                    <article class="request-card panel">
-                                        <div class="request-heading"><span class="blood-mark"><?= h($request['blood_type']) ?></span><div><h3><?= (int) $request['units'] ?> unit<?= (int) $request['units'] === 1 ? '' : 's' ?> requested</h3><p>Requested by <?= h($request['requester_name'] ?: 'BLife PH member') ?></p></div><span class="status-badge status-<?= h($request['effective_status'] ?? $request['status']) ?>"><?= h(ucfirst($request['effective_status'] ?? $request['status'])) ?></span></div>
-                                        <p><?= $request['hospital'] !== '' ? '<strong>' . h($request['hospital']) . '</strong> · ' : '' ?><?= h($request['location']) ?> · needed <?= h(date('M j, Y', strtotime($request['needed_by']))) ?></p>
-                                        <div class="private-response"><strong>Your offer to help</strong><p><?= $request['response_message'] !== '' ? nl2br(h($request['response_message'])) : 'You offered to help without a message.' ?></p></div>
-                                        <?php if ($request['approval_status'] === 'accepted'): ?>
-                                            <a class="button button-secondary button-small" href="dashboard.php?page=messages&amp;thread=request-<?= (int) $request['response_id'] ?>">Open conversation in Messages</a>
-                                        <?php else: ?>
-                                            <p class="offer-pending-label">Your offer is waiting for the requester to accept it. Private messaging will open after acceptance.</p>
-                                        <?php endif; ?>
+                                    <?php $responseRequestStatus = (string) ($request['effective_status'] ?? $request['status']); ?>
+                                    <article class="request-card panel response-summary-card">
+                                        <div class="response-summary-heading">
+                                            <span class="blood-mark"><?= h($request['blood_type']) ?></span>
+                                            <div class="response-summary-title"><h3><?= (int) $request['units'] ?> unit<?= (int) $request['units'] === 1 ? '' : 's' ?> requested</h3><p><?= h($request['requester_name'] ?: 'BLife PH member') ?></p></div>
+                                            <div class="response-summary-badges"><span class="status-badge status-<?= h($responseRequestStatus) ?>"><?= h($responseRequestStatus === 'fulfilled' ? 'Completed' : ucfirst($responseRequestStatus)) ?></span><?php if ($request['approval_status'] === 'accepted'): ?><span class="status-badge response-accepted">Accepted</span><?php endif; ?></div>
+                                        </div>
+                                        <div class="response-summary-details"><span><i class="fa-solid fa-location-dot" aria-hidden="true"></i><?= h(trim(($request['city'] ?? '') . ', ' . ($request['location'] ?? ''), ', ')) ?></span><span><i class="fa-regular fa-calendar" aria-hidden="true"></i>Needed <?= h(date('M j, Y', strtotime($request['needed_by']))) ?></span><?php if (trim((string) ($request['hospital'] ?? '')) !== ''): ?><span><i class="fa-regular fa-hospital" aria-hidden="true"></i><?= h($request['hospital']) ?></span><?php endif; ?></div>
+                                        <div class="private-response response-summary-message"><strong>Your response</strong><p><?= trim((string) ($request['response_message'] ?? '')) !== '' ? nl2br(h($request['response_message'])) : 'You offered to help without a message.' ?></p></div>
+                                        <div class="response-summary-actions"><?php if ($request['approval_status'] === 'accepted'): ?><a class="button button-secondary button-small" href="dashboard.php?page=messages&amp;thread=request-<?= (int) $request['response_id'] ?>">View Conversation</a><?php else: ?><span>Conversation available after acceptance.</span><?php endif; ?></div>
                                     </article>
                                 <?php endif; ?>
                             <?php endforeach; ?>
