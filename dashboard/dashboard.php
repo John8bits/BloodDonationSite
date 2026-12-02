@@ -1044,13 +1044,8 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
             <?php else: ?>
                 <div class="page-heading">
                     <div>
-                        <?php if ($activePage === 'home'): ?>
-                            <p class="eyebrow">WELCOME BACK<?= $firstName !== '' ? ', ' . h($firstName) : '' ?></p>
-                        <?php else: ?>
-                            <!-- <p class="eyebrow">BLOODLIFE MEMBER SPACE</p> -->
-                        <?php endif; ?>
                         <h1><?= h($pageTitles[$activePage]) ?></h1>
-
+                        <?php if ($activePage === 'home'): ?><p class="eyebrow">WELCOME BACK<?= $firstName !== '' ? ', ' . h($firstName) : '' ?></p><?php endif; ?>
                     </div>
                     <?php if ($activePage === 'home'): ?>
                         <!-- <a class="button button-secondary" href="dashboard.php?page=donation-offers">♥ Donation Offers</a> -->
