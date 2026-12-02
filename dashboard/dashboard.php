@@ -872,19 +872,18 @@ $pageTitles = [
 
 function render_post_composer(string $csrfToken, string $initials, bool $donationOnly = false, bool $asModal = false, bool $donationTimeAvailable = false, array $provinces = []): void
 {
-    global $communityGuidelines, $contentModerationRules;
     $formId = $donationOnly ? 'donationPostComposer' : 'postComposer';
     $modalId = $donationOnly ? 'donationOfferModal' : 'createPostModal';
     $modalTitleId = $donationOnly ? 'donationOfferModalTitle' : 'createPostModalTitle';
     ?>
     <?php if ($donationOnly || $asModal): ?>
-        <dialog class="dashboard-modal" id="<?= h($modalId) ?>" aria-labelledby="<?= h($modalTitleId) ?>">
+        <dialog class="dashboard-modal<?= $asModal && !$donationOnly ? ' community-post-modal' : '' ?>" id="<?= h($modalId) ?>" aria-labelledby="<?= h($modalTitleId) ?>">
             <div class="modal-heading">
-                <div><p class="eyebrow"><?= $donationOnly ? 'POTENTIAL DONOR' : 'COMMUNITY' ?></p><h2 id="<?= h($modalTitleId) ?>"><?= $donationOnly ? 'Offer to donate blood' : 'Create a post' ?></h2></div>
+                <div><?php if ($donationOnly): ?><p class="eyebrow">POTENTIAL DONOR</p><?php endif; ?><h2 id="<?= h($modalTitleId) ?>"><?= $donationOnly ? 'Offer to donate blood' : 'Create a post' ?></h2></div>
                 <button class="modal-close" type="button" data-modal-close aria-label="<?= $donationOnly ? 'Close donation offer form' : 'Close post form' ?>">×</button>
             </div>
     <?php endif; ?>
-    <form class="post-composer panel<?= $donationOnly ? ' modal-form donation-modal-form' : '' ?>" id="<?= h($formId) ?>" method="post" action="action.php" data-post-composer>
+    <form class="post-composer panel<?= $donationOnly ? ' modal-form donation-modal-form' : ($asModal ? ' modal-form community-post-form' : '') ?>" id="<?= h($formId) ?>" method="post" action="action.php" data-post-composer>
         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
         <input type="hidden" name="action" value="post">
         <?php if ($donationOnly): ?>
@@ -916,13 +915,15 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
             <button class="button button-primary" type="submit">Publish Donation Offer</button>
         <?php else: ?>
             <input type="hidden" name="post_type" value="community">
-            <div class="composer-top">
-                <span class="avatar"><?= h($initials) ?></span>
-                <label class="visually-hidden" for="<?= h($formId) ?>Content">Write a community post</label>
-                <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="2" required placeholder="Share an update about the BLife PH community"></textarea>
+            <div class="modal-scroll-body">
+                <label for="<?= h($formId) ?>Content">Post content
+                    <textarea id="<?= h($formId) ?>Content" name="content" maxlength="1000" rows="6" required placeholder="Share an update about the BLife PH community"></textarea>
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button class="button button-secondary" type="button" data-modal-close>Cancel</button>
                 <button class="button button-primary" type="submit">Post</button>
             </div>
-            <p class="form-help"><?= h($communityGuidelines ?? 'Keep posts respectful and relevant to the BLife PH community.') ?> <?= h($contentModerationRules ?? '') ?></p>
         <?php endif; ?>
     </form>
     <?php if ($donationOnly || $asModal): ?></dialog><?php endif; ?>
@@ -1741,8 +1742,8 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <?php endif; ?>
         </div>
         <?php if ($isOwnPost): ?>
-            <dialog class="dashboard-modal<?= $post['post_type'] === 'donation' ? ' donation-edit-modal' : '' ?>" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
-                <div class="modal-heading"><div><p class="eyebrow"><?= $post['post_type'] === 'donation' ? 'POTENTIAL DONOR' : 'COMMUNITY' ?></p><h2 id="editPostTitle<?= (int) $post['id'] ?>"><?= $post['post_type'] === 'donation' ? 'Edit Donation Offer' : 'Edit your post' ?></h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close edit form">×</button></div>
+            <dialog class="dashboard-modal<?= $post['post_type'] === 'donation' ? ' donation-edit-modal' : ($post['post_type'] === 'community' ? ' community-post-modal' : '') ?>" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
+                <div class="modal-heading"><div><?php if ($post['post_type'] !== 'community'): ?><p class="eyebrow"><?= $post['post_type'] === 'donation' ? 'POTENTIAL DONOR' : 'COMMUNITY' ?></p><?php endif; ?><h2 id="editPostTitle<?= (int) $post['id'] ?>"><?= $post['post_type'] === 'donation' ? 'Edit Donation Offer' : 'Edit your post' ?></h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close edit form">×</button></div>
                 <?php if ($post['post_type'] === 'donation'): ?>
                     <form class="post-composer panel modal-form donation-modal-form" method="post" action="action.php">
                         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
@@ -1760,6 +1761,17 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
                             </div>
                         </div>
                         <button class="button button-primary" type="submit">Save Changes</button>
+                    </form>
+                <?php elseif ($post['post_type'] === 'community'): ?>
+                    <form class="modal-form content-edit-form community-post-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="edit_post"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                        <div class="modal-scroll-body">
+                            <label>Post content<textarea name="content" maxlength="1000" rows="6" required><?= h($post['content']) ?></textarea></label>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="button button-secondary" type="button" data-modal-close>Cancel</button>
+                            <button class="button button-primary" type="submit">Save Changes</button>
+                        </div>
                     </form>
                 <?php else: ?>
                     <form class="modal-form content-edit-form" method="post" action="action.php">

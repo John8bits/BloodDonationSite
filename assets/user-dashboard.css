@@ -3614,6 +3614,58 @@ input:disabled {
     max-width: 720px;
 }
 
+.dashboard-modal.community-post-modal {
+    width: min(600px, calc(100vw - 32px));
+    max-width: 600px;
+    max-height: min(78vh, 520px);
+    max-height: min(78dvh, 520px);
+}
+
+.community-post-modal .modal-heading {
+    padding: 18px 22px;
+}
+
+.community-post-modal .modal-scroll-body {
+    padding: 18px 22px;
+}
+
+.community-post-modal .community-post-form label {
+    display: grid;
+    gap: 8px;
+    color: #536076;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.community-post-modal .community-post-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 160px;
+    max-height: 42vh;
+    padding: 12px 14px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.community-post-modal .community-post-form textarea:focus {
+    border-color: var(--primary);
+    outline: 3px solid rgba(220, 38, 55, 0.12);
+}
+
+.community-post-modal .modal-actions {
+    padding: 12px 22px 16px;
+}
+
+.community-post-modal .modal-actions .button {
+    min-width: 112px;
+}
+
 #donationOfferModal .donation-offer-fields,
 .dashboard-modal.donation-edit-modal .donation-offer-fields {
     gap: 14px;
@@ -3727,10 +3779,13 @@ input:disabled {
     .settings-action-row > .button, .settings-link-row > .button { width: 100%; justify-content: center; }
     .modal-actions { flex-direction: column-reverse; }
     .modal-actions .button { width: 100%; justify-content: center; }
+    .community-post-modal .modal-actions { flex-direction: row; }
+    .community-post-modal .modal-actions .button { width: auto; flex: 0 1 auto; }
 }
 
 @media (max-width: 600px) {
     .dashboard-modal { width: calc(100vw - 20px); max-height: 94vh; max-height: 94dvh; }
+    .dashboard-modal.community-post-modal { width: calc(100vw - 20px); max-height: 90vh; max-height: 90dvh; }
     .modal-heading { gap: 12px; padding: 16px 18px; }
     .modal-heading h2 { font-size: 19px; }
     .dashboard-modal .modal-scroll-body { gap: 12px; padding: 15px 18px; }
