@@ -81,7 +81,7 @@ try {
         header('Location: ../login.php?session_revoked=1');
         exit;
     }
-    $memberSecurityActions = ['privacy_settings', 'change_password', 'request_email_change', 'revoke_session', 'deactivate_account', 'request_account_deletion'];
+    $memberSecurityActions = ['privacy_settings', 'account_security', 'change_password', 'request_email_change', 'revoke_session', 'deactivate_account', 'request_account_deletion'];
     if (current_role() === 'user' && in_array($action, $memberSecurityActions, true)) {
         $securitySchema = $pdo->prepare("SELECT (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('member_privacy_preferences','member_sessions','member_email_change_tokens','member_account_deletion_requests')) AS tables_ready, (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'uinfo' AND COLUMN_NAME = 'member_deactivated_at') AS deactivation_ready");
         $securitySchema->execute();
@@ -216,6 +216,63 @@ try {
             $privacyUpdate->execute([':id' => $userId, ':first_name' => $privacyValues['show_first_name'], ':blood_type' => $privacyValues['show_blood_type'], ':province' => $privacyValues['show_province'], ':location' => $privacyValues['location_discovery_enabled'], ':consent' => $privacyValues['optional_privacy_consent'], ':consent_timestamp' => $privacyValues['optional_privacy_consent']]);
             $pdo->commit();
             redirect_member('Your privacy settings have been saved.', 'success', 'settings');
+
+        case 'account_security':
+            if (current_role() !== 'user') redirect_member('This action is available to members only.', 'error', 'settings');
+            $newEmail = strtolower(trim($_POST['email'] ?? ''));
+            $currentPassword = $_POST['current_password'] ?? '';
+            $newPassword = $_POST['new_password'] ?? '';
+            $confirmPassword = $_POST['confirm_password'] ?? '';
+            if (!filter_var($newEmail, FILTER_VALIDATE_EMAIL) || strlen($newEmail) > 255) redirect_member('Enter a valid email address.', 'error', 'settings');
+            $pdo->beginTransaction();
+            $accountStmt = $pdo->prepare("SELECT email, password FROM uinfo WHERE id = :id AND role = 'user' LIMIT 1 FOR UPDATE");
+            $accountStmt->execute([':id' => $userId]);
+            $account = $accountStmt->fetch();
+            if (!$account || !password_verify($currentPassword, $account['password'])) {
+                $pdo->rollBack();
+                redirect_member('Your current password is incorrect.', 'error', 'settings');
+            }
+            $emailChanged = strcasecmp($newEmail, (string)$account['email']) !== 0;
+            $passwordChanged = $newPassword !== '' || $confirmPassword !== '';
+            if (!$emailChanged && !$passwordChanged) {
+                $pdo->rollBack();
+                redirect_member('Change your email or enter a new password before saving.', 'error', 'settings');
+            }
+            if ($passwordChanged && (strlen($newPassword) < 12 || strlen($newPassword) > 200 || $newPassword !== $confirmPassword)) {
+                $pdo->rollBack();
+                redirect_member('Use a matching new password with at least 12 characters.', 'error', 'settings');
+            }
+            if ($emailChanged) {
+                $duplicateEmail = $pdo->prepare('SELECT id FROM uinfo WHERE email = :email LIMIT 1');
+                $duplicateEmail->execute([':email' => $newEmail]);
+                if ($duplicateEmail->fetchColumn()) {
+                    $pdo->rollBack();
+                    redirect_member('That email address is already in use.', 'error', 'settings');
+                }
+                $baseUrl = rtrim((string)getenv('BLIFE_PUBLIC_BASE_URL'), '/');
+                $fromEmail = (string)getenv('BLIFE_MAIL_FROM');
+                if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL) || !preg_match('#^https://#i', $baseUrl)) {
+                    $pdo->rollBack();
+                    redirect_member('Email verification is not configured. Contact the site administrator.', 'error', 'settings');
+                }
+                $rawToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+                $pdo->prepare('DELETE FROM member_email_change_tokens WHERE user_id = :id')->execute([':id' => $userId]);
+                $pdo->prepare('INSERT INTO member_email_change_tokens (user_id, new_email, token_hash, expires_at) VALUES (:id, :email, :token, DATE_ADD(NOW(), INTERVAL 30 MINUTE))')->execute([':id' => $userId, ':email' => $newEmail, ':token' => hash('sha256', $rawToken)]);
+            }
+            if ($passwordChanged) {
+                $pdo->prepare("UPDATE uinfo SET password = :password WHERE id = :id AND role = 'user'")->execute([':password' => password_hash($newPassword, PASSWORD_DEFAULT), ':id' => $userId]);
+                $pdo->prepare('UPDATE member_sessions SET revoked_at = NOW() WHERE user_id = :id AND session_hash <> :current_hash AND revoked_at IS NULL')->execute([':id' => $userId, ':current_hash' => hash('sha256', session_id())]);
+            }
+            if ($emailChanged) {
+                $verifyUrl = $baseUrl . '/dashboard/verify_email.php?token=' . rawurlencode($rawToken);
+                $headers = "From: BLife PH <{$fromEmail}>\r\n" . "Content-Type: text/plain; charset=UTF-8\r\n";
+                if (!mail($newEmail, 'Verify your BLife PH email change', "Use this link within 30 minutes to confirm your new account email:\n\n{$verifyUrl}\n\nIf you did not request this change, you can ignore this message.", $headers)) {
+                    $pdo->rollBack();
+                    redirect_member('We could not send the verification email. Please try again later.', 'error', 'settings');
+                }
+            }
+            $pdo->commit();
+            redirect_member($emailChanged ? ($passwordChanged ? 'Password updated and verification link sent to your new email.' : 'A verification link was sent to the new email address.') : 'Password updated. Other active sessions were signed out.', 'success', 'settings');
 
         case 'change_password':
             if (current_role() !== 'user') redirect_member('This action is available to members only.', 'error', 'settings');
@@ -1237,5 +1294,5 @@ try {
         $pdo->rollBack();
     }
     error_log($e->getMessage());
-    redirect_member('We could not save that change. Please try again.', 'error', 'overview');
+    redirect_member('We could not save that change. Please try again.', 'error', $action === 'account_security' ? 'settings' : 'overview');
 }

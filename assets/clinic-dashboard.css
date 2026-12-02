@@ -143,6 +143,11 @@
 .clinic-secondary:hover { background: #ffe5e6; }
 .clinic-form,
 .clinic-admin-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.clinic-account-security-form { max-width: 720px; gap: 14px 16px; }
+.clinic-account-security-form .clinic-account-security-full,
+.clinic-account-security-actions { grid-column: 1 / -1; }
+.clinic-account-security-actions { display: flex; justify-content: flex-end; }
+.clinic-account-security-actions .clinic-primary { min-width: 150px; }
 .clinic-form label,
 .clinic-admin-form label { min-width: 0; display: grid; align-content: start; gap: 6px; color: #334155; font-size: 14px; font-weight: 600; }
 .clinic-form label:has(textarea),
@@ -480,6 +485,7 @@
     .clinic-panel { padding: 18px; }
     .clinic-section-title { align-items: flex-start; flex-direction: column; }
     .clinic-form, .clinic-admin-form { grid-template-columns: 1fr; }
+    .clinic-account-security-actions .clinic-primary { width: 100%; }
     .clinic-form label:has(textarea), .clinic-form .clinic-help, .clinic-admin-form label:has(textarea) { grid-column: auto; }
     .clinic-status-form { align-items: stretch; flex-direction: column; }
     .clinic-status-form select { max-width: none; }

@@ -46,7 +46,7 @@ function clinic_sidebar_navigation(array $groups, string $activePage): void
 }
 $pdo = (new Database())->getConnection();
 $userId = (int) current_user_id();
-$accountStmt = $pdo->prepare("SELECT u.account_status,u.must_change_password,cp.* FROM uinfo u JOIN clinic_profiles cp ON cp.user_id=u.id WHERE u.id=:id AND u.role='clinic' LIMIT 1");
+$accountStmt = $pdo->prepare("SELECT u.account_status,u.must_change_password,u.email AS account_email,cp.* FROM uinfo u JOIN clinic_profiles cp ON cp.user_id=u.id WHERE u.id=:id AND u.role='clinic' LIMIT 1");
 $accountStmt->execute([':id' => $userId]);
 $clinic = $accountStmt->fetch();
 if (!$clinic || $clinic['account_status'] !== 'active') {
@@ -760,16 +760,16 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                 </section>
             <?php elseif ($page === 'settings'): ?>
                 <section class="clinic-panel">
-                    <h2><?= $mustChange ? 'Change temporary password' : 'Account settings' ?></h2><?php if (!$mustChange): ?>
-                        <p>Change your account password here.</p><?php endif; ?>
-                    <form class="clinic-form" method="post" action="action.php"><input type="hidden" name="csrf_token"
-                            value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action"
-                            value="clinic_password_change"><label>Current password<input type="password"
-                                name="current_password" autocomplete="current-password" required></label><label>New
-                            password<input type="password" name="new_password" minlength="12" autocomplete="new-password"
-                                required></label><label>Confirm new password<input type="password" name="confirm_password"
-                                minlength="12" autocomplete="new-password" required></label><button
-                            class="clinic-primary">Update password</button></form>
+                    <h2>Account &amp; Security</h2>
+                    <form class="clinic-form clinic-account-security-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>">
+                        <input type="hidden" name="action" value="clinic_account_security">
+                        <label class="clinic-account-security-full">Email Address<input type="email" name="email" maxlength="255" autocomplete="email" value="<?= clinic_h($clinic['account_email']) ?>" required></label>
+                        <label>New Password<input type="password" name="new_password" minlength="12" maxlength="200" autocomplete="new-password" <?= $mustChange ? 'required' : '' ?>></label>
+                        <label>Confirm New Password<input type="password" name="confirm_password" minlength="12" maxlength="200" autocomplete="new-password" <?= $mustChange ? 'required' : '' ?>></label>
+                        <label class="clinic-account-security-full">Current Password<input type="password" name="current_password" autocomplete="current-password" required></label>
+                        <div class="clinic-account-security-actions"><button class="clinic-primary" type="submit">Save Changes</button></div>
+                    </form>
                 </section><?php endif; ?>
         </main>
     </div>

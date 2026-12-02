@@ -3545,6 +3545,14 @@ input:disabled {
 .settings-section > header h2 { margin: 0; color: var(--ink); font-size: 16px; }
 .settings-section > header p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .settings-section h3 { margin: 12px 0 6px; font-size: 14px; }
+.account-security-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.account-security-fields label { display: grid; gap: 6px; min-width: 0; color: #536076; font-size: 13px; font-weight: 650; }
+.account-security-fields input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; color: var(--ink); background: #fff; border: 1px solid #dce2ea; border-radius: 9px; font: inherit; font-size: 14px; }
+.account-security-fields input:focus { border-color: var(--primary); outline: 3px solid rgba(220, 38, 55, .12); }
+.account-security-fields .account-security-full { grid-column: 1 / -1; }
+.account-email-pending { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+.account-security-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.account-security-actions .button { min-width: 150px; justify-content: center; }
 .settings-action-row, .settings-link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #edf0f4; }
 .settings-action-row > div, .settings-link-row > div, .session-list li > div { display: grid; gap: 4px; min-width: 0; }
 .settings-action-row strong, .settings-link-row strong, .session-list strong { color: var(--ink); font-size: 13px; }
@@ -3758,6 +3766,8 @@ input:disabled {
 @media (max-width: 600px) {
     .dashboard-modal { width: calc(100vw - 20px); max-height: 94vh; max-height: 94dvh; }
     .dashboard-modal.community-post-modal { width: calc(100vw - 20px); max-height: 90vh; max-height: 90dvh; }
+    .account-security-fields { grid-template-columns: 1fr; }
+    .account-security-actions .button { width: 100%; }
     .modal-heading { gap: 12px; padding: 16px 18px; }
     .modal-heading h2 { font-size: 19px; }
     .dashboard-modal .modal-scroll-body { gap: 12px; padding: 15px 18px; }

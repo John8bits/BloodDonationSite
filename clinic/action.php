@@ -24,7 +24,7 @@ $activeStmt = $pdo->prepare("SELECT account_status,must_change_password FROM uin
 $activeStmt->execute([':id'=>$userId]);
 $clinicAccount = $activeStmt->fetch();
 if (!$clinicAccount || $clinicAccount['account_status'] !== 'active') { session_destroy(); header('Location: ../login.php?suspended=1'); exit; }
-if ((int)$clinicAccount['must_change_password'] === 1 && $action !== 'clinic_password_change') clinic_redirect('Change your temporary password before using clinic functions.', 'error', 'settings');
+if ((int)$clinicAccount['must_change_password'] === 1 && !in_array($action, ['clinic_password_change', 'clinic_account_security'], true)) clinic_redirect('Change your temporary password before using clinic functions.', 'error', 'settings');
 
 try {
     switch ($action) {
@@ -233,6 +233,54 @@ try {
             $pdo->prepare('UPDATE uinfo SET phone=:phone WHERE id=:id AND role=\'clinic\'')->execute([':phone'=>$contact,':id'=>$userId]);
             clinic_redirect('Clinic contact profile updated.', 'success', 'profile');
 
+        case 'clinic_account_security':
+            $email = strtolower(trim($_POST['email'] ?? ''));
+            $current = $_POST['current_password'] ?? '';
+            $new = $_POST['new_password'] ?? '';
+            $confirm = $_POST['confirm_password'] ?? '';
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) clinic_redirect('Enter a valid email address.', 'error', 'settings');
+            $pdo->beginTransaction();
+            $account = $pdo->prepare("SELECT email,password,must_change_password FROM uinfo WHERE id=:id AND role='clinic' LIMIT 1 FOR UPDATE");
+            $account->execute([':id' => $userId]);
+            $saved = $account->fetch();
+            if (!$saved || !password_verify($current, $saved['password'])) {
+                $pdo->rollBack();
+                clinic_redirect('Current password did not match.', 'error', 'settings');
+            }
+            $emailChanged = strcasecmp($email, (string)$saved['email']) !== 0;
+            $passwordChanged = $new !== '' || $confirm !== '';
+            if (!$emailChanged && !$passwordChanged) {
+                $pdo->rollBack();
+                clinic_redirect('Change your email or enter a new password before saving.', 'error', 'settings');
+            }
+            if ((int)$saved['must_change_password'] === 1 && !$passwordChanged) {
+                $pdo->rollBack();
+                clinic_redirect('Change your temporary password to continue.', 'error', 'settings');
+            }
+            if ($passwordChanged && (strlen($new) < 12 || strlen($new) > 200 || $new !== $confirm)) {
+                $pdo->rollBack();
+                clinic_redirect('New passwords must match and contain at least 12 characters.', 'error', 'settings');
+            }
+            if ($emailChanged) {
+                $duplicate = $pdo->prepare('SELECT id FROM uinfo WHERE email=:email AND id<>:id LIMIT 1');
+                $duplicate->execute([':email' => $email, ':id' => $userId]);
+                if ($duplicate->fetchColumn()) {
+                    $pdo->rollBack();
+                    clinic_redirect('That email address is already in use.', 'error', 'settings');
+                }
+            }
+            if ($emailChanged && $passwordChanged) {
+                $pdo->prepare("UPDATE uinfo SET email=:email,password=:password,must_change_password=0 WHERE id=:id AND role='clinic'")->execute([':email' => $email, ':password' => password_hash($new, PASSWORD_DEFAULT), ':id' => $userId]);
+            } elseif ($emailChanged) {
+                $pdo->prepare("UPDATE uinfo SET email=:email WHERE id=:id AND role='clinic'")->execute([':email' => $email, ':id' => $userId]);
+            } else {
+                $pdo->prepare("UPDATE uinfo SET password=:password,must_change_password=0 WHERE id=:id AND role='clinic'")->execute([':password' => password_hash($new, PASSWORD_DEFAULT), ':id' => $userId]);
+            }
+            $pdo->commit();
+            if ($emailChanged) $_SESSION['email'] = $email;
+            if ($passwordChanged) $_SESSION['must_change_password'] = 0;
+            clinic_redirect('Account & Security updated successfully.', 'success', (int)$saved['must_change_password'] === 1 ? 'overview' : 'settings');
+
         case 'clinic_password_change':
             $current = $_POST['current_password'] ?? ''; $new = $_POST['new_password'] ?? ''; $confirm = $_POST['confirm_password'] ?? '';
             if (strlen($new)<12 || $new !== $confirm) clinic_redirect('New passwords must match and contain at least 12 characters.', 'error', 'settings');
@@ -246,6 +294,7 @@ try {
             clinic_redirect('Choose a valid clinic action.', 'error');
     }
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
     error_log($e->getMessage());
-    clinic_redirect('Unable to complete that action. Check the database migrations and try again.', 'error');
+    clinic_redirect('Unable to complete that action. Check the database migrations and try again.', 'error', $action === 'clinic_account_security' ? 'settings' : 'overview');
 }
