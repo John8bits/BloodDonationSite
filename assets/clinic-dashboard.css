@@ -204,8 +204,11 @@
 .clinic-conversation small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .clinic-conversation b { align-self: center; padding: 3px 8px; border-radius: 20px; background: var(--clinic-soft-red); color: var(--clinic-primary); }
 .clinic-message-tabs { display: flex; gap: 8px; margin: 12px 0 8px; border-bottom: 1px solid var(--clinic-line); }
-.clinic-panel .clinic-message-tabs a { padding: 8px 10px; color: var(--clinic-muted); text-decoration: none; font-weight: 700; border-bottom: 2px solid transparent; }
+.clinic-message-heading span { color: var(--clinic-muted); font-size: .8rem; }
+.clinic-panel .clinic-message-tabs a { position: relative; padding: 8px 10px; color: var(--clinic-muted); text-decoration: none; font-weight: 700; border-bottom: 2px solid transparent; }
 .clinic-panel .clinic-message-tabs a.active { color: var(--clinic-primary); border-bottom-color: var(--clinic-primary); }
+.clinic-panel .clinic-message-tabs a.has-archive-count { padding-right: 34px; }
+.clinic-message-tabs .archive-count-badge { position: absolute; top: 3px; right: 6px; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; color: #fff; background: var(--clinic-primary); font-size: 10px; font-weight: 800; line-height: 1; }
 .clinic-conversation-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid #edf0f4; }
 .clinic-conversation-row .clinic-conversation { flex: 1; min-width: 0; border-top: 0; }
 .clinic-conversation-status { display: inline-flex; padding: 2px 7px; border-radius: 999px; background: #eef1f5; color: #526078; font-size: .72rem; font-weight: 700; }

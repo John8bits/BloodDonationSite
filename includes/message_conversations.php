@@ -24,6 +24,13 @@ function blife_deleted_conversations(PDO $pdo, int $userId): array
     return array_fill_keys($stmt->fetchAll(PDO::FETCH_COLUMN), true);
 }
 
+function blife_conversations_for_view(array $conversations, string $view): array
+{
+    $view = $view === 'archived' ? 'archived' : 'active';
+    return array_values(array_filter($conversations, static fn(array $conversation): bool =>
+        (($conversation['archive_label'] ?? null) === null ? 'active' : 'archived') === $view));
+}
+
 function blife_conversation_deleted_for_either(PDO $pdo, string $threadKey, int $firstUserId, int $secondUserId): bool
 {
     if (!blife_conversation_state_available($pdo)) return false;

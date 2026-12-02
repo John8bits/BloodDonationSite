@@ -199,8 +199,10 @@ if ($offerMessagesAvailable) {
     unset($conversation);
     $offerConversations = array_values(array_filter($offerConversations, static fn(array $row): bool => !isset($deletedConversations[$row['thread_key']])));
 }
-$visibleRequestConversations = array_values(array_filter($conversations, static fn(array $row): bool => ($row['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
-$visibleOfferConversations = array_values(array_filter($offerConversations, static fn(array $row): bool => ($row['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
+$visibleRequestConversations = blife_conversations_for_view($conversations, $activeMessageView);
+$visibleOfferConversations = blife_conversations_for_view($offerConversations, $activeMessageView);
+$visibleConversationCount = count($visibleRequestConversations) + count($visibleOfferConversations);
+$archivedConversationCount = count(blife_conversations_for_view($conversations, 'archived')) + count(blife_conversations_for_view($offerConversations, 'archived'));
 $selectedThread = filter_var($_GET['thread'] ?? null, FILTER_VALIDATE_INT) ?: 0;
 $selectedOfferPost = 0;
 $selectedOfferSeeker = 0;
@@ -686,8 +688,8 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
             <?php elseif ($page === 'messages' && !$mustChange): ?>
                 <div class="clinic-messages">
                     <section class="clinic-panel">
-                        <h2>Messages</h2>
-                        <nav class="clinic-message-tabs" aria-label="Conversation status"><a href="dashboard.php?page=messages" class="<?= $activeMessageView === 'active' ? 'active' : '' ?>" <?= $activeMessageView === 'active' ? 'aria-current="page"' : '' ?>>Active Chats</a><a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived</a></nav>
+                        <div class="clinic-section-title clinic-message-heading"><h2>Messages</h2><span><?= $visibleConversationCount ?> conversation<?= $visibleConversationCount === 1 ? '' : 's' ?></span></div>
+                        <nav class="clinic-message-tabs" aria-label="Conversation status"><a href="dashboard.php?page=messages" class="<?= $activeMessageView === 'active' ? 'active' : '' ?>" <?= $activeMessageView === 'active' ? 'aria-current="page"' : '' ?>>Active Chats</a><a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?><?= $archivedConversationCount > 0 ? ' has-archive-count' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived<?php if ($archivedConversationCount > 0): ?><span class="archive-count-badge"><?= $archivedConversationCount ?></span><?php endif; ?></a></nav>
                         <?php foreach ($visibleRequestConversations as $conversation): ?><div class="clinic-conversation-row"><a class="clinic-conversation"
                                 href="dashboard.php?page=messages&amp;view=<?= clinic_h($activeMessageView) ?>&amp;thread=<?= (int) $conversation['response_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small><?= clinic_h($conversation['hospital']) ?>
                                     ·
@@ -696,7 +698,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
                                 href="dashboard.php?page=messages&amp;view=<?= clinic_h($activeMessageView) ?>&amp;thread=offer-<?= (int) $conversation['post_id'] ?>-<?= (int) $conversation['seeker_id'] ?>"><strong><?= clinic_h(trim($conversation['fname'] . ' ' . $conversation['lname']) ?: 'Member') ?></strong><small>Donation
                                     offer ·
                                     <?= clinic_h($conversation['latest_message'] ?: 'Conversation started') ?></small><?php if ($conversation['archive_label'] !== null): ?><span class="clinic-conversation-status"><?= clinic_h($conversation['archive_label']) ?></span><?php elseif ((int) $conversation['unread_count']): ?><b><?= (int) $conversation['unread_count'] ?></b><?php endif; ?></a><?php if ($conversation['archive_label'] !== null && $conversationStateAvailable): ?><form method="post" action="../dashboard/action.php" class="confirm-delete-form clinic-conversation-delete"><input type="hidden" name="csrf_token" value="<?= clinic_h($csrfToken) ?>"><input type="hidden" name="action" value="delete_conversation"><input type="hidden" name="thread_key" value="<?= clinic_h($conversation['thread_key']) ?>"><button type="submit" aria-label="Delete archived conversation" title="Delete archived conversation"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form><?php endif; ?></div><?php endforeach; ?>
-                        <?php if (!$visibleRequestConversations && !$visibleOfferConversations): ?>
+                        <?php if ($visibleConversationCount === 0): ?>
                             <p>No <?= $activeMessageView === 'archived' ? 'archived' : 'active' ?> conversations yet.</p><?php endif; ?>
                     </section>
                     <section class="clinic-panel">

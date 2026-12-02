@@ -674,7 +674,8 @@ try {
             $requestedCategory = isset($_GET['category']) && is_string($_GET['category']) && in_array($_GET['category'], ['donors', 'requesters'], true)
                 ? $_GET['category']
                 : (isset($_GET['offer']) ? 'donors' : null);
-            $visibleConversations = array_values(array_filter($messageConversations, static fn(array $item): bool => ($item['archive_label'] === null ? 'active' : 'archived') === $activeMessageView));
+            $visibleConversations = blife_conversations_for_view($messageConversations, $activeMessageView);
+            $archivedConversationCount = count(blife_conversations_for_view($messageConversations, 'archived'));
             $activeMessageCategory = $requestedCategory ?? ($visibleConversations[0]['category'] ?? 'donors');
             foreach ($visibleConversations as $conversation) {
                 if ($conversation['thread_key'] === $requestedThread) {
@@ -1310,7 +1311,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <?php else: ?>
                         <div class="messages-layout">
                             <aside class="panel inbox-panel" aria-label="Conversations">
-                                <div class="inbox-heading"><h2>Messages</h2><span><?= count($messageConversations) ?> conversation<?= count($messageConversations) === 1 ? '' : 's' ?></span></div>
+                                <div class="inbox-heading"><h2>Messages</h2><span><?= count($visibleConversations) ?> conversation<?= count($visibleConversations) === 1 ? '' : 's' ?></span></div>
                                 <?php
                                 $donorChatItems = array_values(array_filter($visibleConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'donors'));
                                 $requesterChatItems = array_values(array_filter($visibleConversations, static fn(array $item): bool => ($item['category'] ?? 'donors') === 'requesters'));
@@ -1318,14 +1319,14 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                 ?>
                                 <nav class="message-category-tabs message-view-tabs" aria-label="Conversation status">
                                     <a href="dashboard.php?page=messages" class="<?= $activeMessageView === 'active' ? 'active' : '' ?>" <?= $activeMessageView === 'active' ? 'aria-current="page"' : '' ?>>Active Chats</a>
-                                    <a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived</a>
+                                    <a href="dashboard.php?page=messages&amp;view=archived" class="<?= $activeMessageView === 'archived' ? 'active' : '' ?><?= $archivedConversationCount > 0 ? ' has-archive-count' : '' ?>" <?= $activeMessageView === 'archived' ? 'aria-current="page"' : '' ?>>Archived<?php if ($archivedConversationCount > 0): ?><span class="archive-count-badge"><?= $archivedConversationCount ?></span><?php endif; ?></a>
                                 </nav>
                                 <nav class="message-category-tabs" aria-label="Message categories">
                                     <a href="dashboard.php?page=messages&amp;view=<?= h($activeMessageView) ?>&amp;category=donors" class="<?= $activeMessageCategory === 'donors' ? 'active' : '' ?>" <?= $activeMessageCategory === 'donors' ? 'aria-current="page"' : '' ?>>Donors Chat <span><?= count($donorChatItems) ?></span></a>
                                     <a href="dashboard.php?page=messages&amp;view=<?= h($activeMessageView) ?>&amp;category=requesters" class="<?= $activeMessageCategory === 'requesters' ? 'active' : '' ?>" <?= $activeMessageCategory === 'requesters' ? 'aria-current="page"' : '' ?>>Requester Chat <span><?= count($requesterChatItems) ?></span></a>
                                 </nav>
                                 <?php if (!$activeChatItems): ?>
-                                    <div class="empty-state inbox-empty"><strong><?= $activeMessageView === 'archived' ? 'No archived chats.' : 'No ' . ($activeMessageCategory === 'requesters' ? 'requester' : 'donor') . ' chats yet.' ?></strong><?php if ($activeMessageView === 'active'): ?><span><?= $activeMessageCategory === 'requesters' ? 'Conversations with members who responded to your donation offers will appear here.' : 'Open a donation offer to message a donor, or review offers on your blood requests.' ?></span><?php if ($activeMessageCategory === 'donors'): ?><a class="button button-secondary button-small" href="dashboard.php?page=donation-offers">Browse donation offers</a><?php endif; ?><?php endif; ?></div>
+                                    <div class="empty-state inbox-empty"><strong><?= $activeMessageView === 'archived' ? 'No archived ' . ($activeMessageCategory === 'requesters' ? 'requester' : 'donor') . ' chats.' : 'No ' . ($activeMessageCategory === 'requesters' ? 'requester' : 'donor') . ' chats yet.' ?></strong><?php if ($activeMessageView === 'active'): ?><span><?= $activeMessageCategory === 'requesters' ? 'Conversations with members who responded to your donation offers will appear here.' : 'Open a donation offer to message a donor, or review offers on your blood requests.' ?></span><?php if ($activeMessageCategory === 'donors'): ?><a class="button button-secondary button-small" href="dashboard.php?page=donation-offers">Browse donation offers</a><?php endif; ?><?php endif; ?></div>
                                 <?php else: ?>
                                     <nav class="inbox-list" aria-label="Message threads">
                                         <?php foreach (['donors' => 'Donors Chat', 'requesters' => 'Requester Chat'] as $categoryKey => $categoryTitle):

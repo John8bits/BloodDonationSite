@@ -27,6 +27,21 @@ foreach ($cases as $index => [$kind, $row, $expected]) {
     }
 }
 
+$conversationRows = [
+    ['archive_label' => null, 'category' => 'donors'],
+    ['archive_label' => null, 'category' => 'requesters'],
+    ['archive_label' => 'Expired', 'category' => 'donors'],
+];
+if (count(blife_conversations_for_view($conversationRows, 'active')) !== 2
+    || count(blife_conversations_for_view($conversationRows, 'archived')) !== 1
+    || count(blife_conversations_for_view($conversationRows, 'invalid')) !== 2) {
+    throw new RuntimeException('Conversation tab counts failed.');
+}
+$archivedDonors = array_filter(blife_conversations_for_view($conversationRows, 'archived'), static fn(array $row): bool => $row['category'] === 'donors');
+if (count($archivedDonors) !== 1) {
+    throw new RuntimeException('Archived donor count failed.');
+}
+
 $pdo->exec('CREATE TABLE conversation_user_state (user_id INTEGER NOT NULL, thread_key TEXT NOT NULL, deleted_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, thread_key))');
 $pdo->exec("INSERT INTO conversation_user_state (user_id, thread_key) VALUES (1, 'request-12'), (1, 'offer-7-2')");
 if (!isset(blife_deleted_conversations($pdo, 1)['request-12']) || blife_deleted_conversations($pdo, 2) !== []) {
