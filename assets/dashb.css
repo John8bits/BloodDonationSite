@@ -2510,9 +2510,25 @@ table.admin-table th {
 }
 
 .clinic-record > header .clinic-edit-trigger {
-    min-height: 34px;
-    padding: 7px 11px;
-    font-size: 12px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    color: #566170;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.clinic-record > header .clinic-edit-trigger:hover {
+    color: #9f2833;
+    background: #f1f3f5;
+}
+
+.clinic-record > header .clinic-edit-trigger:focus-visible {
+    outline: 2px solid #9f2833;
+    outline-offset: 2px;
 }
 
 .clinic-record .clinic-details-grid {
