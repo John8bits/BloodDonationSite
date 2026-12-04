@@ -38,18 +38,21 @@ document.addEventListener("DOMContentLoaded", function () {
             const result = await response.json();
 
             if (result.success) {
+                if (window.Swal && typeof window.Swal.fire === "function") {
+                    const confirmation = await window.Swal.fire({
+                        icon: "success",
+                        title: "Login successful!",
+                        confirmButtonText: "OK",
+                        confirmButtonColor: "#c52234",
+                        allowOutsideClick: false,
+                        allowEscapeKey: false
+                    });
+                    if (!confirmation.isConfirmed) return;
+                } else {
+                    window.alert("Login successful!");
+                }
 
-                loginMessage.textContent = "Submitting login...";
-                loginMessage.className =
-                    "form-message success-message";
-
-                setTimeout(function () {
-
-                    window.location.href = result.redirect;
-
-                }, 1000);
-
-
+                window.location.assign(result.redirect);
                 return;
             }
 

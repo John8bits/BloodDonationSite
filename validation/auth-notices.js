@@ -1,23 +1,4 @@
-document.addEventListener("DOMContentLoaded", async function () {
-    const currentUrl = new URL(window.location.href);
-
-    if (currentUrl.searchParams.get("login") === "success") {
-        currentUrl.searchParams.delete("login");
-        window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search + currentUrl.hash);
-
-        if (window.Swal && typeof window.Swal.fire === "function") {
-            await window.Swal.fire({
-                icon: "success",
-                title: "Welcome to BLife PH!",
-                text: "You have signed in successfully.",
-                confirmButtonColor: "#c62828",
-                timer: 2200,
-                timerProgressBar: true,
-                showConfirmButton: false
-            });
-        }
-    }
-
+document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("click", async function (event) {
         const link = event.target.closest("a[href]");
         if (!link || link.dataset.logoutConfirmed === "true") return;

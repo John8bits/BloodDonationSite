@@ -223,16 +223,16 @@ try {
 
     // Send admins to the admin panel, everyone else to their dashboard.
     $redirect = $_SESSION['role'] === 'admin'
-        ? 'admin/dashboard.php?login=success'
+        ? 'admin/dashboard.php'
         : ($_SESSION['role'] === 'clinic'
-            ? 'clinic/dashboard.php?login=success'
+            ? 'clinic/dashboard.php'
             : ((trim((string) $user['fname']) === '' || trim((string) $user['lname']) === '' || trim((string) $user['phone']) === '' || empty($user['btype']) || trim((string) ($user['city'] ?? '')) === '' || trim((string) ($user['municipality'] ?? '')) === '')
-                ? 'dashboard/dashboard.php?page=profile&welcome=1&login=success'
-                : 'dashboard/dashboard.php?login=success'));
+                ? 'dashboard/dashboard.php?page=profile&welcome=1'
+                : 'dashboard/dashboard.php'));
 
     echo json_encode([
         'success' => true,
-        'message' => 'Submitting login...',
+        'message' => 'Login successful!',
         'redirect' => $redirect
     ]);
 
