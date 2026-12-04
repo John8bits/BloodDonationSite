@@ -575,9 +575,13 @@ button:focus-visible {
   color: #166534;
 }
 
-/* Compact Sign In dialog; registration keeps its existing layout. */
-#signinDialog {
+/* Match the account dialog widths without changing their distinct layouts. */
+#signinDialog,
+#registerDialog {
   width: min(100% - 32px, 440px);
+}
+
+#signinDialog {
   height: auto;
   min-height: 0;
   max-height: calc(100dvh - 32px);
@@ -657,11 +661,44 @@ button:focus-visible {
 }
 
 #signinDialog #loginForm,
-#signinDialog #loginMessage {
+#signinDialog #loginMessage,
+#registerDialog #registerForm,
+#registerDialog #registerMessage {
   box-sizing: border-box;
   width: calc(100% - 48px);
   max-width: 500px;
   margin-inline: auto;
+}
+
+#registerDialog .auth-dialog-body {
+  padding-inline: 24px;
+}
+
+#registerDialog .auth-dialog-body h2,
+#registerDialog .auth-dialog-intro {
+  width: calc(100% - 48px);
+  max-width: 500px;
+  margin-inline: auto;
+}
+
+#registerDialog .auth-field input,
+#registerDialog .auth-field select {
+  height: 47px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.3;
+}
+
+#registerDialog .auth-field input::placeholder {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+}
+
+#registerDialog .auth-submit {
+  min-height: 47px;
 }
 
 #signinDialog .auth-field {
@@ -752,7 +789,8 @@ button:focus-visible {
 }
 
 @media (max-width: 600px) {
-  #signinDialog {
+  #signinDialog,
+  #registerDialog {
     width: min(100% - 20px, 560px);
   }
 
@@ -776,12 +814,16 @@ button:focus-visible {
 
 @media (max-width: 420px) {
   #signinDialog .auth-dialog-body h2,
-  #signinDialog .auth-dialog-intro {
+  #signinDialog .auth-dialog-intro,
+  #registerDialog .auth-dialog-body h2,
+  #registerDialog .auth-dialog-intro {
     width: calc(100% - 24px);
   }
 
   #signinDialog #loginForm,
-  #signinDialog #loginMessage {
+  #signinDialog #loginMessage,
+  #registerDialog #registerForm,
+  #registerDialog #registerMessage {
     width: calc(100% - 24px);
   }
 }
