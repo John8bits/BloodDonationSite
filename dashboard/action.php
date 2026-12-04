@@ -438,14 +438,6 @@ try {
                 if ((int) $donationColumns->fetchColumn() !== 3) {
                     redirect_member('Donation offers are not enabled yet. Apply database_sql/donation_offers_migration.sql, then try again.', 'error', 'donation-offers');
                 }
-                $offerLimit = blife_system_setting_int($pdo, 'offer_active_limit', 0, 0, 50);
-                if ($offerLimit > 0) {
-                    $hasOfferStatus = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='community_posts' AND COLUMN_NAME='donation_status'")->fetchColumn() > 0;
-                    $statusCondition = $hasOfferStatus ? "AND COALESCE(donation_status, 'available') = 'available'" : '';
-                    $activeOffers = $pdo->prepare("SELECT COUNT(*) FROM community_posts cp WHERE cp.user_id = :user_id AND cp.post_type = 'donation' {$statusCondition} AND (cp.donation_available_date IS NULL OR cp.donation_available_date >= CURDATE()) AND " . blife_offer_expiration_sql($pdo, 'cp'));
-                    $activeOffers->execute([':user_id' => $userId]);
-                    if ((int) $activeOffers->fetchColumn() >= $offerLimit) redirect_member('Your account has reached the active donation offer limit.', 'error', 'donation-offers');
-                }
                 $locationColumnStmt = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='community_posts' AND COLUMN_NAME IN ('donation_province','donation_city','donation_barangay','donation_latitude','donation_longitude')");
                 if ((int) $locationColumnStmt->fetchColumn() !== 5) redirect_member('Apply database_sql/post_location_coordinates_migration.sql before publishing map locations.', 'error', 'donation-offers');
 
@@ -806,12 +798,6 @@ try {
             if ((int) $requestLocationColumns->fetchColumn() !== 4) redirect_member('Apply database_sql/post_location_coordinates_migration.sql before publishing map locations.', 'error', 'requests');
             if (!$dateIsValid || $neededBy < date('Y-m-d')) {
                 redirect_member('Choose a valid date today or later.', 'error', 'requests');
-            }
-            $requestLimit = blife_system_setting_int($pdo, 'request_active_limit', 0, 0, 50);
-            if ($requestLimit > 0) {
-                $activeRequests = $pdo->prepare("SELECT COUNT(*) FROM blood_requests br WHERE br.requester_id = :user_id AND br.status = 'open' AND br.needed_by >= CURDATE() AND " . blife_request_expiration_sql($pdo, 'br'));
-                $activeRequests->execute([':user_id' => $userId]);
-                if ((int) $activeRequests->fetchColumn() >= $requestLimit) redirect_member('Your account has reached the active blood request limit.', 'error', 'requests');
             }
             if (strlen($details) > 1000) {
                 redirect_member('Request details must be 1,000 characters or fewer.', 'error', 'requests');

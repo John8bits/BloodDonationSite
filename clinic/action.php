@@ -48,12 +48,6 @@ try {
             if ((int) $requestLocationColumns->fetchColumn() !== 4) clinic_redirect('Apply database_sql/post_location_coordinates_migration.sql before publishing map locations.', 'error', 'requests');
             if (!$requestId && ($_POST['represented_person_permission'] ?? '') !== '1') clinic_redirect('Confirm that the patient or their authorized representative gave permission.', 'error', 'requests');
             if (!$requestId) {
-                $requestLimit = blife_system_setting_int($pdo, 'request_active_limit', 0, 0, 50);
-                if ($requestLimit > 0) {
-                    $active = $pdo->prepare("SELECT COUNT(*) FROM blood_requests br WHERE br.requester_id=:user_id AND br.status='open' AND br.needed_by>=CURDATE() AND " . blife_request_expiration_sql($pdo, 'br'));
-                    $active->execute([':user_id'=>$userId]);
-                    if ((int)$active->fetchColumn() >= $requestLimit) clinic_redirect('Your facility has reached the active blood request limit.', 'error', 'requests');
-                }
                 $permissionColumn = $pdo->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='blood_requests' AND COLUMN_NAME='representation_authorized_at'");
                 $permissionColumn->execute();
                 if (!(int)$permissionColumn->fetchColumn()) clinic_redirect('Run database_sql/clinic_represented_posts_migration.sql before publishing represented requests.', 'error', 'requests');
@@ -103,13 +97,6 @@ try {
                 if (!empty($donationColumns['donation_available_time'])) $values[':available_time'] = $availableTime ? $availableTime->format('H:i:s') : null;
                 $update->execute($values);
                 clinic_redirect('Donation offer updated.', 'success', 'donation-offers');
-            }
-            $offerLimit = blife_system_setting_int($pdo, 'offer_active_limit', 0, 0, 50);
-            if ($offerLimit > 0) {
-                $statusCondition = !empty($donationColumns['donation_status']) ? "COALESCE(donation_status,'available')='available' AND " : '';
-                $activeOffers = $pdo->prepare("SELECT COUNT(*) FROM community_posts cp WHERE cp.user_id=:user_id AND cp.post_type='donation' AND {$statusCondition}(cp.donation_available_date IS NULL OR cp.donation_available_date>=CURDATE()) AND " . blife_offer_expiration_sql($pdo, 'cp'));
-                $activeOffers->execute([':user_id'=>$userId]);
-                if ((int)$activeOffers->fetchColumn() >= $offerLimit) clinic_redirect('Your facility has reached the active donation offer limit.', 'error', 'donation-offers');
             }
             $timeColumn = !empty($donationColumns['donation_available_time']) ? ',donation_available_time' : '';
             $timeValue = !empty($donationColumns['donation_available_time']) ? ',:available_time' : '';

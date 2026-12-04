@@ -519,7 +519,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main<?= $currentPage === 'events' ? ' admin-events-main' : '' ?>">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?><?= $currentPage === 'reports' ? ' admin-reports-header' : '' ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?><?= $currentPage === 'reports' ? ' admin-reports-header' : '' ?><?= $currentPage === 'settings' ? ' admin-settings-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -881,95 +881,60 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                 </div><?php endif; ?>
         <?php elseif ($currentPage === 'settings'): ?>
             <section class="admin-panel admin-system-settings">
-                <header class="admin-settings-heading"><i class="fa-solid fa-gears" aria-hidden="true"></i><div><h2>System Settings</h2></div></header>
-                <?php if (!$schema['settings']): ?><div class="admin-alert info">Settings storage is unavailable. Apply the admin modules database migration.</div>
+                <?php if (!$schema['settings']): ?><div class="admin-alert info">Settings are unavailable right now.</div>
                 <?php else: ?>
+                <form class="admin-event-form admin-settings-form" method="post" action="action.php">
+                    <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
+                    <input type="hidden" name="action" value="save_settings">
+                    <input type="hidden" name="settings_section" value="essential">
                 <nav class="admin-settings-tabs" role="tablist" aria-label="System settings sections">
-                    <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-panel-general" aria-selected="true" data-settings-tab="general"><i class="fa-solid fa-globe"></i> General</button>
-                    <button type="button" role="tab" id="settings-tab-blood" aria-controls="settings-panel-blood" aria-selected="false" data-settings-tab="blood_services"><i class="fa-solid fa-droplet"></i> Blood Services</button>
-                    <button type="button" role="tab" id="settings-tab-community" aria-controls="settings-panel-community" aria-selected="false" data-settings-tab="community"><i class="fa-solid fa-comments"></i> Community</button>
-                    <button type="button" role="tab" id="settings-tab-map" aria-controls="settings-panel-map" aria-selected="false" data-settings-tab="map"><i class="fa-solid fa-map-location-dot"></i> Map Configuration</button>
-                    <button type="button" role="tab" id="settings-tab-maintenance" aria-controls="settings-panel-maintenance" aria-selected="false" data-settings-tab="maintenance"><i class="fa-solid fa-screwdriver-wrench"></i> Maintenance</button>
+                    <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-panel-general" aria-selected="true" data-settings-tab="general">General</button>
+                    <button type="button" role="tab" id="settings-tab-blood" aria-controls="settings-panel-blood" aria-selected="false" data-settings-tab="blood_services">Blood Services</button>
+                    <button type="button" role="tab" id="settings-tab-community" aria-controls="settings-panel-community" aria-selected="false" data-settings-tab="community">Community</button>
+                    <button type="button" role="tab" id="settings-tab-maintenance" aria-controls="settings-panel-maintenance" aria-selected="false" data-settings-tab="maintenance">Maintenance</button>
                 </nav>
                 <div class="admin-settings-panels">
                     <section role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general" data-settings-panel="general">
-                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save general system settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="general">
-                            <div class="admin-settings-two-col"><label>Platform name<input name="platform_name" value="<?= admin_h($platformSettings['platform_name'] ?? 'BLife PH') ?>" maxlength="100" required></label><label>Support email<input type="email" name="support_email" value="<?= admin_h($platformSettings['support_email'] ?? '') ?>" maxlength="254"></label></div>
-                            <div class="admin-settings-description-field">
-                                <span class="admin-settings-field-label">Description</span>
-                                <div class="admin-settings-description-card"><p data-description-preview><?= nl2br(admin_h($platformSettings['platform_info'] ?? 'BLife PH connects community members about blood requests and potential donation support.')) ?></p><button class="admin-button secondary admin-button-compact" type="button" data-description-toggle aria-expanded="false">Edit</button></div>
-                                <textarea name="platform_info" rows="3" maxlength="3000" data-description-editor hidden><?= admin_h($platformSettings['platform_info'] ?? 'BLife PH connects community members about blood requests and potential donation support.') ?></textarea>
-                            </div>
-                            <label>Contact information<textarea name="contact_information" rows="2" maxlength="500"><?= admin_h($platformSettings['contact_information'] ?? '') ?></textarea></label>
-                            <label>System announcement<textarea name="system_announcement" rows="2" maxlength="500" placeholder="Leave blank to hide the announcement"><?= admin_h($platformSettings['system_announcement'] ?? '') ?></textarea></label>
-                            <div class="admin-settings-actions"><button class="admin-button secondary admin-button-compact" type="reset">Cancel</button><button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button></div>
-                        </form>
+                        <label for="settingSupportEmail">Support Email</label>
+                        <input id="settingSupportEmail" type="email" name="support_email" value="<?= admin_h($platformSettings['support_email'] ?? '') ?>" maxlength="254">
+                        <label for="settingAnnouncement">System Announcement</label>
+                        <textarea id="settingAnnouncement" name="system_announcement" rows="3" maxlength="500"><?= admin_h($platformSettings['system_announcement'] ?? '') ?></textarea>
                     </section>
                     <section role="tabpanel" id="settings-panel-blood" aria-labelledby="settings-tab-blood" data-settings-panel="blood_services" hidden>
-                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save blood service settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="blood_services">
-                            <h3 class="admin-settings-subtitle">Blood Requests</h3>
-                            <div class="admin-settings-two-col"><label>Expiration period (days after posting)<input type="number" name="request_expiration_days" min="0" max="365" value="<?= admin_h($platformSettings['request_expiration_days'] ?? '0') ?>" required><small>0 uses the request’s Needed by date only.</small></label><label>Maximum units per request<input type="number" name="request_max_units" min="1" max="20" value="<?= admin_h($platformSettings['request_max_units'] ?? '20') ?>" required></label></div>
-                            <label>Maximum active requests per account<input type="number" name="request_active_limit" min="0" max="50" value="<?= admin_h($platformSettings['request_active_limit'] ?? '0') ?>" required><small>0 means no additional limit.</small></label>
-                            <div class="admin-settings-divider"></div><h3 class="admin-settings-subtitle">Donation Offers</h3>
-                            <div class="admin-settings-two-col"><label>Expiration period (days after posting)<input type="number" name="offer_expiration_days" min="0" max="365" value="<?= admin_h($platformSettings['offer_expiration_days'] ?? '0') ?>" required><small>0 uses the offer’s availability date only.</small></label><label>Maximum active offers per account<input type="number" name="offer_active_limit" min="0" max="50" value="<?= admin_h($platformSettings['offer_active_limit'] ?? '0') ?>" required><small>0 means no additional limit.</small></label></div>
-                            <div class="admin-settings-actions"><button class="admin-button secondary admin-button-compact" type="reset">Cancel</button><button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button></div>
-                        </form>
+                        <label for="settingRequestMaxUnits">Maximum Units per Blood Request</label>
+                        <input id="settingRequestMaxUnits" type="number" name="request_max_units" min="1" max="20" value="<?= admin_h($platformSettings['request_max_units'] ?? '20') ?>" required>
                     </section>
                     <section role="tabpanel" id="settings-panel-community" aria-labelledby="settings-tab-community" data-settings-panel="community" hidden>
-                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save community settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="community">
-                            <label>Community guidelines<textarea name="moderation_guidelines" rows="5" maxlength="5000" required><?= admin_h($platformSettings['moderation_guidelines'] ?? ($moderationGuidelines ?: 'Review reports in context, remove content that violates community rules, and record a clear reason for moderation.')) ?></textarea></label>
-                            <label>Content moderation rules<textarea name="content_moderation_rules" rows="5" maxlength="5000" required><?= admin_h($platformSettings['content_moderation_rules'] ?? $contentModerationRules) ?></textarea></label>
-                            <div class="admin-settings-actions"><button class="admin-button secondary admin-button-compact" type="reset">Cancel</button><button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button></div>
-                        </form>
-                    </section>
-                    <section role="tabpanel" id="settings-panel-map" aria-labelledby="settings-tab-map" data-settings-panel="map" hidden>
-                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Save map settings?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="map">
-                            <div class="admin-settings-two-col"><label>Default Philippines view<select name="map_default_zoom"><option value="5" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '5' ? 'selected' : '' ?>>Wide</option><option value="5.5" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '5.5' ? 'selected' : '' ?>>Standard</option><option value="6" <?= ($platformSettings['map_default_zoom'] ?? '5.5') === '6' ? 'selected' : '' ?>>Closer</option></select></label><label>Nearby search radius<select name="map_nearby_radius"><option value="25" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '25' ? 'selected' : '' ?>>25 km</option><option value="50" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '50' ? 'selected' : '' ?>>50 km</option><option value="100" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '100' ? 'selected' : '' ?>>100 km</option><option value="200" <?= ($platformSettings['map_nearby_radius'] ?? '50') === '200' ? 'selected' : '' ?>>200 km</option></select></label></div>
-                            <div class="admin-settings-two-col"><label class="admin-settings-toggle"><input type="checkbox" name="map_show_requests" value="1" <?= ($platformSettings['map_show_requests'] ?? '1') === '1' ? 'checked' : '' ?>><span><strong>Show active Blood Requests</strong></span></label><label class="admin-settings-toggle"><input type="checkbox" name="map_show_offers" value="1" <?= ($platformSettings['map_show_offers'] ?? '1') === '1' ? 'checked' : '' ?>><span><strong>Show available Donation Offers</strong></span></label></div>
-                            <div class="admin-settings-actions"><button class="admin-button secondary admin-button-compact" type="reset">Cancel</button><button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button></div>
-                        </form>
+                        <label for="settingCommunityGuidelines">Community Guidelines</label>
+                        <textarea id="settingCommunityGuidelines" name="moderation_guidelines" rows="6" maxlength="5000" required><?= admin_h($platformSettings['moderation_guidelines'] ?? ($moderationGuidelines ?: 'Review reports in context, remove content that violates community rules, and record a clear reason for moderation.')) ?></textarea>
                     </section>
                     <section role="tabpanel" id="settings-panel-maintenance" aria-labelledby="settings-tab-maintenance" data-settings-panel="maintenance" hidden>
-                        <form class="admin-event-form admin-settings-form" method="post" action="action.php" data-admin-confirm="Change system maintenance mode?"><input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action" value="save_settings"><input type="hidden" name="settings_section" value="maintenance">
-                            <label class="admin-settings-toggle"><input type="checkbox" name="maintenance_mode" value="1" <?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'checked' : '' ?>><span><strong>Maintenance mode</strong><small>Status: <?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'Enabled' : 'Available' ?></small></span></label>
-                            <div class="admin-settings-actions"><button class="admin-button secondary admin-button-compact" type="reset">Cancel</button><button class="admin-button admin-button-compact" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button></div>
-                        </form>
+                        <label class="admin-settings-maintenance"><input type="checkbox" name="maintenance_mode" value="1" <?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'checked' : '' ?>> Maintenance mode</label>
                     </section>
-                </div><?php endif; ?>
+                </div>
+                <div class="admin-settings-actions"><button class="admin-button admin-button-compact" type="submit">Save Changes</button></div>
+                </form><?php endif; ?>
             </section>        <?php endif; ?>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../validation/admin-clinic-location.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script>
-        const settingsTabs = document.querySelectorAll('[data-settings-tab]');
-        settingsTabs.forEach((tab) => tab.addEventListener('click', () => {
+        const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];
+        const activateSettingsTab = (tab) => {
             settingsTabs.forEach((candidate) => {
                 const active = candidate === tab;
                 candidate.setAttribute('aria-selected', String(active));
                 const panel = document.querySelector(`[data-settings-panel="${candidate.dataset.settingsTab}"]`);
                 if (panel) panel.hidden = !active;
             });
-        }));
-        const descriptionEditor = document.querySelector('[data-description-editor]');
-        const descriptionToggle = document.querySelector('[data-description-toggle]');
-        const descriptionPreview = document.querySelector('[data-description-preview]');
-        descriptionToggle?.addEventListener('click', () => {
-            const editing = descriptionEditor.hidden;
-            descriptionEditor.hidden = !editing;
-            descriptionToggle.setAttribute('aria-expanded', String(editing));
-            descriptionToggle.textContent = editing ? 'Done' : 'Edit';
-            if (editing) descriptionEditor.focus();
-        });
-        descriptionEditor?.addEventListener('input', () => {
-            descriptionPreview.textContent = descriptionEditor.value;
-        });
-        descriptionEditor?.form?.addEventListener('reset', () => window.setTimeout(() => {
-            descriptionPreview.textContent = descriptionEditor.value;
-            descriptionEditor.hidden = true;
-            descriptionToggle.textContent = 'Edit';
-            descriptionToggle.setAttribute('aria-expanded', 'false');
-        }, 0));
+        };
+        settingsTabs.forEach((tab) => tab.addEventListener('click', () => activateSettingsTab(tab)));
+        document.querySelector('.admin-system-settings .admin-settings-form')?.addEventListener('invalid', (event) => {
+            const panel = event.target.closest('[data-settings-panel]');
+            const tab = settingsTabs.find((candidate) => candidate.dataset.settingsTab === panel?.dataset.settingsPanel);
+            if (tab) activateSettingsTab(tab);
+        }, true);
         const menuButton = document.getElementById('adminMenuToggle');
         const sidebar = document.getElementById('adminSidebar');
         menuButton.addEventListener('click', () => {

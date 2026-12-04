@@ -294,38 +294,22 @@ try {
             if ($roleStmt->fetchColumn() !== 'admin') throw new RuntimeException('This account no longer has administrator access.');
             if (!admin_action_column_exists($pdo, 'platform_settings', 'setting_value')) throw new RuntimeException('Settings storage is unavailable. Apply the admin modules database migration.');
             $section = $_POST['settings_section'] ?? '';
-            $allowed = [
-                'general' => ['platform_name', 'platform_info', 'support_email', 'contact_information', 'system_announcement'],
-                'blood_services' => ['request_expiration_days', 'offer_expiration_days', 'request_max_units', 'request_active_limit', 'offer_active_limit'],
-                'community' => ['moderation_guidelines', 'content_moderation_rules'],
-                'map' => ['map_nearby_radius', 'map_default_zoom', 'map_show_requests', 'map_show_offers'],
-                'maintenance' => ['maintenance_mode']
-            ];
-            if (!isset($allowed[$section])) throw new InvalidArgumentException('Choose a valid settings section.');
+            if ($section !== 'essential') throw new InvalidArgumentException('Choose a valid settings form.');
             $settings = [];
-            foreach ($allowed[$section] as $key) {
-                if (in_array($key, ['map_show_requests', 'map_show_offers', 'maintenance_mode'], true)) {
+            foreach (['support_email', 'system_announcement', 'request_max_units', 'moderation_guidelines', 'maintenance_mode'] as $key) {
+                if ($key === 'maintenance_mode') {
                     $settings[$key] = isset($_POST[$key]) && $_POST[$key] === '1' ? '1' : '0';
                 } elseif (isset($_POST[$key]) && is_string($_POST[$key])) {
                     $settings[$key] = trim($_POST[$key]);
                 }
             }
-            if ($section === 'general') {
-                if (($settings['platform_name'] ?? '') === '' || strlen($settings['platform_name']) > 100 || ($settings['platform_info'] ?? '') === '' || strlen($settings['platform_info']) > 3000 || strlen($settings['support_email'] ?? '') > 254 || (($settings['support_email'] ?? '') !== '' && !filter_var($settings['support_email'], FILTER_VALIDATE_EMAIL)) || strlen($settings['contact_information'] ?? '') > 500 || strlen($settings['system_announcement'] ?? '') > 500) throw new InvalidArgumentException('Review the platform details, support email, contact information, and announcement.');
-            } elseif ($section === 'blood_services') {
-                $ranges = ['request_expiration_days' => [0, 365], 'offer_expiration_days' => [0, 365], 'request_max_units' => [1, 20], 'request_active_limit' => [0, 50], 'offer_active_limit' => [0, 50]];
-                foreach ($ranges as $key => [$min, $max]) {
-                    $number = filter_var($settings[$key] ?? null, FILTER_VALIDATE_INT);
-                    if ($number === false || $number < $min || $number > $max) throw new InvalidArgumentException('Review the blood service limits and expiration periods.');
-                    $settings[$key] = (string) $number;
-                }
-            } elseif ($section === 'community') {
-                if (($settings['moderation_guidelines'] ?? '') === '' || strlen($settings['moderation_guidelines']) > 5000 || ($settings['content_moderation_rules'] ?? '') === '' || strlen($settings['content_moderation_rules']) > 5000) throw new InvalidArgumentException('Community guidance and content rules are required and must be under 5,000 characters.');
-            } elseif ($section === 'map') {
-                $radius = filter_var($settings['map_nearby_radius'] ?? null, FILTER_VALIDATE_INT);
-                if ($radius === false || !in_array($radius, [25, 50, 100, 200], true) || !in_array($settings['map_default_zoom'] ?? '', ['5', '5.5', '6'], true)) throw new InvalidArgumentException('Choose a supported Philippines map view and nearby radius.');
-                $settings['map_nearby_radius'] = (string) $radius;
+            if (strlen($settings['support_email'] ?? '') > 254 || (($settings['support_email'] ?? '') !== '' && !filter_var($settings['support_email'], FILTER_VALIDATE_EMAIL)) || strlen($settings['system_announcement'] ?? '') > 500) {
+                throw new InvalidArgumentException('Enter a valid support email and an announcement of up to 500 characters.');
             }
+            $maxUnits = filter_var($settings['request_max_units'] ?? null, FILTER_VALIDATE_INT);
+            if ($maxUnits === false || $maxUnits < 1 || $maxUnits > 20) throw new InvalidArgumentException('Maximum units per blood request must be between 1 and 20.');
+            $settings['request_max_units'] = (string) $maxUnits;
+            if (($settings['moderation_guidelines'] ?? '') === '' || strlen($settings['moderation_guidelines']) > 5000) throw new InvalidArgumentException('Community guidelines are required and must be under 5,000 characters.');
             $stmt = $pdo->prepare('INSERT INTO platform_settings (setting_key, setting_value, updated_by) VALUES (:setting_key, :setting_value, :updated_by) ON DUPLICATE KEY UPDATE updated_at = IF(setting_value <> VALUES(setting_value), CURRENT_TIMESTAMP, updated_at), updated_by = VALUES(updated_by), setting_value = VALUES(setting_value)');
             foreach ($settings as $settingKey => $settingValue) $stmt->execute([':setting_key' => $settingKey, ':setting_value' => $settingValue, ':updated_by' => $adminId]);
             $log('update_system_settings', 'platform_settings', 0, 'Updated system settings section: ' . $section . '.', 'Admin system settings');
