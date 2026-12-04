@@ -519,7 +519,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main<?= $currentPage === 'events' ? ' admin-events-main' : '' ?>">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -685,7 +685,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                         <p class="empty-state">No requests found.</p><?php endif; ?>
                 </div><?php endif; ?>
         <?php elseif ($currentPage === 'posts'): ?>
-            <form class="admin-filter-form admin-posts-filter" method="get"><input type="hidden" name="page" value="posts"><label class="visually-hidden" for="adminPostSearch">Search posts or authors</label><input id="adminPostSearch" name="q"
+            <form class="admin-filter-form admin-posts-filter" method="get"><input type="hidden" name="page" value="posts"><input id="adminPostSearch" name="q" aria-label="Search post or author"
                     value="<?= admin_h($query) ?>" placeholder="Search post or author"><button type="submit">Search posts</button></form>
             <div class="admin-table-wrapper admin-posts-table-wrapper">
                 <table class="admin-table admin-posts-table">
@@ -699,27 +699,28 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                             <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody><?php foreach ($rows as $post): ?>
+                    <tbody><?php foreach ($rows as $post):
+                        $postPreview = trim(preg_replace('/\s+/u', ' ', (string) $post['content']) ?? (string) $post['content']);
+                        $postPreview = function_exists('mb_strimwidth') ? mb_strimwidth($postPreview, 0, 140, '…') : (strlen($postPreview) > 140 ? substr($postPreview, 0, 140) . '…' : $postPreview); ?>
                             <tr>
                                 <td>
                                     <details>
                                         <summary>
-                                            <?= admin_h(function_exists('mb_strimwidth') ? mb_strimwidth($post['content'], 0, 100, '…') : substr($post['content'], 0, 100)) ?>
+                                            <?= admin_h($postPreview) ?>
                                         </summary>
                                         <p><?= nl2br(admin_h($post['content'])) ?></p>
                                     </details>
                                 </td>
                                 <td><strong><?= admin_h(trim($post['fname'] . ' ' . $post['lname'])) ?></strong></td>
-                                <td><span class="admin-post-type-badge <?= admin_h($post['post_type']) ?>"><?= admin_h(ucfirst($post['post_type'])) ?></span></td>
-                                <td><?= (int) $post['like_count'] ?> likes · <?= (int) $post['comment_count'] ?> comments</td>
+                                <td><span class="admin-post-type-badge <?= admin_h($post['post_type']) ?>"><?= admin_h(ucwords(str_replace('_', ' ', $post['post_type']))) ?></span></td>
+                                <td><span class="admin-post-engagement"><span><?= (int) $post['like_count'] ?> likes</span><span><?= (int) $post['comment_count'] ?> comments</span></span></td>
                                 <td><time class="admin-post-date" datetime="<?= admin_h(date('c', strtotime($post['created_at']))) ?>"><?= admin_h(date('M j, Y', strtotime($post['created_at']))) ?><small><?= admin_h(date('g:i A', strtotime($post['created_at']))) ?></small></time></td>
                                 <td>
-                                    <form method="post" action="action.php" class="admin-inline-form confirm-delete admin-post-moderation-form"><input
+                                    <form method="post" action="action.php" class="admin-inline-form admin-post-moderation-form" data-post-title="<?= admin_h($postPreview) ?>"><input
                                             type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input
                                             type="hidden" name="action" value="post_remove"><input type="hidden" name="post_id"
-                                            value="<?= (int) $post['id'] ?>"><input name="reason" maxlength="255"
-                                            placeholder="Moderation reason" aria-label="Moderation reason" required><button
-                                            type="submit" class="admin-button danger">Remove</button></form>
+                                            value="<?= (int) $post['id'] ?>"><input type="hidden" name="reason" value=""><button
+                                            type="submit" class="admin-button danger" aria-label="Remove community post #<?= (int) $post['id'] ?>">Remove</button></form>
                                 </td>
                             </tr><?php endforeach; ?>
                     </tbody>
@@ -1013,6 +1014,44 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                 const reason = window.prompt('Removal reason (required, up to 255 characters):');
                 if (reason !== null && reason.trim() && reason.trim().length <= 255) submitRemoval(reason);
                 else if (reason !== null) window.alert('A removal reason of up to 255 characters is required.');
+            }
+        }));
+        document.querySelectorAll('.admin-post-moderation-form').forEach((form) => form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (form.dataset.submitting === 'true') return;
+            const postTitle = form.dataset.postTitle || 'Selected community post';
+            const submitRemoval = (value) => {
+                const reason = String(value || '').trim();
+                if (!reason || reason.length > 255) return;
+                form.elements.reason.value = reason;
+                form.dataset.submitting = 'true';
+                form.querySelector('button[type="submit"]').disabled = true;
+                HTMLFormElement.prototype.submit.call(form);
+            };
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Remove community post?',
+                    text: 'Post: ' + postTitle,
+                    input: 'text',
+                    inputLabel: 'Moderation reason',
+                    inputPlaceholder: 'Enter a reason for removal',
+                    inputAttributes: { maxlength: '255', autocomplete: 'off' },
+                    inputValidator: (value) => {
+                        const reason = String(value || '').trim();
+                        if (!reason) return 'A moderation reason is required.';
+                        if (reason.length > 255) return 'Use 255 characters or fewer.';
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Remove post',
+                    confirmButtonColor: '#c52234'
+                }).then((result) => {
+                    if (result.isConfirmed) submitRemoval(result.value);
+                });
+            } else if (window.confirm('Remove this community post?\n\n' + postTitle)) {
+                const reason = window.prompt('Moderation reason (required, up to 255 characters):');
+                if (reason !== null && reason.trim() && reason.trim().length <= 255) submitRemoval(reason);
+                else if (reason !== null) window.alert('A moderation reason of up to 255 characters is required.');
             }
         }));
         document.querySelectorAll('.report-review-form').forEach((form) => form.addEventListener('submit', (event) => {

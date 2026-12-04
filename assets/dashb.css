@@ -1845,55 +1845,76 @@ table.admin-table th {
 }
 
 /* Community post moderation table */
+.admin-page-header.admin-posts-header {
+    min-height: 56px;
+    margin-bottom: 12px;
+}
+
 .admin-posts-filter {
-    width: min(100%, 920px);
-    margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0 0 12px;
 }
 
 .admin-posts-filter input {
-    min-height: 44px;
-    padding: 10px 14px;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 11px;
     border-color: #dfe4ec;
-    border-radius: 10px;
+    border-radius: 8px;
+    font-size: 13px;
 }
 
-.admin-posts-filter input:focus,
-.admin-post-moderation-form input:focus {
+.admin-posts-filter input:focus {
     outline: 0;
     border-color: #d62839;
     box-shadow: 0 0 0 3px rgba(214, 40, 57, .12);
 }
 
 .admin-posts-filter button {
-    min-height: 44px;
-    padding-inline: 17px;
-    border-radius: 10px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    white-space: nowrap;
+    font-size: 12px;
 }
 
 .admin-posts-table-wrapper {
-    border: 1px solid #e7ebf1;
-    border-radius: 14px;
-    box-shadow: 0 8px 24px rgba(20, 35, 55, .05);
+    margin-bottom: 12px;
+    border: 1px solid #e6eaf0;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(32, 45, 64, .04);
 }
 
-.admin-posts-table {
-    min-width: 980px !important;
+.admin-table.admin-posts-table {
+    width: 100%;
+    min-width: 880px !important;
     table-layout: fixed;
 }
 
-.admin-posts-table th {
-    padding: 15px 18px;
-    color: #596579;
-    font-size: 11px;
-    letter-spacing: .055em;
-    text-transform: uppercase;
+.admin-table.admin-posts-table th,
+.admin-table.admin-posts-table td {
+    padding: 12px;
+    border-bottom: 1px solid #edf0f3;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.4;
 }
 
-.admin-posts-table td {
-    padding: 17px 18px;
+.admin-table.admin-posts-table th {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    color: #445064;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.admin-table.admin-posts-table td {
     color: #344054;
-    line-height: 1.45;
-    vertical-align: middle;
 }
 
 .admin-posts-table tbody tr:last-child td {
@@ -1904,23 +1925,29 @@ table.admin-table th {
     background: #fcfcfd;
 }
 
-.admin-posts-table th:nth-child(1) { width: 25%; }
+.admin-posts-table th:nth-child(1) { width: 31%; }
 .admin-posts-table th:nth-child(2) { width: 14%; }
-.admin-posts-table th:nth-child(3) { width: 12%; }
-.admin-posts-table th:nth-child(4) { width: 17%; }
-.admin-posts-table th:nth-child(5) { width: 14%; }
-.admin-posts-table th:nth-child(6) { width: 18%; }
+.admin-posts-table th:nth-child(3) { width: 14%; }
+.admin-posts-table th:nth-child(4) { width: 13%; }
+.admin-posts-table th:nth-child(5) { width: 16%; }
+.admin-posts-table th:nth-child(6) { width: 12%; }
+
+.admin-posts-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+}
 
 .admin-posts-table details summary {
     position: relative;
     display: -webkit-box;
     overflow: hidden;
+    max-height: 2.8em;
     padding-left: 20px;
     color: #25364d;
     font-weight: 650;
     cursor: pointer;
+    line-height: 1.4;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
 }
 
 .admin-posts-table details summary::-webkit-details-marker {
@@ -1947,6 +1974,7 @@ table.admin-table th {
 .admin-posts-table details[open] summary {
     display: block;
     overflow: visible;
+    max-height: none;
     -webkit-line-clamp: unset;
 }
 
@@ -1963,7 +1991,7 @@ table.admin-table th {
 .admin-post-type-badge {
     display: inline-flex;
     align-items: center;
-    padding: 5px 9px;
+    padding: 3px 8px;
     border-radius: 999px;
     background: #f1f4f8;
     color: #475467;
@@ -1979,7 +2007,7 @@ table.admin-table th {
 
 .admin-post-engagement {
     display: grid;
-    gap: 4px;
+    gap: 2px;
     color: #667085;
     font-size: 12px;
     white-space: nowrap;
@@ -1993,51 +2021,47 @@ table.admin-table th {
     white-space: nowrap;
 }
 
-.admin-post-date small {
+.admin-posts-table .admin-post-date small {
+    display: block;
     margin: 0;
     color: #87909d;
     font-size: 11px;
 }
 
 .admin-post-moderation-form {
-    display: grid;
-    min-width: 150px;
-    gap: 7px;
-}
-
-.admin-post-moderation-form input[name="reason"] {
-    box-sizing: border-box;
-    width: 100%;
+    display: inline-flex;
     min-width: 0;
-    min-height: 38px;
-    padding: 8px 10px;
-    border: 1px solid #dfe2e7;
-    border-radius: 8px;
-    color: #343a43;
-    font: inherit;
-    font-size: 12px;
+    gap: 0;
 }
 
 .admin-post-moderation-form .admin-button {
-    justify-self: start;
-    min-height: 36px;
+    min-height: 31px;
     margin: 0;
-    padding: 7px 12px;
-    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11px;
+    line-height: 1.2;
 }
 
 @media (max-width: 600px) {
-    .admin-posts-filter {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+    .admin-posts-filter button {
+        padding-inline: 11px;
     }
+}
 
-    .admin-posts-filter input {
-        min-width: 0;
+@media (max-width: 560px) {
+    .admin-page-header.admin-posts-header {
+        min-height: 48px;
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .admin-posts-filter {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-posts-filter button {
-        padding-inline: 11px;
+        width: 100%;
     }
 }
 
