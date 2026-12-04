@@ -162,9 +162,7 @@ button {
   content: "";
   background: var(--red);
   border-radius: 2px;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .18s ease;
+  opacity: 0;
 }
 
 .nav-link:hover,
@@ -173,7 +171,7 @@ button {
 }
 
 .nav-link.active::after {
-  transform: scaleX(1);
+  opacity: 1;
 }
 
 .nav-actions {
