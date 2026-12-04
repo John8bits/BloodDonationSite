@@ -72,6 +72,18 @@
     const registerButton = document.getElementById('registerButton');
     const registerMessage = document.getElementById('registerMessage');
     const loginMessage = document.getElementById('loginMessage');
+    function syncLoginErrorState() {
+        dialogs.signin.classList.toggle('has-error',
+            !loginMessage.hidden && loginMessage.classList.contains('error-message') && loginMessage.textContent.trim() !== '');
+    }
+    new MutationObserver(syncLoginErrorState).observe(loginMessage, {
+        attributes: true,
+        attributeFilter: ['class', 'hidden'],
+        childList: true,
+        characterData: true,
+        subtree: true
+    });
+    syncLoginErrorState();
     let pending = false;
 
     function showMessage(element, message, success) {

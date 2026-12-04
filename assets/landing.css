@@ -579,15 +579,23 @@ button:focus-visible {
 #signinDialog {
   width: min(100% - 32px, 440px);
   height: auto;
+  min-height: 0;
   max-height: calc(100dvh - 32px);
-  overflow: auto;
-  /* border-radius: 8px; */
+  padding-bottom: 16px;
+  overflow-y: auto;
   border-radius: 9px;
   box-shadow: 0 22px 58px rgba(7, 18, 37, .22);
 }
 
 #signinDialog[open] {
   display: block;
+  position: fixed;
+  top: 50%;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: translateY(-50%);
 }
 
 #signinDialog .auth-dialog-header {
@@ -622,6 +630,12 @@ button:focus-visible {
   align-items: center;
   overflow: visible;
   padding: 40px 24px 12px;
+}
+
+@media (min-width: 601px) {
+  #signinDialog.has-error .auth-dialog-body {
+    padding-top: 22px;
+  }
 }
 
 #signinDialog .auth-dialog-body > * {
