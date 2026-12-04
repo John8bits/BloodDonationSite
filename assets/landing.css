@@ -579,6 +579,7 @@ button:focus-visible {
 #signinDialog,
 #registerDialog {
   width: min(100% - 32px, 440px);
+  border-radius: 9px;
 }
 
 #signinDialog {
@@ -587,7 +588,6 @@ button:focus-visible {
   max-height: calc(100dvh - 32px);
   padding-bottom: 16px;
   overflow-y: auto;
-  border-radius: 9px;
   box-shadow: 0 22px 58px rgba(7, 18, 37, .22);
 }
 
@@ -602,13 +602,15 @@ button:focus-visible {
   transform: translateY(-50%);
 }
 
-#signinDialog .auth-dialog-header {
+#signinDialog .auth-dialog-header,
+#registerDialog .auth-dialog-header {
   position: relative;
   justify-content: center;
   padding: 22px 26px 0;
 }
 
-#signinDialog .auth-dialog-close {
+#signinDialog .auth-dialog-close,
+#registerDialog .auth-dialog-close {
   position: absolute;
   top: 16px;
   right: 20px;
@@ -671,7 +673,7 @@ button:focus-visible {
 }
 
 #registerDialog .auth-dialog-body {
-  padding-inline: 24px;
+  padding: 40px 24px 28px;
 }
 
 #registerDialog .auth-dialog-body h2,
@@ -794,11 +796,13 @@ button:focus-visible {
     width: min(100% - 20px, 560px);
   }
 
-  #signinDialog .auth-dialog-header {
+  #signinDialog .auth-dialog-header,
+  #registerDialog .auth-dialog-header {
     padding: 20px 18px 0;
   }
 
-  #signinDialog .auth-dialog-close {
+  #signinDialog .auth-dialog-close,
+  #registerDialog .auth-dialog-close {
     top: 13px;
     right: 13px;
   }
@@ -809,6 +813,10 @@ button:focus-visible {
 
   #signinDialog .auth-dialog-body {
     padding: 16px 24px 12px;
+  }
+
+  #registerDialog .auth-dialog-body {
+    padding-top: 16px;
   }
 }
 

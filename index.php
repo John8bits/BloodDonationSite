@@ -237,7 +237,7 @@ $steps = [
 <dialog class="auth-dialog" id="registerDialog" aria-labelledby="registerDialogTitle">
     <div class="auth-dialog-shell">
         <header class="auth-dialog-header">
-            <img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="68" height="68">
+            <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="170" height="136"></div>
             <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Register">&times;</button>
         </header>
         <div class="auth-dialog-body">
