@@ -519,7 +519,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main">
-        <header class="admin-page-header">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -547,7 +547,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             </section>
             <?php require __DIR__ . '/partials/analytics.php'; ?>
         <?php elseif ($currentPage === 'members'): ?>
-            <form class="admin-filter-form" method="get">
+            <form class="admin-filter-form member-filter-form" method="get">
                 <input type="hidden" name="page" value="members">
                 <input name="q" value="<?= admin_h($query) ?>" placeholder="Search name">
                 <select name="btype">
@@ -559,8 +559,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                         placeholder="Province"><?php endif; ?>
                 <button type="submit">Filter members</button>
             </form>
-            <div class="admin-table-wrapper">
-                <table class="admin-table">
+            <div class="admin-table-wrapper member-table-wrapper">
+                <table class="admin-table member-management-table">
                     <thead>
                         <tr>
                             <th>Member</th>
@@ -581,7 +581,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                 <td><?= admin_h($member['city'] ?: '—') ?></td>
                                 <td><?= admin_h($member['account_status']) ?></td>
                                 <td><?= admin_h(date('M j, Y', strtotime($member['created_at']))) ?></td>
-                                <td><?php if ((int) $member['id'] === (int) current_user_id()): ?>You<?php else: ?>
+                                <td class="member-actions-cell"><?php if ((int) $member['id'] === (int) current_user_id()): ?>You<?php else: ?><div class="member-actions">
                                         <?php if ($schema['account_status']): ?>
                                             <form class="admin-inline-form" method="post" action="action.php"><input type="hidden"
                                                     name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input type="hidden"
@@ -595,7 +595,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                                 type="hidden" name="action" value="member_delete"><input type="hidden"
                                                 name="user_id" value="<?= (int) $member['id'] ?>"><button
                                                 class="admin-button danger">Remove</button></form>
-                                    <?php endif; ?>
+                                        </div><?php endif; ?>
                                 </td>
                             </tr><?php endforeach; ?>
                     </tbody>
@@ -1031,23 +1031,36 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         };
         document.querySelectorAll('[data-admin-dialog-open]').forEach((button) => button.addEventListener('click', () => {
             const dialog = document.getElementById(button.dataset.adminDialogOpen);
-            if (dialog === eventDialog && eventForm) {
-                eventForm.reset();
-                eventForm.elements.post_id.value = '0';
-                setEventDialogMode(false);
-            }
             openAdminDialog(dialog, button);
         }));
         document.querySelectorAll('[data-admin-dialog-close]').forEach((button) => button.addEventListener('click', () => closeAdminDialog(button.closest('dialog'))));
         document.querySelectorAll('.admin-dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
             if (event.target === dialog) closeAdminDialog(dialog);
         }));
-        document.querySelectorAll('.clinic-edit-dialog').forEach((dialog) => {
+        document.querySelectorAll('.admin-dialog').forEach((dialog) => {
             dialog.addEventListener('cancel', (event) => {
                 event.preventDefault();
                 closeAdminDialog(dialog);
             });
             dialog.addEventListener('close', () => dialog._returnFocus?.focus());
+        });
+        document.querySelectorAll('.clinic-create-dialog form, .clinic-edit-dialog form').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.submitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+                form.dataset.submitting = 'true';
+                const dialog = form.closest('dialog');
+                if (dialog) dialog.dataset.submitting = 'true';
+                const submit = form.querySelector('button[type="submit"]');
+                if (submit) {
+                    submit.disabled = true;
+                    submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Saving…';
+                }
+            });
+        });
+        document.querySelectorAll('.clinic-edit-dialog').forEach((dialog) => {
             dialog.addEventListener('keydown', (event) => {
                 if (event.key !== 'Tab') return;
                 const focusable = Array.from(dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')).filter((item) => item.offsetParent !== null);
@@ -1055,12 +1068,6 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                 const first = focusable[0], last = focusable[focusable.length - 1];
                 if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
                 else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-            });
-            dialog.querySelector('form')?.addEventListener('submit', (event) => {
-                if (!event.currentTarget.reportValidity()) { event.preventDefault(); return; }
-                dialog.dataset.submitting = 'true';
-                const submit = event.currentTarget.querySelector('button[type="submit"]');
-                if (submit) { submit.disabled = true; submit.dataset.originalText = submit.textContent.trim(); submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Saving…'; }
             });
             if (dialog.dataset.reopen === 'true') openAdminDialog(dialog, document.querySelector(`[data-admin-dialog-open="${dialog.id}"]`));
         });
