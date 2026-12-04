@@ -74,7 +74,7 @@ $steps = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#dc2626">
-    <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> | Connecting Donors. Saving Lives.</title>
+    <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> | Landing Page</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">

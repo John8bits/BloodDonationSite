@@ -578,15 +578,22 @@ button:focus-visible {
 /* Compact Sign In dialog; registration keeps its existing layout. */
 #signinDialog {
   width: min(100% - 32px, 440px);
+  height: auto;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   /* border-radius: 8px; */
   border-radius: 9px;
   box-shadow: 0 22px 58px rgba(7, 18, 37, .22);
 }
 
+#signinDialog[open] {
+  display: block;
+}
+
 #signinDialog .auth-dialog-header {
   position: relative;
   justify-content: center;
-  padding: 36px 26px 0;
+  padding: 22px 26px 0;
 }
 
 #signinDialog .auth-dialog-close {
@@ -613,7 +620,8 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 5px 24px 50px;
+  overflow: visible;
+  padding: 40px 24px 12px;
 }
 
 #signinDialog .auth-dialog-body > * {
@@ -630,11 +638,12 @@ button:focus-visible {
 #signinDialog .auth-dialog-intro {
   width: calc(100% - 48px);
   max-width: 500px;
-  margin: 4px 0 20px;
+  margin: 4px 0 16px;
   font-size: .86rem;
 }
 
-#signinDialog #loginForm {
+#signinDialog #loginForm,
+#signinDialog #loginMessage {
   box-sizing: border-box;
   width: calc(100% - 48px);
   max-width: 500px;
@@ -734,7 +743,7 @@ button:focus-visible {
   }
 
   #signinDialog .auth-dialog-header {
-    padding: 25px 18px 0;
+    padding: 20px 18px 0;
   }
 
   #signinDialog .auth-dialog-close {
@@ -747,7 +756,7 @@ button:focus-visible {
   }
 
   #signinDialog .auth-dialog-body {
-    padding: 4px 24px 34px;
+    padding: 16px 24px 12px;
   }
 }
 
@@ -757,7 +766,8 @@ button:focus-visible {
     width: calc(100% - 24px);
   }
 
-  #signinDialog #loginForm {
+  #signinDialog #loginForm,
+  #signinDialog #loginMessage {
     width: calc(100% - 24px);
   }
 }
