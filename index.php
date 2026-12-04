@@ -69,6 +69,7 @@ $steps = [
 ?>
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -81,185 +82,445 @@ $steps = [
     <link rel="icon" href="images/blood-drop.png" type="image/png">
     <link rel="stylesheet" href="assets/landing.css">
 </head>
+
 <body>
-<a class="skip-link" href="#main-content">Skip to content</a>
-<header class="site-header" id="siteHeader">
-    <div class="container nav-shell">
-        <a class="brand" href="index.php" aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="70" height="70"></a>
-        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mainNavigation">
-            <span></span><span></span><span></span>
-        </button>
-        <nav class="main-nav" id="mainNavigation" aria-label="Main navigation">
-            <div class="nav-links">
-                <a class="nav-link active" href="#home">Home</a>
-                <a class="nav-link" href="#features">Features</a>
-                <a class="nav-link" href="#how-it-works">How It Works</a>
-                <a class="nav-link" href="#about">About Us</a>
-                <a class="nav-link" href="#contact">Contact</a>
-            </div>
-            <div class="nav-actions">
-                <?php if ($isLoggedIn): ?>
-                    <a class="btn btn-quiet" href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dashboardLabel, ENT_QUOTES, 'UTF-8') ?></a>
-                <?php else: ?>
-                    <a class="btn btn-quiet" href="login.php" data-auth-open="signin">Sign In</a>
-                    <a class="btn btn-primary btn-small" href="register.php" data-auth-open="register">Get Started <?= landing_icon('arrow') ?></a>
-                <?php endif; ?>
-            </div>
-        </nav>
-    </div>
-</header>
-
-<?php if (trim((string)($siteSettings['system_announcement'] ?? '')) !== ''): ?><div class="system-announcement" role="status"><div class="container"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> <?= nl2br(htmlspecialchars($siteSettings['system_announcement'], ENT_QUOTES, 'UTF-8')) ?></div></div><?php endif; ?>
-
-<main id="main-content">
-    <section class="hero" id="home" aria-labelledby="hero-title">
-        <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
-        <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
-        <div class="container hero-grid">
-            <div class="hero-copy reveal">
-                <h1 id="hero-title">Connecting Donors.<br><span>Saving Lives.</span></h1>
-                <p class="hero-lead"><?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?></p>
-                <div class="hero-actions">
-                    <?php if ($isAdmin): ?>
-                        <a class="btn btn-primary btn-large" href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Manage Blood Requests <?= landing_icon('arrow') ?></a>
-                        <a class="btn btn-secondary btn-large" href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>">Open Admin Panel</a>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header" id="siteHeader">
+        <div class="container nav-shell">
+            <a class="brand" href="index.php"
+                aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo"
+                    src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>"
+                    width="70" height="70"></a>
+            <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false"
+                aria-controls="mainNavigation">
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="main-nav" id="mainNavigation" aria-label="Main navigation">
+                <div class="nav-links">
+                    <a class="nav-link active" href="#home">Home</a>
+                    <a class="nav-link" href="#features">Features</a>
+                    <a class="nav-link" href="#how-it-works">How It Works</a>
+                    <a class="nav-link" href="#about">About Us</a>
+                    <a class="nav-link" href="#contact">Contact</a>
+                </div>
+                <div class="nav-actions">
+                    <?php if ($isLoggedIn): ?>
+                        <a class="btn btn-quiet"
+                            href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dashboardLabel, ENT_QUOTES, 'UTF-8') ?></a>
                     <?php else: ?>
-                        <a class="btn btn-primary btn-large" href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Request Blood</a>
-                        <a class="btn btn-secondary btn-large" href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Offer to Donate</a>
+                        <a class="btn btn-quiet" href="login.php" data-auth-open="signin">Sign In</a>
+                        <a class="btn btn-primary btn-small" href="register.php" data-auth-open="register">Get Started
+                            <?= landing_icon('arrow') ?></a>
                     <?php endif; ?>
                 </div>
-                <p class="hero-note"><?= landing_icon('shield') ?> BLife PH helps people connect; care decisions remain with qualified healthcare professionals.</p>
+            </nav>
+        </div>
+    </header>
+
+    <?php if (trim((string) ($siteSettings['system_announcement'] ?? '')) !== ''): ?>
+        <div class="system-announcement" role="status">
+            <div class="container"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                <?= nl2br(htmlspecialchars($siteSettings['system_announcement'], ENT_QUOTES, 'UTF-8')) ?></div>
+        </div><?php endif; ?>
+
+    <main id="main-content">
+        <section class="hero" id="home" aria-labelledby="hero-title">
+            <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+            <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+            <div class="container hero-grid">
+                <div class="hero-copy reveal">
+                    <h1 id="hero-title">Connecting Donors.<br><span>Saving Lives.</span></h1>
+                    <p class="hero-lead"><?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?></p>
+                    <div class="hero-actions">
+                        <?php if ($isAdmin): ?>
+                            <a class="btn btn-primary btn-large"
+                                href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Manage Blood Requests
+                                <?= landing_icon('arrow') ?></a>
+                            <a class="btn btn-secondary btn-large"
+                                href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>">Open Admin Panel</a>
+                        <?php else: ?>
+                            <a class="btn btn-primary btn-large"
+                                href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Request Blood</a>
+                            <a class="btn btn-secondary btn-large"
+                                href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Offer to Donate</a>
+                        <?php endif; ?>
+                    </div>
+                    <p class="hero-note"><?= landing_icon('shield') ?> BLife PH helps people connect; care decisions
+                        remain with qualified healthcare professionals.</p>
+                </div>
+
             </div>
+        </section>
 
-        </div>
-    </section>
-
-    <section class="section features-section" id="features" aria-labelledby="features-title">
-        <div class="container">
-            <div class="section-heading reveal"><span class="section-kicker">One platform, shared purpose</span><h2 id="features-title">Connect and Help</h2></div>
-            <div class="feature-grid">
-                <?php foreach ($features as [$icon, $title, $description]): ?>
-                    <article class="feature-card reveal"><span class="feature-icon"><?= landing_icon($icon) ?></span><h3><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></p></article>
-                <?php endforeach; ?>
+        <section class="section features-section" id="features" aria-labelledby="features-title">
+            <div class="container">
+                <div class="section-heading reveal"><span class="section-kicker">One platform, shared purpose</span>
+                    <h2 id="features-title">Connect and Help</h2>
+                </div>
+                <div class="feature-grid">
+                    <?php foreach ($features as [$icon, $title, $description]): ?>
+                        <article class="feature-card reveal"><span class="feature-icon"><?= landing_icon($icon) ?></span>
+                            <h3><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h3>
+                            <p><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></p>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+                <p class="feature-footnote">Some features require sign-in. Events appear when announced by members or
+                    participating facilities.</p>
             </div>
-            <p class="feature-footnote">Some features require sign-in. Events appear when announced by members or participating facilities.</p>
-        </div>
-    </section>
+        </section>
 
-    <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
-        <div class="container">
-            <div class="section-heading reveal"><span class="section-kicker">Getting started</span><h2 id="process-title">How BLife PH Works</h2></div>
-            <ol class="steps-grid">
-                <?php foreach ($steps as $index => [$icon, $title, $description]): ?>
-                    <li class="step-card reveal"><span class="step-count">0<?= $index + 1 ?></span><span class="step-icon"><?= landing_icon($icon) ?></span><h3><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></p></li>
-                <?php endforeach; ?>
-            </ol>
-            <p class="process-note"><?= landing_icon('shield') ?> New members are asked to complete their required profile details after signing in. Donor availability is optional.</p>
-        </div>
-    </section>
+        <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
+            <div class="container">
+                <div class="section-heading reveal"><span class="section-kicker">Getting started</span>
+                    <h2 id="process-title">How BLife PH Works</h2>
+                </div>
+                <ol class="steps-grid">
+                    <?php foreach ($steps as $index => [$icon, $title, $description]): ?>
+                        <li class="step-card reveal"><span class="step-count">0<?= $index + 1 ?></span><span
+                                class="step-icon"><?= landing_icon($icon) ?></span>
+                            <h3><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?></h3>
+                            <p><?= htmlspecialchars($description, ENT_QUOTES, 'UTF-8') ?></p>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                <p class="process-note"><?= landing_icon('shield') ?> New members are asked to complete their required
+                    profile details after signing in. Donor availability is optional.</p>
+            </div>
+        </section>
 
-    <section class="section map-section" id="blood-map-preview" aria-labelledby="map-title">
-        <div class="container map-grid">
-            <div class="map-copy reveal"><span class="section-kicker">Location-based discovery</span><h2 id="map-title">Explore Blood Posts <span>on the Map</span></h2><p>View active requests and available offers by location. Sign in to search and filter mapped posts.</p><a class="btn btn-primary" href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>"><?= $isLoggedIn && !$isAdmin ? 'Explore Blood Map' : ($isAdmin ? 'Open Admin Panel' : 'Sign in to Explore') ?> <?= landing_icon('arrow') ?></a><p class="map-privacy-note">Map locations are approximate. The preview shows no live posts or personal information.</p></div>
-            <div class="map-preview-card reveal" aria-label="Illustrative preview of the BLife PH location map">
-                <div class="map-preview-toolbar"><span class="preview-brand-dot"></span><span>BLife PH <small>Blood Donation Map</small></span><span class="preview-label">Illustration</span></div>
-                <div class="map-art" aria-hidden="true"><div class="map-grid-lines"></div><svg viewBox="0 0 620 360" preserveAspectRatio="xMidYMid slice"><path class="map-waterway" d="M-20 275c85-78 120-45 191-118s118-16 174-72 116 1 168-52 85-36 128-67"/><path class="map-road road-one" d="M-20 70c85 44 128 18 205 82s118 76 184 38 135 25 271 92"/><path class="map-road road-two" d="M92-20c-7 76 24 111 6 167s27 111 87 155 65 48 79 78"/><path class="map-road road-three" d="M414-20c-28 73-14 119 42 162s-6 106 54 153 82 42 117 69"/><path class="map-district" d="M82 36c36-28 68-24 92 6l-4 45c-25 32-62 40-95 21l-19-34 26-38Z"/><path class="map-district" d="M240 146c38-24 73-18 91 14l-7 47c-31 27-68 22-95-7l11-54Z"/><path class="map-district" d="M421 214c35-25 65-18 84 12l-4 42c-29 22-60 19-82-9l2-45Z"/></svg><div class="map-preview-callout"><span><?= landing_icon('map') ?></span><strong>Explore mapped posts</strong><small>Sign in to view current requests and offers</small></div><div class="map-legend-preview"><span><i class="legend-dot request-dot"></i> Blood request</span><span><i class="legend-dot offer-dot"></i> Donation offer</span></div></div>
-                <div class="map-preview-footer"><span><?= landing_icon('shield') ?> Private details stay in authenticated features</span><span class="map-zoom-mark">+</span></div>
+        <section class="section map-section" id="blood-map-preview" aria-labelledby="map-title">
+            <div class="container map-grid">
+                <div class="map-copy reveal"><span class="section-kicker">Location-based discovery</span>
+                    <h2 id="map-title">Explore Blood Posts <span>on the Map</span></h2>
+                    <p>View active requests and available offers by location. Sign in to search and filter mapped posts.
+                    </p><a class="btn btn-primary"
+                        href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>"><?= $isLoggedIn && !$isAdmin ? 'Explore Blood Map' : ($isAdmin ? 'Open Admin Panel' : 'Sign in to Explore') ?>
+                        <?= landing_icon('arrow') ?></a>
+                    <p class="map-privacy-note">Map locations are approximate. The preview shows no live posts or
+                        personal information.</p>
+                </div>
+                <div class="map-preview-card reveal" aria-label="Illustrative preview of the BLife PH location map">
+                    <div class="map-preview-toolbar"><span class="preview-brand-dot"></span><span>BLife PH <small>Blood
+                                Donation Map</small></span><span class="preview-label">Illustration</span></div>
+                    <div class="map-art" aria-hidden="true">
+                        <div class="map-grid-lines"></div><svg viewBox="0 0 620 360"
+                            preserveAspectRatio="xMidYMid slice">
+                            <path class="map-waterway"
+                                d="M-20 275c85-78 120-45 191-118s118-16 174-72 116 1 168-52 85-36 128-67" />
+                            <path class="map-road road-one"
+                                d="M-20 70c85 44 128 18 205 82s118 76 184 38 135 25 271 92" />
+                            <path class="map-road road-two" d="M92-20c-7 76 24 111 6 167s27 111 87 155 65 48 79 78" />
+                            <path class="map-road road-three"
+                                d="M414-20c-28 73-14 119 42 162s-6 106 54 153 82 42 117 69" />
+                            <path class="map-district"
+                                d="M82 36c36-28 68-24 92 6l-4 45c-25 32-62 40-95 21l-19-34 26-38Z" />
+                            <path class="map-district" d="M240 146c38-24 73-18 91 14l-7 47c-31 27-68 22-95-7l11-54Z" />
+                            <path class="map-district" d="M421 214c35-25 65-18 84 12l-4 42c-29 22-60 19-82-9l2-45Z" />
+                        </svg>
+                        <div class="map-preview-callout"><span><?= landing_icon('map') ?></span><strong>Explore mapped
+                                posts</strong><small>Sign in to view current requests and offers</small></div>
+                        <div class="map-legend-preview"><span><i class="legend-dot request-dot"></i> Blood
+                                request</span><span><i class="legend-dot offer-dot"></i> Donation offer</span></div>
+                    </div>
+                    <div class="map-preview-footer"><span><?= landing_icon('shield') ?> Private details stay in
+                            authenticated features</span><span class="map-zoom-mark">+</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section about-section" id="about" aria-labelledby="about-title">
+            <div class="container about-grid">
+                <div class="about-visual reveal">
+                    <div class="about-emblem">
+                        <div class="emblem-ring"></div>
+                        <div class="emblem-drop"><?= landing_icon('drop') ?></div><span
+                            class="emblem-node node-one"><?= landing_icon('user') ?></span><span
+                            class="emblem-node node-two"><?= landing_icon('hospital') ?></span><span
+                            class="emblem-node node-three"><?= landing_icon('heart') ?></span>
+                        <div class="emblem-caption"><strong>Every drop matters</strong><span>Connection begins with
+                                community</span></div>
+                    </div>
+                </div>
+                <div class="about-copy reveal"><span class="section-kicker">About BLife PH</span>
+                    <h2 id="about-title">A Community Where <span>Every Drop Matters</span></h2>
+                    <p>BLife PH helps people and authorized healthcare facilities share blood requests, offer donations,
+                        and coordinate with their communities.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section why-section" id="why-donate" aria-labelledby="why-title">
+            <div class="container why-grid">
+                <div class="why-copy reveal"><span class="section-kicker">Responsible participation</span>
+                    <h2 id="why-title">Why Blood Donation Matters</h2>
+                    <p>Voluntary donation supports the blood supply healthcare teams may need. Blood type labels use the
+                        ABO system and Rh factor, but medical professionals must assess eligibility and compatibility.
+                    </p>
+                </div>
+                <div class="blood-type-panel reveal">
+                    <div class="blood-type-panel-head"><span class="type-icon"><?= landing_icon('drop') ?></span>
+                        <div><strong>Blood types</strong><small>ABO and Rh</small></div>
+                    </div>
+                    <div class="blood-types-list" aria-label="Common blood type labels">
+                        <span>A+</span><span>A−</span><span>B+</span><span>B−</span><span>AB+</span><span>AB−</span><span>O+</span><span>O−</span>
+                    </div>
+                    <p>Eligibility and compatibility are assessed by healthcare professionals.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section faq-section" id="faq" aria-labelledby="faq-title">
+            <div class="container faq-layout">
+                <div class="faq-intro reveal"><span class="section-kicker">Need to know</span>
+                    <h2 id="faq-title">Frequently Asked Questions</h2>
+                </div>
+                <div class="faq-list reveal">
+                    <details>
+                        <summary>What is BLife PH?</summary>
+                        <p>A community platform for blood requests, donation offers, mapped posts, and supported member
+                            conversations. Authorized facilities also have a dedicated panel.</p>
+                    </details>
+                    <details>
+                        <summary>How do I request or offer blood?</summary>
+                        <p>Register, sign in, and complete the required profile details. Then publish a request or
+                            donation offer from your dashboard. Healthcare professionals assess donation eligibility.
+                        </p>
+                    </details>
+                    <details>
+                        <summary>Can I find posts near me?</summary>
+                        <p>Yes. The Blood Donation Map lets signed-in users search locations and filter active mapped
+                            requests and available offers.</p>
+                    </details>
+                    <details>
+                        <summary>How do I contact another member?</summary>
+                        <p>Use Messages or the conversation link for a supported request or offer.</p>
+                    </details>
+                    <details>
+                        <summary>Does BLife PH collect or distribute blood?</summary>
+                        <p>No. BLife PH helps people connect; it does not collect or distribute blood and does not
+                            replace medical evaluation or emergency care.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <section class="contact-strip" id="contact" aria-labelledby="contact-title">
+            <div class="container contact-inner">
+                <div><span class="section-kicker">Contact</span>
+                    <h2 id="contact-title">Need help?</h2>
+                    <p>For clinical questions, contact your healthcare
+                        facility.<?php if (!empty($siteSettings['support_email'])): ?> For platform support, email <a
+                                href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a>.<?php elseif (!empty($siteSettings['contact_information'])): ?>
+                            <?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?><?php else: ?>
+                            A public BLife PH support contact is not currently listed.<?php endif; ?></p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand"><a class="brand" href="index.php"
+                    aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo"
+                        src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>"
+                        width="70" height="70"></a>
+                <p>BLife PH connects people with blood requests and potential donors. It does not verify availability or
+                    eligibility or replace medical care.</p><?php if (!empty($siteSettings['support_email'])): ?>
+                    <p><a
+                            href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a>
+                    </p><?php endif; ?><?php if (!empty($siteSettings['contact_information'])): ?>
+                    <p><?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?></p>
+                <?php endif; ?>
+            </div>
+            <div class="footer-column">
+                <h2>Explore</h2><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a
+                    href="#about">About Us</a><a href="#healthcare-partners">For Facilities</a><a
+                    href="#contact">Contact</a>
+            </div>
+            <div class="footer-column">
+                <h2>Platform</h2><a href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Blood
+                    Requests</a><a href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Donation Offers</a><a
+                    href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>">Blood Donation Map</a><a
+                    href="#faq">FAQs</a>
+            </div>
+            <div class="footer-column footer-legal">
+                <h2>Policies</h2><a href="privacy.php" data-policy-dialog-open="privacyPolicyDialog">Privacy
+                    Policy</a><a href="terms.php" data-policy-dialog-open="termsDialog">Terms &amp; Conditions</a>
             </div>
         </div>
-    </section>
-
-    <section class="section about-section" id="about" aria-labelledby="about-title">
-        <div class="container about-grid">
-            <div class="about-visual reveal"><div class="about-emblem"><div class="emblem-ring"></div><div class="emblem-drop"><?= landing_icon('drop') ?></div><span class="emblem-node node-one"><?= landing_icon('user') ?></span><span class="emblem-node node-two"><?= landing_icon('hospital') ?></span><span class="emblem-node node-three"><?= landing_icon('heart') ?></span><div class="emblem-caption"><strong>Every drop matters</strong><span>Connection begins with community</span></div></div></div>
-            <div class="about-copy reveal"><span class="section-kicker">About BLife PH</span><h2 id="about-title">A Community Where <span>Every Drop Matters</span></h2><p>BLife PH helps people and authorized healthcare facilities share blood requests, offer donations, and coordinate with their communities.</p></div>
-        </div>
-    </section>
-
-    <section class="section why-section" id="why-donate" aria-labelledby="why-title">
-        <div class="container why-grid"><div class="why-copy reveal"><span class="section-kicker">Responsible participation</span><h2 id="why-title">Why Blood Donation Matters</h2><p>Voluntary donation supports the blood supply healthcare teams may need. Blood type labels use the ABO system and Rh factor, but medical professionals must assess eligibility and compatibility.</p></div><div class="blood-type-panel reveal"><div class="blood-type-panel-head"><span class="type-icon"><?= landing_icon('drop') ?></span><div><strong>Blood types</strong><small>ABO and Rh</small></div></div><div class="blood-types-list" aria-label="Common blood type labels"><span>A+</span><span>A−</span><span>B+</span><span>B−</span><span>AB+</span><span>AB−</span><span>O+</span><span>O−</span></div><p>Eligibility and compatibility are assessed by healthcare professionals.</p></div></div>
-    </section>
-
-    <section class="section faq-section" id="faq" aria-labelledby="faq-title">
-        <div class="container faq-layout"><div class="faq-intro reveal"><span class="section-kicker">Need to know</span><h2 id="faq-title">Frequently Asked Questions</h2></div><div class="faq-list reveal">
-            <details><summary>What is BLife PH?</summary><p>A community platform for blood requests, donation offers, mapped posts, and supported member conversations. Authorized facilities also have a dedicated panel.</p></details>
-            <details><summary>How do I request or offer blood?</summary><p>Register, sign in, and complete the required profile details. Then publish a request or donation offer from your dashboard. Healthcare professionals assess donation eligibility.</p></details>
-            <details><summary>Can I find posts near me?</summary><p>Yes. The Blood Donation Map lets signed-in users search locations and filter active mapped requests and available offers.</p></details>
-            <details><summary>How do I contact another member?</summary><p>Use Messages or the conversation link for a supported request or offer.</p></details>
-            <details><summary>Does BLife PH collect or distribute blood?</summary><p>No. BLife PH helps people connect; it does not collect or distribute blood and does not replace medical evaluation or emergency care.</p></details>
-        </div></div>
-    </section>
-
-    <section class="contact-strip" id="contact" aria-labelledby="contact-title"><div class="container contact-inner"><div><span class="section-kicker">Contact</span><h2 id="contact-title">Need help?</h2><p>For clinical questions, contact your healthcare facility.<?php if (!empty($siteSettings['support_email'])): ?> For platform support, email <a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a>.<?php elseif (!empty($siteSettings['contact_information'])): ?> <?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?><?php else: ?> A public BLife PH support contact is not currently listed.<?php endif; ?></p></div></div></section>
-</main>
-
-<footer class="site-footer">
-    <div class="container footer-grid">
-        <div class="footer-brand"><a class="brand" href="index.php" aria-label="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> home"><img class="brand-logo" src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="70" height="70"></a><p>BLife PH connects people with blood requests and potential donors. It does not verify availability or eligibility or replace medical care.</p><?php if (!empty($siteSettings['support_email'])): ?><p><a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a></p><?php endif; ?><?php if (!empty($siteSettings['contact_information'])): ?><p><?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?></p><?php endif; ?></div>
-        <div class="footer-column"><h2>Explore</h2><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About Us</a><a href="#healthcare-partners">For Facilities</a><a href="#contact">Contact</a></div>
-        <div class="footer-column"><h2>Platform</h2><a href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Blood Requests</a><a href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Donation Offers</a><a href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>">Blood Donation Map</a><a href="#faq">FAQs</a></div>
-        <div class="footer-column footer-legal"><h2>Policies</h2><a href="privacy.php" data-policy-dialog-open="privacyPolicyDialog">Privacy Policy</a><a href="terms.php" data-policy-dialog-open="termsDialog">Terms &amp; Conditions</a></div>
-    </div>
-    <div class="container footer-bottom"><span>© <?= date('Y') ?> <?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>. All rights reserved.</span></div>
-</footer>
-<dialog class="legal-dialog" id="privacyPolicyDialog" aria-labelledby="privacyPolicyDialogTitle">
-    <header class="legal-dialog-header"><div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span><h2 id="privacyPolicyDialogTitle">Privacy Policy</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Privacy Policy">×</button></header>
-    <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['privacy_policy'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['privacy_policy'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/privacy_policy_content.php'; endif; ?></div>
-    <footer class="legal-dialog-footer"><span>Updated <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?></span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
-</dialog>
-<dialog class="legal-dialog" id="termsDialog" aria-labelledby="termsDialogTitle">
-    <header class="legal-dialog-header"><div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span><h2 id="termsDialogTitle">Terms &amp; Conditions</h2></div><button type="button" class="legal-dialog-close" data-policy-dialog-close aria-label="Close Terms and Conditions">×</button></header>
-    <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['terms_conditions'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['terms_conditions'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/terms_content.php'; endif; ?></div>
-    <footer class="legal-dialog-footer"><span>Updated <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
-</dialog>
-<?php if (!$isLoggedIn): ?>
-<dialog class="auth-dialog" id="signinDialog" aria-labelledby="signinDialogTitle">
-    <div class="auth-dialog-shell">
-        <header class="auth-dialog-header">
-            <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170" height="136"></div>
-            <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Sign In">&times;</button>
+        <div class="container footer-bottom"><span>© <?= date('Y') ?>
+                <?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>. All rights reserved.</span></div>
+    </footer>
+    <dialog class="legal-dialog" id="privacyPolicyDialog" aria-labelledby="privacyPolicyDialogTitle">
+        <header class="legal-dialog-header">
+            <div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span>
+                <h2 id="privacyPolicyDialogTitle">Privacy Policy</h2>
+            </div><button type="button" class="legal-dialog-close" data-policy-dialog-close
+                aria-label="Close Privacy Policy">×</button>
         </header>
-        <div class="auth-dialog-body">
-            <h2 id="signinDialogTitle">Sign In</h2>
-            <p class="auth-dialog-intro">Enter your account credentials to continue.</p>
-            <div class="auth-form-message" id="loginMessage" role="alert" aria-live="polite"></div>
-            <form action="login_process.php" method="post" id="loginForm" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-                <div class="auth-field"><label for="login">Email Address</label><div class="auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="login" name="login" type="email" autocomplete="username" required placeholder="Enter your email address"></div></div>
-                <div class="auth-field-heading"><label for="password">Password</label><a href="<?= !empty($siteSettings['support_email']) ? 'mailto:' . htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') . '?subject=BLife%20PH%20password%20help' : '#contact' ?>" <?= empty($siteSettings['support_email']) ? 'data-forgot-help' : '' ?>>Forgot Password?</a></div>
-                <div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div>
-                <button class="btn btn-primary auth-submit" type="submit" id="loginButton">Sign In <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
-            </form>
-            <p class="auth-dialog-switch">Don't have an account? <a href="register.php" data-auth-switch="register">Register</a></p>
+        <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['privacy_policy'] ?? '')) !== ''): ?>
+                <article class="legal-content">
+                    <p class="legal-updated">Effective date:
+                        <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                    <div><?= nl2br(htmlspecialchars($siteSettings['privacy_policy'], ENT_QUOTES, 'UTF-8')) ?></div>
+                </article><?php else:
+            require __DIR__ . '/includes/privacy_policy_content.php'; endif; ?>
         </div>
-    </div>
-</dialog>
-<dialog class="auth-dialog" id="registerDialog" aria-labelledby="registerDialogTitle">
-    <div class="auth-dialog-shell">
-        <header class="auth-dialog-header">
-            <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="170" height="136"></div>
-            <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Register">&times;</button>
+        <footer class="legal-dialog-footer"><span>Updated
+                <?= htmlspecialchars(blife_setting_date($siteSettings, 'privacy_policy'), ENT_QUOTES, 'UTF-8') ?></span><button
+                type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
+    </dialog>
+    <dialog class="legal-dialog" id="termsDialog" aria-labelledby="termsDialogTitle">
+        <header class="legal-dialog-header">
+            <div><span class="section-kicker"><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?></span>
+                <h2 id="termsDialogTitle">Terms &amp; Conditions</h2>
+            </div><button type="button" class="legal-dialog-close" data-policy-dialog-close
+                aria-label="Close Terms and Conditions">×</button>
         </header>
-        <div class="auth-dialog-body">
-            <h2 id="registerDialogTitle">Create Account</h2>
-            <p class="auth-dialog-intro">Join the BLife PH community.</p>
-            <div class="auth-form-message" id="registerMessage" role="alert" aria-live="polite" hidden></div>
-            <form action="register_process.php" method="post" id="registerForm" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-                <label class="auth-field" for="email"><span>Email Address</span><input id="email" name="email" type="email" maxlength="255" autocomplete="email" required placeholder="Enter your email address"></label>
-                <label class="auth-field" for="blood_type"><span>Blood Type</span><select id="blood_type" name="blood_type" required><option value="">Select blood type</option><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType): ?><option value="<?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
-                <div class="auth-field"><label for="register_password">Password</label><div class="auth-password"><input id="register_password" name="password" type="password" autocomplete="new-password" required placeholder="Create a password"><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div></div>
-                <div class="auth-field"><label for="register_confirm_password">Confirm Password</label><div class="auth-password"><input id="register_confirm_password" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Confirm your password"><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div></div>
-                <div class="auth-terms"><input id="modal_accept_terms" type="checkbox" name="accept_terms" value="1" required><span><label for="modal_accept_terms">I agree to the</label> <a href="terms.php" data-policy-dialog-open="termsDialog">Terms and Conditions</a>.</span></div>
-                <button class="btn btn-primary auth-submit" type="submit" id="registerButton">Register</button>
-            </form>
-            <p class="auth-dialog-switch">Already have an account? <a href="login.php" data-auth-switch="signin">Sign In</a></p>
+        <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['terms_conditions'] ?? '')) !== ''): ?>
+                <article class="legal-content">
+                    <p class="legal-updated">Effective date:
+                        <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                    <div><?= nl2br(htmlspecialchars($siteSettings['terms_conditions'], ENT_QUOTES, 'UTF-8')) ?></div>
+                </article><?php else:
+            require __DIR__ . '/includes/terms_content.php'; endif; ?>
         </div>
-    </div>
-</dialog>
-<script src="validation/login.js" defer></script>
-<script src="assets/landing-auth.js" defer></script>
-<?php endif; ?>
-<script src="assets/landing.js" defer></script>
+        <footer class="legal-dialog-footer"><span>Updated
+                <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></span><button
+                type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
+    </dialog>
+    <?php if (!$isLoggedIn): ?>
+        <dialog class="auth-dialog" id="signinDialog" aria-labelledby="signinDialogTitle">
+            <div class="auth-dialog-shell">
+                <header class="auth-dialog-header">
+                    <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170"
+                            height="136"></div>
+                    <button type="button" class="auth-dialog-close" data-auth-close
+                        aria-label="Close Sign In">&times;</button>
+                </header>
+                <div class="auth-dialog-body">
+                    <h2 id="signinDialogTitle">Sign In</h2>
+                    <p class="auth-dialog-intro">Enter your account credentials to continue.</p>
+                    <div class="auth-form-message" id="loginMessage" role="alert" aria-live="polite"></div>
+                    <form action="login_process.php" method="post" id="loginForm" novalidate>
+                        <input type="hidden" name="csrf_token"
+                            value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="auth-field"><label for="login">Email Address</label>
+                            <div class="auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                                    <path d="m4 7 8 6 8-6" />
+                                </svg><input id="login" name="login" type="email" autocomplete="username" required
+                                    placeholder="Enter your email address"></div>
+                        </div>
+                        <div class="auth-field-heading"><label for="password">Password</label><a
+                                href="<?= !empty($siteSettings['support_email']) ? 'mailto:' . htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') . '?subject=BLife%20PH%20password%20help' : '#contact' ?>"
+                                <?= empty($siteSettings['support_email']) ? 'data-forgot-help' : '' ?>>Forgot Password?</a>
+                        </div>
+                        <div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                stroke-linejoin="round" aria-hidden="true">
+                                <rect x="5" y="10" width="14" height="11" rx="2" />
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                            </svg><input id="password" name="password" type="password" autocomplete="current-password"
+                                required placeholder="Enter your password"><button type="button" data-password-toggle
+                                data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show"
+                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                </svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path
+                                        d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4" />
+                                </svg></button></div>
+                        <button class="btn btn-primary auth-submit" type="submit" id="loginButton">Sign In <svg
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 12h15m-6-6 6 6-6 6" />
+                            </svg></button>
+                    </form>
+                    <p class="auth-dialog-switch">Don't have an account? <a href="register.php"
+                            data-auth-switch="register">Register</a></p>
+                </div>
+            </div>
+        </dialog>
+        <dialog class="auth-dialog" id="registerDialog" aria-labelledby="registerDialogTitle">
+            <div class="auth-dialog-shell">
+                <header class="auth-dialog-header">
+                    <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png"
+                            alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="170" height="136"></div>
+                    <button type="button" class="auth-dialog-close" data-auth-close
+                        aria-label="Close Register">&times;</button>
+                </header>
+                <div class="auth-dialog-body">
+                    <h2 id="registerDialogTitle">Create Account</h2>
+                    <p class="auth-dialog-intro">Join the BLife PH community.</p>
+                    <div class="auth-form-message" id="registerMessage" role="alert" aria-live="polite" hidden></div>
+                    <form action="register_process.php" method="post" id="registerForm" novalidate>
+                        <input type="hidden" name="csrf_token"
+                            value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <label class="auth-field" for="email"><span>Email Address</span><input id="email" name="email"
+                                type="email" maxlength="255" autocomplete="email" required
+                                placeholder="Enter your email address"></label>
+                        <label class="auth-field" for="blood_type"><span>Blood Type</span><select id="blood_type"
+                                name="blood_type" required>
+                                <option value="">Select blood type</option>
+                                <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType): ?>
+                                    <option value="<?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?>">
+                                        <?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                            </select></label>
+                        <div class="auth-field"><label for="register_password">Password</label>
+                            <div class="auth-password"><input id="register_password" name="password" type="password"
+                                    autocomplete="new-password" required placeholder="Create a password"><button
+                                    type="button" data-password-toggle data-icon-toggle aria-label="Show password"
+                                    aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none"
+                                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                        stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path
+                                            d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4" />
+                                    </svg></button></div>
+                        </div>
+                        <div class="auth-field"><label for="register_confirm_password">Confirm Password</label>
+                            <div class="auth-password"><input id="register_confirm_password" name="confirm_password"
+                                    type="password" autocomplete="new-password" required
+                                    placeholder="Confirm your password"><button type="button" data-password-toggle
+                                    data-icon-toggle aria-label="Show password" aria-pressed="false"><svg
+                                        class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                                        aria-hidden="true">
+                                        <path
+                                            d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4" />
+                                    </svg></button></div>
+                        </div>
+                        <div class="auth-terms"><input id="modal_accept_terms" type="checkbox" name="accept_terms" value="1"
+                                required><span><label for="modal_accept_terms">I agree to the</label> <a href="terms.php"
+                                    data-policy-dialog-open="termsDialog">Terms and Conditions</a>.</span></div>
+                        <button class="btn btn-primary auth-submit" type="submit" id="registerButton">Register</button>
+                    </form>
+                    <p class="auth-dialog-switch">Already have an account? <a href="login.php"
+                            data-auth-switch="signin">Sign In</a></p>
+                </div>
+            </div>
+        </dialog>
+        <script src="validation/login.js" defer></script>
+        <script src="assets/landing-auth.js" defer></script>
+    <?php endif; ?>
+    <script src="assets/landing.js" defer></script>
 </body>
+
 </html>

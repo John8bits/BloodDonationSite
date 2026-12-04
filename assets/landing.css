@@ -505,9 +505,17 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.auth-password button:hover {
-  background: #f4f6f8;
-  color: var(--red-dark);
+.auth-dialog .auth-password button:hover,
+.auth-dialog .auth-password button:focus,
+.auth-dialog .auth-password button:active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #3f5069;
+}
+
+.auth-dialog .auth-password button:focus-visible {
+  outline: none;
 }
 
 .auth-terms {
