@@ -270,7 +270,7 @@ try {
             if (!$postId || $reason === '' || strlen($reason) > 255) {
                 throw new InvalidArgumentException('A moderation reason is required (up to 255 characters).');
             }
-            $stmt = $pdo->prepare('SELECT id FROM community_posts WHERE id = :id FOR UPDATE');
+            $stmt = $pdo->prepare("SELECT id FROM community_posts WHERE id = :id AND post_type <> 'event' FOR UPDATE");
             $stmt->execute([':id' => $postId]);
             if (!$stmt->fetch()) {
                 throw new InvalidArgumentException('That post no longer exists.');
@@ -278,29 +278,14 @@ try {
             $log('remove_community_post', 'community_posts', $postId, 'Post removed by admin.', $reason);
             $notify = $pdo->prepare("DELETE FROM member_notifications WHERE notification_type IN ('post_like', 'post_comment', 'post_share', 'post_save') AND target_id = :id");
             $notify->execute([':id' => $postId]);
-            $stmt = $pdo->prepare('DELETE FROM community_posts WHERE id = :id');
+            $stmt = $pdo->prepare("DELETE FROM community_posts WHERE id = :id AND post_type <> 'event'");
             $stmt->execute([':id' => $postId]);
             $pdo->commit();
             admin_action_redirect('Community post removed.', 'success', 'posts');
 
         case 'event_save':
-            throw new RuntimeException('Donation events can only be created or edited by their Clinic / Blood Bank account.');
-
         case 'event_status':
-            $postId = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT);
-            $status = $_POST['status'] ?? '';
-            if (!$postId || !in_array($status, ['published', 'draft', 'cancelled', 'completed'], true) ||
-                !admin_action_column_exists($pdo, 'community_posts', 'event_status')) {
-                throw new InvalidArgumentException('Choose a valid event status.');
-            }
-            $stmt = $pdo->prepare("UPDATE community_posts SET event_status = :status WHERE id = :id AND post_type = 'event'");
-            $stmt->execute([':status' => $status, ':id' => $postId]);
-            if ($stmt->rowCount() === 0) {
-                throw new InvalidArgumentException('That event was not found or its status is unchanged.');
-            }
-            $log('change_event_status', 'community_posts', $postId, 'Donation event status changed to ' . $status . '.', $status);
-            $pdo->commit();
-            admin_action_redirect('Donation event status updated.', 'success', 'events');
+            throw new RuntimeException('Donation events can only be managed by their Clinic / Blood Bank account.');
 
         case 'save_settings':
             if (!is_admin()) throw new RuntimeException('Administrator access is required to change system settings.');

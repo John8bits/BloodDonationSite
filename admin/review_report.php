@@ -45,6 +45,17 @@ try {
     }
 
     if ($action === 'delete') {
+        $eventCheck = $pdo->prepare('SELECT post_type FROM community_posts WHERE id = :post_id FOR UPDATE');
+        $eventCheck->execute([':post_id' => $postId]);
+        $postType = $eventCheck->fetchColumn();
+        if ($postType === 'event') {
+            $pdo->rollBack();
+            report_redirect('Donation events can only be managed by their Clinic / Blood Bank account.');
+        }
+        if ($postType === false) {
+            $pdo->rollBack();
+            report_redirect('That post no longer exists.');
+        }
         $logAction = 'remove_reported_post';
         $logDetails = 'Reported community post removed after moderation review.';
         $notifyStmt = $pdo->prepare(
@@ -53,7 +64,7 @@ try {
                AND target_id = :post_id"
         );
         $notifyStmt->execute([':post_id' => $postId]);
-        $postStmt = $pdo->prepare('DELETE FROM community_posts WHERE id = :post_id');
+        $postStmt = $pdo->prepare("DELETE FROM community_posts WHERE id = :post_id AND post_type <> 'event'");
         $postStmt->execute([':post_id' => $postId]);
         $message = 'The reported post and related comments were removed.';
     } else {

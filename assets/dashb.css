@@ -1815,36 +1815,6 @@ table.admin-table th {
     min-width: 130px
 }
 
-.admin-event-row-actions {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    min-width: 145px
-}
-
-.admin-event-row-actions > .admin-button {
-    min-width: 76px
-}
-
-.admin-event-row-actions .event-status-form {
-    display: grid;
-    grid-template-columns: minmax(100px, 1fr) auto;
-    gap: 6px;
-    width: 100%
-}
-
-.admin-event-row-actions .event-status-form select {
-    min-height: 36px;
-    min-width: 0;
-    padding: 7px 9px;
-    color: #343a43;
-    background: #fff;
-    border: 1px solid #dfe2e7;
-    border-radius: 7px;
-    font: inherit;
-    font-size: 12px
-}
-
 .clinic-empty-state {
     display: grid;
     justify-items: center;
@@ -2799,3 +2769,113 @@ table.admin-table th {
         width: 100%;
     }
 }
+
+/* Read-only Donation Events table */
+.admin-events-table-wrapper {
+    margin-bottom: 12px;
+    border: 1px solid #e6eaf0;
+    box-shadow: 0 4px 14px rgba(32, 45, 64, .04);
+}
+
+.admin-table.admin-events-table {
+    width: 100%;
+    min-width: 980px !important;
+    table-layout: fixed;
+}
+
+.admin-table.admin-events-table th,
+.admin-table.admin-events-table td {
+    padding: 12px 11px;
+    border-bottom: 1px solid #edf0f3;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.admin-table.admin-events-table th {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    color: #445064;
+    white-space: nowrap;
+}
+
+.admin-table.admin-events-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-table.admin-events-table th:nth-child(1) { width: 17%; }
+.admin-table.admin-events-table th:nth-child(2) { width: 26%; }
+.admin-table.admin-events-table th:nth-child(3) { width: 11%; }
+.admin-table.admin-events-table th:nth-child(4) { width: 20%; }
+.admin-table.admin-events-table th:nth-child(5) { width: 15%; }
+.admin-table.admin-events-table th:nth-child(6) { width: 11%; }
+
+.admin-events-table .admin-event-title {
+    font-weight: 700;
+    color: #293950;
+}
+
+.admin-events-table .admin-event-date {
+    white-space: nowrap;
+}
+
+.admin-events-table .admin-event-title,
+.admin-events-table .admin-event-venue,
+.admin-events-table td:nth-child(5) {
+    overflow-wrap: anywhere;
+}
+
+.admin-event-description summary {
+    position: relative;
+    padding-left: 12px;
+    color: #596579;
+    cursor: pointer;
+    list-style: none;
+}
+
+.admin-event-description summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-event-description summary::before {
+    position: absolute;
+    left: 0;
+    content: '▸';
+}
+
+.admin-event-description[open] summary::before {
+    content: '▾';
+}
+
+.admin-event-description summary span {
+    display: -webkit-box;
+    overflow: hidden;
+    max-height: 2.8em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.admin-event-description[open] summary span {
+    display: block;
+    max-height: none;
+}
+
+.admin-event-status {
+    display: inline-flex;
+    align-items: center;
+    min-height: 23px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #eef1f4;
+    color: #5c6673;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.admin-event-status-published { background: #e8f5ec; color: #276943; }
+.admin-event-status-draft { background: #eef1f4; color: #606b77; }
+.admin-event-status-cancelled { background: #faecee; color: #a24b52; }
+.admin-event-status-completed { background: #e9f1fc; color: #365b86; }

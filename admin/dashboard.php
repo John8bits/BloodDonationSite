@@ -762,8 +762,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                             type="hidden" name="post_id" value="<?= (int) $report['post_id'] ?>"><input
                                             type="hidden" name="reporter_id" value="<?= (int) $report['reporter_id'] ?>"><input
                                             name="reason" maxlength="255" placeholder="Review reason" required><button
-                                            name="action" value="dismiss" class="admin-button secondary">Dismiss</button><button
-                                            name="action" value="delete" class="admin-button danger">Remove post</button>
+                                            name="action" value="dismiss" class="admin-button secondary">Dismiss</button><?php if ($report['post_type'] !== 'event'): ?><button
+                                            name="action" value="delete" class="admin-button danger">Remove post</button><?php endif; ?>
                                     </form>
                                 </td>
                             </tr><?php endforeach; ?>
@@ -820,35 +820,26 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     <code>database_sql/blife_admin_modules_migration.sql</code>.
                 </div>
             <?php else: ?>
-<div class="admin-table-wrapper">
-                    <table class="admin-table">
+                <div class="admin-table-wrapper admin-events-table-wrapper">
+                    <table class="admin-table admin-events-table">
                         <thead>
                             <tr>
-                                <th>Event</th>
-                                <th>Date / Venue</th>
+                                <th>Event title</th>
+                                <th>Description</th>
+                                <th>Date</th>
+                                <th>Venue</th>
                                 <th>Organizer</th>
                                 <th>Status</th>
-                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody><?php foreach ($rows as $event): ?>
                                 <tr>
-                                    <td><?= admin_h($event['event_title']) ?><br><small><?= admin_h($event['content']) ?></small>
-                                    </td>
-                                    <td><?= admin_h($event['event_date']) ?><br><?= admin_h($event['venue'] . ', ' . $event['event_city']) ?>
-                                    </td>
-                                    <td><?= admin_h($event['organizer']) ?></td>
-                                    <td><?= admin_h($event['event_status']) ?></td>
-                                    <td><div class="admin-event-row-actions"><form method="post" action="action.php" class="admin-inline-form event-status-form"><input
-                                                type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input
-                                                type="hidden" name="action" value="event_status"><input type="hidden" name="post_id"
-                                                value="<?= (int) $event['id'] ?>"><select name="status">
-                                                <option value="published" <?= $event['event_status'] === 'published' ? 'selected' : '' ?>>Publish</option>
-                                                <option value="draft" <?= $event['event_status'] === 'draft' ? 'selected' : '' ?>>Unpublish</option>
-                                                <option value="cancelled" <?= $event['event_status'] === 'cancelled' ? 'selected' : '' ?>>Cancel</option>
-                                                <option value="completed" <?= $event['event_status'] === 'completed' ? 'selected' : '' ?>>Complete</option>
-                                            </select><button class="admin-button" type="submit">Update</button></form></div>
-                                    </td>
+                                    <td class="admin-event-title"><?= admin_h($event['event_title'] ?: 'Untitled event') ?></td>
+                                    <td><details class="admin-event-description"><summary aria-label="Toggle full event description"><span><?= admin_h($event['content']) ?></span></summary></details></td>
+                                    <td class="admin-event-date"><?= !empty($event['event_date']) ? admin_h(date('M j, Y', strtotime($event['event_date']))) : '—' ?></td>
+                                    <td class="admin-event-venue"><?= admin_h(trim($event['venue'] . ($event['event_city'] !== '' ? ', ' . $event['event_city'] : ''))) ?></td>
+                                    <td><?= admin_h($event['organizer'] !== '' ? $event['organizer'] : (trim($event['fname'] . ' ' . $event['lname']) ?: '—')) ?></td>
+                                    <td><span class="admin-event-status admin-event-status-<?= admin_h($event['event_status']) ?>"><?= admin_h(ucfirst($event['event_status'])) ?></span></td>
                                 </tr><?php endforeach; ?>
                         </tbody>
                     </table><?php if (!$rows): ?>
@@ -1027,10 +1018,6 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         document.querySelectorAll('.report-review-form').forEach((form) => form.addEventListener('submit', (event) => {
             if (event.submitter && event.submitter.value === 'delete' &&
                 !window.confirm('Remove this post and its related comments? This cannot be undone.')) event.preventDefault();
-        }));
-        document.querySelectorAll('.event-status-form').forEach((form) => form.addEventListener('submit', (event) => {
-            if (form.elements.status.value === 'cancelled' &&
-                !window.confirm('Cancel this donation event announcement?')) event.preventDefault();
         }));
         document.querySelectorAll('form[data-admin-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
             if (form.dataset.confirmed === 'true') return;
