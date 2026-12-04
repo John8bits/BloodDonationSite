@@ -2445,3 +2445,160 @@ table.admin-table th {
         width: 100%;
     }
 }
+
+/* Compact Clinics & Blood Banks page */
+.admin-page-header.clinic-management-header {
+    min-height: 56px;
+    margin-bottom: 12px;
+}
+
+.clinic-filter-form {
+    grid-template-columns: minmax(220px, 1.5fr) minmax(145px, .75fr) minmax(145px, .75fr) auto;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.clinic-filter-form input,
+.clinic-filter-form select {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 11px;
+    font-size: 13px;
+}
+
+.clinic-filter-form button {
+    min-height: 40px;
+    padding: 8px 14px;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.clinic-record {
+    margin-bottom: 12px;
+    padding: 16px 18px;
+}
+
+.clinic-record > header {
+    gap: 8px 12px;
+    margin-bottom: 12px;
+}
+
+.clinic-record > header h2 {
+    gap: 6px;
+    margin-bottom: 3px;
+    line-height: 1.35;
+}
+
+.clinic-record > header p {
+    line-height: 1.4;
+    font-size: 12px;
+}
+
+.clinic-record .clinic-verified {
+    padding: 3px 7px;
+    font-size: 11px;
+}
+
+.clinic-record > header .clinic-status {
+    justify-self: end;
+    padding: 5px 9px;
+    font-size: 11px;
+}
+
+.clinic-record > header .clinic-edit-trigger {
+    min-height: 34px;
+    padding: 7px 11px;
+    font-size: 12px;
+}
+
+.clinic-record .clinic-details-grid {
+    gap: 8px 18px;
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.clinic-record .clinic-details-grid > div {
+    grid-template-columns: minmax(100px, 130px) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.clinic-record .clinic-details-grid dd {
+    overflow-wrap: anywhere;
+}
+
+.clinic-record .clinic-admin-actions {
+    padding-top: 10px;
+}
+
+.clinic-record .clinic-admin-actions h3 {
+    margin-bottom: 8px;
+    font-size: 12px;
+}
+
+.clinic-record .clinic-admin-actions-row {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.clinic-record .clinic-admin-actions-row .admin-inline-form,
+.clinic-record .clinic-admin-actions-row .admin-inline-form .admin-button {
+    width: auto;
+}
+
+.clinic-record .clinic-admin-actions-row .admin-button {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 11px;
+}
+
+@media (max-width: 1050px) {
+    .clinic-filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .clinic-filter-form input[name="q"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 700px) {
+    .clinic-record .clinic-details-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .clinic-record .clinic-details-grid .clinic-detail-description {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 560px) {
+    .admin-page-header.clinic-management-header {
+        min-height: 48px;
+        margin-bottom: 10px;
+    }
+
+    .clinic-filter-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .clinic-filter-form input[name="q"] {
+        grid-column: auto;
+    }
+
+    .clinic-record {
+        padding: 14px;
+    }
+
+    .clinic-record .clinic-details-grid > div {
+        grid-template-columns: minmax(90px, 118px) minmax(0, 1fr);
+    }
+}
