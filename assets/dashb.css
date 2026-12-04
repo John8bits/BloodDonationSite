@@ -1936,56 +1936,63 @@ table.admin-table th {
     overflow-wrap: anywhere;
 }
 
-.admin-posts-table details summary {
-    position: relative;
+.admin-post-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+}
+
+.admin-post-content {
     display: -webkit-box;
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
-    max-height: 2.8em;
-    padding-left: 20px;
     color: #25364d;
-    font-weight: 650;
-    cursor: pointer;
     line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }
 
-.admin-posts-table details summary::-webkit-details-marker {
-    display: none;
-}
-
-.admin-posts-table details summary::marker {
-    content: "";
-}
-
-.admin-posts-table details summary::before {
-    position: absolute;
-    left: 0;
-    top: 0;
-    color: #d62839;
-    content: "+";
-    font-weight: 700;
-}
-
-.admin-posts-table details[open] summary::before {
-    content: "−";
-}
-
-.admin-posts-table details[open] summary {
+.admin-post-content.is-expanded {
     display: block;
     overflow: visible;
-    max-height: none;
     -webkit-line-clamp: unset;
 }
 
-.admin-posts-table details p {
-    margin: 10px 0 0;
-    padding: 10px 12px;
-    border-left: 3px solid #f2b7bd;
-    border-radius: 0 8px 8px 0;
-    background: #fff8f8;
-    color: #596579;
-    overflow-wrap: anywhere;
+.admin-post-expand {
+    display: inline-flex;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #d62839;
+    cursor: pointer;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.admin-post-expand[hidden] {
+    display: none;
+}
+
+.admin-post-expand:hover,
+.admin-post-expand:focus-visible {
+    background: #fff0f1;
+}
+
+.admin-post-expand:focus-visible {
+    outline: 2px solid #d62839;
+    outline-offset: 2px;
 }
 
 .admin-post-type-badge {

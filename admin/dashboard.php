@@ -704,12 +704,10 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                         $postPreview = function_exists('mb_strimwidth') ? mb_strimwidth($postPreview, 0, 140, '…') : (strlen($postPreview) > 140 ? substr($postPreview, 0, 140) . '…' : $postPreview); ?>
                             <tr>
                                 <td>
-                                    <details>
-                                        <summary>
-                                            <?= admin_h($postPreview) ?>
-                                        </summary>
-                                        <p><?= nl2br(admin_h($post['content'])) ?></p>
-                                    </details>
+                                    <div class="admin-post-cell">
+                                        <div class="admin-post-content" id="admin-post-content-<?= (int) $post['id'] ?>"><?= admin_h((string) $post['content']) ?></div>
+                                        <button type="button" class="admin-post-expand" aria-controls="admin-post-content-<?= (int) $post['id'] ?>" aria-expanded="false" aria-label="Expand post content" hidden><span aria-hidden="true">+</span></button>
+                                    </div>
                                 </td>
                                 <td><strong><?= admin_h(trim($post['fname'] . ' ' . $post['lname'])) ?></strong></td>
                                 <td><span class="admin-post-type-badge <?= admin_h($post['post_type']) ?>"><?= admin_h(ucwords(str_replace('_', ' ', $post['post_type']))) ?></span></td>
@@ -978,6 +976,44 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         document.querySelectorAll('.confirm-delete').forEach((form) => form.addEventListener('submit', (event) => {
             if (!window.confirm('Remove this record? This action cannot be undone.')) event.preventDefault();
         }));
+        const postTable = document.querySelector('.admin-posts-table');
+        if (postTable) {
+            const postCells = [...postTable.querySelectorAll('.admin-post-cell')];
+            const updatePostOverflow = () => {
+                postCells.forEach((cell) => {
+                    const content = cell.querySelector('.admin-post-content');
+                    const button = cell.querySelector('.admin-post-expand');
+                    const wasExpanded = content.classList.contains('is-expanded');
+                    content.classList.remove('is-expanded');
+                    button.hidden = true;
+                    const overflows = content.scrollHeight > content.clientHeight + 1 || content.scrollWidth > content.clientWidth + 1;
+                    button.hidden = !overflows;
+                    content.classList.toggle('is-expanded', overflows && wasExpanded);
+                    button.setAttribute('aria-expanded', String(overflows && wasExpanded));
+                    button.setAttribute('aria-label', overflows && wasExpanded ? 'Collapse post content' : 'Expand post content');
+                    button.querySelector('span').textContent = overflows && wasExpanded ? '−' : '+';
+                });
+            };
+            postCells.forEach((cell) => cell.querySelector('.admin-post-expand').addEventListener('click', (event) => {
+                const button = event.currentTarget;
+                const content = cell.querySelector('.admin-post-content');
+                const expanded = content.classList.toggle('is-expanded');
+                button.setAttribute('aria-expanded', String(expanded));
+                button.setAttribute('aria-label', expanded ? 'Collapse post content' : 'Expand post content');
+                button.querySelector('span').textContent = expanded ? '−' : '+';
+            }));
+            updatePostOverflow();
+            if (window.ResizeObserver) {
+                let measuredWidth = postTable.getBoundingClientRect().width;
+                new ResizeObserver(() => {
+                    const width = postTable.getBoundingClientRect().width;
+                    if (Math.abs(width - measuredWidth) < 0.5) return;
+                    measuredWidth = width;
+                    updatePostOverflow();
+                }).observe(postTable);
+            } else window.addEventListener('resize', updatePostOverflow);
+            document.fonts?.ready.then(updatePostOverflow);
+        }
         document.querySelectorAll('.request-removal-form').forEach((form) => form.addEventListener('submit', (event) => {
             event.preventDefault();
             if (form.dataset.submitting === 'true') return;
