@@ -216,19 +216,19 @@ $steps = [
 <dialog class="auth-dialog" id="signinDialog" aria-labelledby="signinDialogTitle">
     <div class="auth-dialog-shell">
         <header class="auth-dialog-header">
-            <img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="68" height="68">
+            <div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170" height="136"></div>
             <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Sign In">&times;</button>
         </header>
         <div class="auth-dialog-body">
             <h2 id="signinDialogTitle">Sign In</h2>
-            <p class="auth-dialog-intro">Welcome back to BLife PH.</p>
+            <p class="auth-dialog-intro">Enter your account credentials to continue.</p>
             <div class="auth-form-message" id="loginMessage" role="alert" aria-live="polite"></div>
             <form action="login_process.php" method="post" id="loginForm" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-                <label class="auth-field" for="login"><span>Email Address</span><input id="login" name="login" type="email" autocomplete="username" required placeholder="Enter your email address"></label>
+                <div class="auth-field"><label for="login">Email Address</label><div class="auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="login" name="login" type="email" autocomplete="username" required placeholder="Enter your email address"></div></div>
                 <div class="auth-field-heading"><label for="password">Password</label><a href="<?= !empty($siteSettings['support_email']) ? 'mailto:' . htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') . '?subject=BLife%20PH%20password%20help' : '#contact' ?>" <?= empty($siteSettings['support_email']) ? 'data-forgot-help' : '' ?>>Forgot Password?</a></div>
-                <div class="auth-password"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"><button type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>
-                <button class="btn btn-primary auth-submit" type="submit" id="loginButton">Sign In</button>
+                <div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div>
+                <button class="btn btn-primary auth-submit" type="submit" id="loginButton">Sign In <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
             </form>
             <p class="auth-dialog-switch">Don't have an account? <a href="register.php" data-auth-switch="register">Register</a></p>
         </div>
