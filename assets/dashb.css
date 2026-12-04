@@ -2771,21 +2771,38 @@ table.admin-table th {
 }
 
 /* Read-only Donation Events table */
-.admin-events-table-wrapper {
+.admin-main.admin-events-main {
+    height: auto;
+    max-height: 100vh;
+    max-height: 100dvh;
+    align-self: flex-start;
+    padding-bottom: 18px;
+}
+
+.admin-page-header.admin-events-header {
+    min-height: 56px;
     margin-bottom: 12px;
+}
+
+.admin-events-table-wrapper {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
     border: 1px solid #e6eaf0;
     box-shadow: 0 4px 14px rgba(32, 45, 64, .04);
 }
 
 .admin-table.admin-events-table {
     width: 100%;
-    min-width: 980px !important;
+    min-width: 880px !important;
     table-layout: fixed;
 }
 
 .admin-table.admin-events-table th,
 .admin-table.admin-events-table td {
-    padding: 12px 11px;
+    padding: 10px;
     border-bottom: 1px solid #edf0f3;
     vertical-align: middle;
     font-size: 13px;
@@ -2793,8 +2810,8 @@ table.admin-table th {
 }
 
 .admin-table.admin-events-table th {
-    padding-top: 11px;
-    padding-bottom: 11px;
+    padding-top: 10px;
+    padding-bottom: 10px;
     color: #445064;
     white-space: nowrap;
 }
@@ -2803,12 +2820,16 @@ table.admin-table th {
     border-bottom: 0;
 }
 
-.admin-table.admin-events-table th:nth-child(1) { width: 17%; }
-.admin-table.admin-events-table th:nth-child(2) { width: 26%; }
-.admin-table.admin-events-table th:nth-child(3) { width: 11%; }
+.admin-table.admin-events-table th:nth-child(1) { width: 16%; }
+.admin-table.admin-events-table th:nth-child(2) { width: 25%; }
+.admin-table.admin-events-table th:nth-child(3) { width: 12%; }
 .admin-table.admin-events-table th:nth-child(4) { width: 20%; }
 .admin-table.admin-events-table th:nth-child(5) { width: 15%; }
-.admin-table.admin-events-table th:nth-child(6) { width: 11%; }
+.admin-table.admin-events-table th:nth-child(6) { width: 12%; }
+
+.admin-events-table-wrapper .empty-state {
+    padding: 18px;
+}
 
 .admin-events-table .admin-event-title {
     font-weight: 700;
@@ -2879,3 +2900,10 @@ table.admin-table th {
 .admin-event-status-draft { background: #eef1f4; color: #606b77; }
 .admin-event-status-cancelled { background: #faecee; color: #a24b52; }
 .admin-event-status-completed { background: #e9f1fc; color: #365b86; }
+
+@media (max-width: 560px) {
+    .admin-page-header.admin-events-header {
+        min-height: 48px;
+        margin-bottom: 10px;
+    }
+}

@@ -518,8 +518,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             <span><?= admin_h($adminName ?: 'Administrator') ?></span><small>Administrator</small>
         </div>
     </aside>
-    <main class="admin-main">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?>">
+    <main class="admin-main<?= $currentPage === 'events' ? ' admin-events-main' : '' ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
