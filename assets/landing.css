@@ -277,6 +277,16 @@ button:focus-visible {
   background: transparent;
 }
 
+.nav-actions .btn-quiet[data-auth-open="signin"]:hover {
+  color: var(--red-dark);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: none;
+}
+
 .btn-small {
   min-height: 42px;
   padding-inline: 16px;
