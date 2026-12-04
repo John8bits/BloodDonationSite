@@ -172,8 +172,7 @@ button {
   color: var(--red-dark);
 }
 
-.nav-link.active::after,
-.nav-link:hover::after {
+.nav-link.active::after {
   transform: scaleX(1);
 }
 
