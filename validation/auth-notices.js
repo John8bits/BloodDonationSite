@@ -47,7 +47,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (confirmed) {
             link.dataset.logoutConfirmed = "true";
-            window.location.assign(targetUrl.href);
+            window.location.replace(targetUrl.href);
         }
     });
+});
+
+window.addEventListener("pageshow", function (event) {
+    if (event.persisted) window.location.reload();
 });

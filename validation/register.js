@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
     const confirmPasswordInput = document.getElementById("confirm_password");
+    const bloodTypeInput = document.getElementById("blood_type");
+    const termsInput = registerForm ? registerForm.querySelector('input[name="accept_terms"]') : null;
     const registerMessage = document.getElementById("registerMessage");
 
     if (!registerForm || !registerButton) {
@@ -33,6 +35,13 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        if (!bloodTypeInput || !bloodTypeInput.value) {
+            event.preventDefault();
+            registerMessage.textContent = "Please select your blood type.";
+            registerMessage.className = "form-message error-message";
+            return;
+        }
+
         if (password.length < 8) {
             event.preventDefault();
             if (registerMessage) {
@@ -48,10 +57,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 registerMessage.textContent = "Passwords do not match.";
                 registerMessage.className = "form-message error-message";
             }
+            return;
+        }
+
+        if (!termsInput || !termsInput.checked) {
+            event.preventDefault();
+            registerMessage.textContent = "Please accept the Terms and Conditions.";
+            registerMessage.className = "form-message error-message";
         }
     });
 
-    [emailInput, passwordInput, confirmPasswordInput].forEach(function (input) {
+    [emailInput, passwordInput, confirmPasswordInput, bloodTypeInput, termsInput].forEach(function (input) {
         if (!input) {
             return;
         }

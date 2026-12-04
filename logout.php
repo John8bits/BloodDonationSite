@@ -17,9 +17,23 @@
         }
     }
     $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $cookie = session_get_cookie_params();
+        $expiredCookie = [
+            'expires' => time() - 3600,
+            'path' => $cookie['path'] ?: '/',
+            'secure' => (bool) $cookie['secure'],
+            'httponly' => (bool) $cookie['httponly']
+        ];
+        if (!empty($cookie['domain'])) $expiredCookie['domain'] = $cookie['domain'];
+        if (!empty($cookie['samesite'])) $expiredCookie['samesite'] = $cookie['samesite'];
+        setcookie(session_name(), '', $expiredCookie);
+    }
     session_destroy();
 
-    header("Location: login.php");
+    header('Cache-Control: no-store, no-cache, must-revalidate, private');
+    header('Pragma: no-cache');
+    header('Location: index.php');
     exit;
 
 ?>

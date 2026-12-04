@@ -64,6 +64,17 @@ unset($_SESSION['register_old']);
                 </div>
 
                 <div class="form-group">
+                    <label for="blood_type">Blood type</label>
+                    <select id="blood_type" name="blood_type" required>
+                        <option value="">Select blood type</option>
+                        <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType): ?>
+                            <option value="<?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?>" <?= ($old['blood_type'] ?? '') === $bloodType ? 'selected' : '' ?>><?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errors['blood_type'])): ?><small class="field-error"><?= htmlspecialchars($errors['blood_type'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
+                </div>
+
+                <div class="form-group">
                     <label for="password">Password</label>
                     <div class="input-wrapper">
                         <img src="images/padlock.png" alt="Password icon">
@@ -95,6 +106,8 @@ unset($_SESSION['register_old']);
                     <?php endif; ?>
                 </div>
 
+                <div class="terms"><input id="register_accept_terms" type="checkbox" name="accept_terms" value="1" required><span><label for="register_accept_terms">I agree to the</label> <a href="terms.php" target="_blank" rel="noopener">Terms and Conditions</a>.</span></div>
+                <?php if (isset($errors['accept_terms'])): ?><small class="field-error"><?= htmlspecialchars($errors['accept_terms'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
                 <button type="submit" class="btn" id="registerButton">Register</button>
             </form>
 

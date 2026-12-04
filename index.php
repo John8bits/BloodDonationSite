@@ -3,6 +3,10 @@ session_start();
 require_once __DIR__ . '/config/auth.php';
 require_once __DIR__ . '/includes/platform_settings.php';
 
+if (!isset($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $siteSettings = blife_public_settings();
 $siteName = trim((string) ($siteSettings['platform_name'] ?? '')) ?: 'BLife PH';
 $siteDescription = trim((string) ($siteSettings['platform_info'] ?? '')) ?: 'A community platform for blood requests, donation offers, and connection.';
@@ -97,8 +101,8 @@ $steps = [
                 <?php if ($isLoggedIn): ?>
                     <a class="btn btn-quiet" href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dashboardLabel, ENT_QUOTES, 'UTF-8') ?></a>
                 <?php else: ?>
-                    <a class="btn btn-quiet" href="login.php">Sign In</a>
-                    <a class="btn btn-primary btn-small" href="register.php">Get Started <?= landing_icon('arrow') ?></a>
+                    <a class="btn btn-quiet" href="login.php" data-auth-open="signin">Sign In</a>
+                    <a class="btn btn-primary btn-small" href="register.php" data-auth-open="register">Get Started <?= landing_icon('arrow') ?></a>
                 <?php endif; ?>
             </div>
         </nav>
@@ -208,6 +212,54 @@ $steps = [
     <div class="legal-dialog-body"><?php if (trim((string) ($siteSettings['terms_conditions'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['terms_conditions'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/terms_content.php'; endif; ?></div>
     <footer class="legal-dialog-footer"><span>Updated <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></span><button type="button" class="btn btn-primary btn-small" data-policy-dialog-close>Close</button></footer>
 </dialog>
+<?php if (!$isLoggedIn): ?>
+<dialog class="auth-dialog" id="signinDialog" aria-labelledby="signinDialogTitle">
+    <div class="auth-dialog-shell">
+        <header class="auth-dialog-header">
+            <img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="68" height="68">
+            <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Sign In">&times;</button>
+        </header>
+        <div class="auth-dialog-body">
+            <h2 id="signinDialogTitle">Sign In</h2>
+            <p class="auth-dialog-intro">Welcome back to BLife PH.</p>
+            <div class="auth-form-message" id="loginMessage" role="alert" aria-live="polite"></div>
+            <form action="login_process.php" method="post" id="loginForm" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                <label class="auth-field" for="login"><span>Email Address</span><input id="login" name="login" type="email" autocomplete="username" required placeholder="Enter your email address"></label>
+                <div class="auth-field-heading"><label for="password">Password</label><a href="<?= !empty($siteSettings['support_email']) ? 'mailto:' . htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') . '?subject=BLife%20PH%20password%20help' : '#contact' ?>" <?= empty($siteSettings['support_email']) ? 'data-forgot-help' : '' ?>>Forgot Password?</a></div>
+                <div class="auth-password"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password"><button type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>
+                <button class="btn btn-primary auth-submit" type="submit" id="loginButton">Sign In</button>
+            </form>
+            <p class="auth-dialog-switch">Don't have an account? <a href="register.php" data-auth-switch="register">Register</a></p>
+        </div>
+    </div>
+</dialog>
+<dialog class="auth-dialog" id="registerDialog" aria-labelledby="registerDialogTitle">
+    <div class="auth-dialog-shell">
+        <header class="auth-dialog-header">
+            <img src="images/BlifePH_no_bg.png" alt="<?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?>" width="68" height="68">
+            <button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Register">&times;</button>
+        </header>
+        <div class="auth-dialog-body">
+            <h2 id="registerDialogTitle">Create Account</h2>
+            <p class="auth-dialog-intro">Join the BLife PH community.</p>
+            <div class="auth-form-message" id="registerMessage" role="alert" aria-live="polite" hidden></div>
+            <form action="register_process.php" method="post" id="registerForm" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                <label class="auth-field" for="email"><span>Email Address</span><input id="email" name="email" type="email" maxlength="255" autocomplete="email" required placeholder="Enter your email address"></label>
+                <label class="auth-field" for="blood_type"><span>Blood Type</span><select id="blood_type" name="blood_type" required><option value="">Select blood type</option><?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bloodType): ?><option value="<?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($bloodType, ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?></select></label>
+                <div class="auth-field"><label for="register_password">Password</label><div class="auth-password"><input id="register_password" name="password" type="password" autocomplete="new-password" required placeholder="Create a password"><button type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div></div>
+                <div class="auth-field"><label for="register_confirm_password">Confirm Password</label><div class="auth-password"><input id="register_confirm_password" name="confirm_password" type="password" autocomplete="new-password" required placeholder="Confirm your password"><button type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div></div>
+                <div class="auth-terms"><input id="modal_accept_terms" type="checkbox" name="accept_terms" value="1" required><span><label for="modal_accept_terms">I agree to the</label> <a href="terms.php" data-policy-dialog-open="termsDialog">Terms and Conditions</a>.</span></div>
+                <button class="btn btn-primary auth-submit" type="submit" id="registerButton">Register</button>
+            </form>
+            <p class="auth-dialog-switch">Already have an account? <a href="login.php" data-auth-switch="signin">Sign In</a></p>
+        </div>
+    </div>
+</dialog>
+<script src="validation/login.js" defer></script>
+<script src="assets/landing-auth.js" defer></script>
+<?php endif; ?>
 <script src="assets/landing.js" defer></script>
 </body>
 </html>

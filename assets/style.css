@@ -178,6 +178,23 @@ body {
         0 0 0 3px rgba(164, 18, 20, 0.12);
 }
 
+.register-container .form-group select {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    background: #fafafa;
+    color: #333;
+    font: inherit;
+}
+
+.register-container .form-group select:focus {
+    outline: none;
+    border-color: #A41214;
+    box-shadow: 0 0 0 3px rgba(164, 18, 20, .12);
+}
+
 .input-wrapper input.password-input {
     padding-right: 50px;
 }

@@ -115,8 +115,15 @@ function consume_login_success_flash(): bool
     return true;
 }
 
+function prevent_authenticated_page_cache(): void
+{
+    header('Cache-Control: no-store, no-cache, must-revalidate, private');
+    header('Pragma: no-cache');
+}
+
 function require_clinic(string $loginPath = '../login.php', string $userHomePath = '../dashboard/dashboard.php'): void
 {
+    prevent_authenticated_page_cache();
     if (!is_logged_in()) {
         header('Location: ' . $loginPath);
         exit;
@@ -133,6 +140,7 @@ function require_clinic(string $loginPath = '../login.php', string $userHomePath
  */
 function require_login(string $loginPath = 'login.php'): void
 {
+    prevent_authenticated_page_cache();
     if (!is_logged_in()) {
         header("Location: " . $loginPath);
         exit;
@@ -147,6 +155,7 @@ function require_login(string $loginPath = 'login.php'): void
  */
 function require_admin(string $loginPath = '../login.php', string $userHomePath = '../dashboard/dashboard.php'): void
 {
+    prevent_authenticated_page_cache();
     if (!is_logged_in()) {
         header("Location: " . $loginPath);
         exit;

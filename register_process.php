@@ -4,6 +4,22 @@ session_start();
 require_once __DIR__ . "/config/database.php";
 require_once __DIR__ . "/config/auth.php";
 
+$isAjaxRegistration = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+function finish_registration(bool $success, array $errors = []): void
+{
+    global $isAjaxRegistration;
+    if ($isAjaxRegistration) {
+        unset($_SESSION['register_errors'], $_SESSION['register_old']);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        http_response_code($success ? 200 : 422);
+        echo json_encode(['success' => $success, 'errors' => $errors]);
+    } else {
+        header('Location: ' . ($success ? 'login.php?registered=1' : 'register.php'));
+    }
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: register.php");
     exit;
@@ -12,19 +28,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if (
     !isset($_POST['csrf_token']) ||
     !isset($_SESSION['csrf_token']) ||
+    !is_string($_POST['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
     $_SESSION['register_errors'] = ['general' => 'Invalid request.'];
-    header("Location: register.php");
-    exit;
+    finish_registration(false, $_SESSION['register_errors']);
 }
 
-$email = trim($_POST['email'] ?? '');
-$password = $_POST['password'] ?? '';
-$confirmPassword = $_POST['confirm_password'] ?? '';
+$email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+$confirmPassword = is_string($_POST['confirm_password'] ?? null) ? $_POST['confirm_password'] : '';
+$bloodType = is_string($_POST['blood_type'] ?? null) ? trim($_POST['blood_type']) : '';
+$acceptedTerms = ($_POST['accept_terms'] ?? '') === '1';
 
 $_SESSION['register_old'] = [
-    'email' => $email
+    'email' => $email,
+    'blood_type' => $bloodType
 ];
 
 $errors = [];
@@ -56,10 +75,16 @@ if ($confirmPassword === '') {
     $errors['confirm_password'] = 'Passwords do not match.';
 }
 
+if (!in_array($bloodType, ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true)) {
+    $errors['blood_type'] = 'Please select your blood type.';
+}
+if (!$acceptedTerms) {
+    $errors['accept_terms'] = 'Please accept the Terms and Conditions.';
+}
+
 if (!empty($errors)) {
     $_SESSION['register_errors'] = $errors;
-    header("Location: register.php");
-    exit;
+    finish_registration(false, $errors);
 }
 
 try {
@@ -70,8 +95,7 @@ try {
 
     if ($stmt->fetch()) {
         $_SESSION['register_errors'] = ['email' => 'This email address is already registered.'];
-        header("Location: register.php");
-        exit;
+        finish_registration(false, $_SESSION['register_errors']);
     }
 
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
@@ -85,7 +109,7 @@ try {
         ':fname' => '',
         ':lname' => '',
         ':email' => $email,
-        ':btype' => null,
+        ':btype' => $bloodType,
         ':phone' => '',
         ':password' => $hashedPassword
     ]);
@@ -93,8 +117,7 @@ try {
     unset($_SESSION['register_old']);
     unset($_SESSION['register_errors']);
 
-    header("Location: login.php?registered=1");
-    exit;
+    finish_registration(true);
 } catch (PDOException $e) {
     error_log($e->getMessage());
 
@@ -102,6 +125,5 @@ try {
         'general' => 'Something went wrong while creating your account.'
     ];
 
-    header("Location: register.php");
-    exit;
+    finish_registration(false, $_SESSION['register_errors']);
 }
