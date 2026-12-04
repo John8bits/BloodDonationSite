@@ -519,7 +519,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main<?= $currentPage === 'events' ? ' admin-events-main' : '' ?>">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?><?= $currentPage === 'reports' ? ' admin-reports-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -726,9 +726,11 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     <p class="empty-state">No community posts found.</p><?php endif; ?>
             </div>
         <?php elseif ($currentPage === 'reports'): ?>
-            <?php if ($contentModerationRules !== ''): ?><div class="admin-settings-note"><strong><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Content moderation rules</strong><br><?= nl2br(admin_h($contentModerationRules)) ?></div><?php endif; ?>
-            <div class="admin-table-wrapper">
-                <table class="admin-table">
+            <?php if ($contentModerationRules !== ''): ?><div class="admin-settings-note admin-reports-rules"><strong> Content moderation rules</strong><span><?= nl2br(admin_h($contentModerationRules)) ?></span></div><?php endif; ?>
+            <section class="admin-reports-section" aria-labelledby="reportedPostsHeading">
+                <h2 id="reportedPostsHeading">Reported Posts</h2>
+                <?php if ($rows): ?><div class="admin-table-wrapper admin-reports-table-wrapper">
+                <table class="admin-table admin-reports-table admin-reported-posts-table">
                     <thead>
                         <tr>
                             <th>Reported post</th>
@@ -739,7 +741,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                             <th>Review action</th>
                         </tr>
                     </thead>
-                    <tbody><?php foreach ($rows as $report): ?>
+                    <tbody><?php foreach ($rows as $report):
+                        $reportedTime = strtotime((string) $report['reported_at']); ?>
                             <tr>
                                 <td>
                                     <details>
@@ -752,7 +755,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                 <td><?= admin_h(trim($report['author_first'] . ' ' . $report['author_last'])) ?></td>
                                 <td><?= admin_h(trim($report['reporter_first'] . ' ' . $report['reporter_last'])) ?><br><small><?= admin_h($report['report_reason'] ?: 'No reason supplied') ?></small>
                                 </td>
-                                <td><?= admin_h($report['reported_at']) ?></td>
+                                <td><time class="admin-report-date" datetime="<?= admin_h($reportedTime ? date('c', $reportedTime) : (string) $report['reported_at']) ?>"><?= $reportedTime ? admin_h(date('M j, Y', $reportedTime)) : admin_h($report['reported_at']) ?><?php if ($reportedTime): ?><small><?= admin_h(date('g:i A', $reportedTime)) ?></small><?php endif; ?></time></td>
                                 <td><?= (int) $report['report_count'] ?>
                                     reports<br><small><?= (int) $report['author_report_count'] ?> on this author</small></td>
                                 <td>
@@ -767,18 +770,18 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                 </td>
                             </tr><?php endforeach; ?>
                     </tbody>
-                </table><?php if (!$rows): ?>
-                    <p class="empty-state">No posts are awaiting report review.</p><?php endif; ?>
-            </div>
-            <section class="admin-panel">
-                <h2>Reported private messages</h2>
+                </table>
+                </div><?php else: ?><p class="empty-state admin-report-empty">No reported posts to review.</p><?php endif; ?>
+            </section>
+            <section class="admin-reports-section" aria-labelledby="reportedMessagesHeading">
+                <h2 id="reportedMessagesHeading">Reported Private Messages</h2>
                 <?php if (!$schema['message_reports']): ?>
                     <p class="admin-alert info">Message reports are unavailable until
                         <code>database_sql/messages_inbox_migration.sql</code> is applied.
                     </p>
                 <?php else: ?>
-                    <div class="admin-table-wrapper">
-                        <table class="admin-table">
+                    <?php if ($messageReportRows): ?><div class="admin-table-wrapper admin-reports-table-wrapper">
+                        <table class="admin-table admin-reports-table admin-reported-messages-table">
                             <thead>
                                 <tr>
                                     <th>Message / sender</th>
@@ -789,15 +792,16 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($messageReportRows as $report): ?>
+                                <?php foreach ($messageReportRows as $report):
+                                    $reportedTime = strtotime((string) $report['created_at']); ?>
                                     <tr>
                                         <td><strong><?= admin_h($report['message_type'] === 'donation_offer' ? 'Donation offer' : 'Blood request') ?></strong><br><?= nl2br(admin_h($report['reported_message'] ?: '[Message no longer available]')) ?><br><small>From
                                                 <?= admin_h(trim($report['sender_first'] . ' ' . $report['sender_last']) ?: 'Former member') ?></small>
                                         </td>
                                         <td><?= admin_h(trim($report['reporter_first'] . ' ' . $report['reporter_last']) ?: 'Former member') ?><br><small><?= admin_h($report['reason']) ?></small>
                                         </td>
-                                        <td><?= admin_h($report['created_at']) ?></td>
-                                        <td><?= admin_h(ucfirst($report['status'])) ?></td>
+                                        <td><time class="admin-report-date" datetime="<?= admin_h($reportedTime ? date('c', $reportedTime) : (string) $report['created_at']) ?>"><?= $reportedTime ? admin_h(date('M j, Y', $reportedTime)) : admin_h($report['created_at']) ?><?php if ($reportedTime): ?><small><?= admin_h(date('g:i A', $reportedTime)) ?></small><?php endif; ?></time></td>
+                                        <td><span class="admin-report-status admin-report-status-<?= admin_h($report['status']) ?>"><?= admin_h(ucfirst($report['status'])) ?></span></td>
                                         <td><?php if ($report['status'] === 'pending'): ?>
                                                 <form method="post" action="action.php"><input type="hidden" name="csrf_token"
                                                         value="<?= admin_h($csrfToken) ?>"><input type="hidden" name="action"
@@ -808,9 +812,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
-                        </table><?php if (!$messageReportRows): ?>
-                            <p class="empty-state">No private messages have been reported.</p><?php endif; ?>
-                    </div>
+                        </table>
+                    </div><?php else: ?><p class="empty-state admin-report-empty">No reported messages to review.</p><?php endif; ?>
                 <?php endif; ?>
             </section>
         <?php elseif ($currentPage === 'events'): ?>
