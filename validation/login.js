@@ -8,12 +8,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const passwordInput = document.getElementById("password");
 
     const loginMessage = document.getElementById("loginMessage");
+    let loginPending = false;
 
 
     // Submit event
     async function handleLoginSubmit(event) {
 
         event.preventDefault();
+        if (loginPending) return;
+        loginPending = true;
 
         loginButton.disabled = true;
 
@@ -30,34 +33,31 @@ document.addEventListener("DOMContentLoaded", function () {
                 "login_process.php",
                 {
                     method: "POST",
-                    body: formData
+                    body: formData,
+                    credentials: "same-origin",
+                    cache: "no-store"
                 }
             );
 
 
             const result = await response.json();
 
-            if (result.success) {
-                if (window.Swal && typeof window.Swal.fire === "function") {
-                    const confirmation = await window.Swal.fire({
-                        icon: "success",
-                        title: "Login successful!",
-                        confirmButtonText: "OK",
-                        confirmButtonColor: "#c52234",
-                        allowOutsideClick: false,
-                        allowEscapeKey: false
-                    });
-                    if (!confirmation.isConfirmed) return;
-                } else {
-                    window.alert("Login successful!");
+            if (result.success === true) {
+                if (!response.ok || typeof result.redirect !== "string" || !result.redirect) {
+                    throw new Error("dashboard_unavailable");
                 }
-
-                window.location.assign(result.redirect);
+                const dashboardUrl = new URL(result.redirect, window.location.href);
+                if (dashboardUrl.origin !== window.location.origin ||
+                    !/(?:\/admin|\/clinic|\/dashboard)\/dashboard\.php$/.test(dashboardUrl.pathname)) {
+                    throw new Error("dashboard_unavailable");
+                }
+                window.location.replace(dashboardUrl.href);
                 return;
             }
 
             if (result.validation) {
 
+                loginPending = false;
                 loginButton.disabled = false;
 
                 if (result.errors.email) {
@@ -89,6 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
             loginButton.disabled = false;
+            loginPending = false;
 
 
         } catch (error) {
@@ -96,14 +97,16 @@ document.addEventListener("DOMContentLoaded", function () {
             console.error("Login error:", error);
 
 
-            loginMessage.textContent =
-                "Something went wrong. Please try again.";
+            loginMessage.textContent = error.message === "dashboard_unavailable"
+                ? "Your dashboard is unavailable right now. Please try again."
+                : "Something went wrong. Please try again.";
 
             loginMessage.className =
                 "form-message error-message";
 
 
             loginButton.disabled = false;
+            loginPending = false;
         }
     }
 

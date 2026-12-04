@@ -6,6 +6,7 @@ require_once __DIR__ . "/config/database.php";
 require_once __DIR__ . "/config/auth.php";
 
 header('Content-Type: application/json');
+header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
@@ -176,7 +177,9 @@ try {
     }
 
     // Login successful
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) {
+        throw new RuntimeException('Unable to establish a login session.');
+    }
 
     $_SESSION['user_id'] = $user['id'];
     $_SESSION['first_name'] = $user['fname'];
@@ -230,6 +233,12 @@ try {
                 ? 'dashboard/dashboard.php?page=profile&welcome=1'
                 : 'dashboard/dashboard.php'));
 
+    $_SESSION['login_success_flash'] = true;
+
+    if (!session_write_close()) {
+        throw new RuntimeException('Unable to save the login session.');
+    }
+
     echo json_encode([
         'success' => true,
         'message' => 'Login successful!',
@@ -239,9 +248,13 @@ try {
     exit;
 
 
-} catch (PDOException $e) {
+} catch (PDOException | RuntimeException $e) {
 
     error_log($e->getMessage());
+    if (session_status() === PHP_SESSION_ACTIVE && isset($_SESSION['user_id'])) {
+        $_SESSION = [];
+        session_destroy();
+    }
 
     echo json_encode([
         'success' => false,

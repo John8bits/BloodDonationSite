@@ -108,6 +108,13 @@ function role_home_path(string $fromRoot = ''): string
     return $fromRoot . 'dashboard/dashboard.php';
 }
 
+function consume_login_success_flash(): bool
+{
+    if (!is_logged_in() || empty($_SESSION['login_success_flash'])) return false;
+    unset($_SESSION['login_success_flash']);
+    return true;
+}
+
 function require_clinic(string $loginPath = '../login.php', string $userHomePath = '../dashboard/dashboard.php'): void
 {
     if (!is_logged_in()) {

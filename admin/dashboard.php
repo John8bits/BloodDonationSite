@@ -917,6 +917,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             </section>        <?php endif; ?>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <?php if (consume_login_success_flash()): ?><script>window.blifeLoginSuccess = true;</script><?php endif; ?>
     <script src="../validation/admin-clinic-location.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script>

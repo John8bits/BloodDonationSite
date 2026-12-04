@@ -1,4 +1,18 @@
 document.addEventListener("DOMContentLoaded", function () {
+    if (window.blifeLoginSuccess === true) {
+        if (window.Swal && typeof window.Swal.fire === "function") {
+            window.Swal.fire({
+                icon: "success",
+                title: "Login successful!",
+                confirmButtonText: "OK",
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            });
+        } else {
+            window.alert("Login successful!");
+        }
+    }
+
     document.addEventListener("click", async function (event) {
         const link = event.target.closest("a[href]");
         if (!link || link.dataset.logoutConfirmed === "true") return;
