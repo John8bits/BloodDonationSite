@@ -519,7 +519,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -634,7 +634,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             <?php if (!$schema['requests']): ?>
                 <div class="admin-alert info">Blood request tables are not installed. Apply the member panel migration first.
                 </div><?php else: ?>
-                <form class="admin-filter-form" method="get">
+                <form class="admin-filter-form request-filter-form" method="get">
                     <input type="hidden" name="page" value="requests"><input name="q" value="<?= admin_h($query) ?>"
                         placeholder="Search Requester"><select name="btype">
                         <option value="">Any blood type</option>
@@ -643,8 +643,8 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     </select>
                     <button>Filter requests</button>
                 </form>
-                <div class="admin-table-wrapper">
-                    <table class="admin-table">
+                <div class="admin-table-wrapper request-table-wrapper">
+                    <table class="admin-table request-management-table">
                         <thead>
                             <tr>
                                 <th>Request</th>
@@ -659,24 +659,25 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                         </thead>
                         <tbody>
                             <?php foreach ($rows as $request):
-                                $requestExpired = $request['status'] === 'open' && $request['needed_by'] < date('Y-m-d'); ?>
+                                $requestExpired = $request['status'] === 'open' && $request['needed_by'] < date('Y-m-d');
+                                $displayStatus = $requestExpired ? 'expired' : (string) $request['status'];
+                                $displayStatusLabel = $displayStatus === 'open' ? 'Active' : ($displayStatus === 'fulfilled' ? 'Completed' : ucfirst($displayStatus));
+                                $requesterName = trim($request['fname'] . ' ' . $request['lname']);
+                                $neededByLabel = date('M j, Y', strtotime($request['needed_by']));
+                                $requestSummary = 'Request #' . (int) $request['id'] . ': ' . $request['blood_type'] . ' · ' . (int) $request['units'] . ' unit(s) · ' . ($requesterName ?: 'Unknown requester') . ' · ' . ($request['location'] ?: 'Province not specified') . ' · Needed ' . $neededByLabel; ?>
                                 <tr>
-                                    <td><?= admin_h($request['blood_type']) ?> · <?= (int) $request['units'] ?>
-                                        unit(s)<br><small><?= admin_h($request['details']) ?></small></td>
-                                    <td><?= admin_h(trim($request['fname'] . ' ' . $request['lname'])) ?></td>
-                                    <td><?= admin_h($request['location']) ?></td>
+                                    <td><span class="request-table-summary"><?= admin_h($request['blood_type']) ?> · <?= (int) $request['units'] ?> unit<?= (int) $request['units'] === 1 ? '' : 's' ?></span><?php if (trim((string) ($request['details'] ?? '')) !== ''): ?><details class="request-table-more"><summary>Details</summary><p><?= nl2br(admin_h($request['details'])) ?></p></details><?php endif; ?></td>
+                                    <td><?= admin_h($requesterName) ?></td>
+                                    <td><span class="request-table-province" title="<?= admin_h($request['location']) ?>"><?= admin_h($request['location']) ?></span></td>
                                     <td><span class="urgency-badge urgency-<?= admin_h($request['urgency'] ?? 'routine') ?>"><?= admin_h(ucfirst($request['urgency'] ?? 'routine')) ?></span></td>
-                                    <td><?= admin_h($request['needed_by']) ?></td>
+                                    <td><?= admin_h($neededByLabel) ?></td>
                                     <td><?= (int) $request['response_count'] ?></td>
-                                    <td><?= $requestExpired ? 'Expired' : admin_h(ucfirst($request['status'])) ?><?php if (!empty($request['status_reason'])): ?><br><small><?= admin_h($request['status_reason']) ?></small><?php endif; ?>
-                                    </td>
+                                    <td><span class="request-status-badge request-status-<?= admin_h($displayStatus) ?>"><?= admin_h($displayStatusLabel) ?></span><?php if (!empty($request['status_reason'])): ?><details class="request-table-more"><summary>Reason</summary><p><?= nl2br(admin_h($request['status_reason'])) ?></p></details><?php endif; ?></td>
                                     <td>
-                                        <form method="post" action="action.php" class="request-removal-form confirm-delete"><input
+                                        <form method="post" action="action.php" class="request-removal-form" data-request-summary="<?= admin_h($requestSummary) ?>"><input
                                                 type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>"><input
                                                 type="hidden" name="action" value="request_remove"><input type="hidden"
-                                                name="request_id" value="<?= (int) $request['id'] ?>"><input name="reason"
-                                                maxlength="255" placeholder="Removal reason" aria-label="Removal reason"
-                                                required><button class="admin-button danger" type="submit">Remove</button></form>
+                                                name="request_id" value="<?= (int) $request['id'] ?>"><input type="hidden" name="reason" value=""><button class="admin-button danger" type="submit" aria-label="Remove blood request #<?= (int) $request['id'] ?>">Remove</button></form>
                                     </td>
                                 </tr><?php endforeach; ?>
                         </tbody>
@@ -984,6 +985,44 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         });
         document.querySelectorAll('.confirm-delete').forEach((form) => form.addEventListener('submit', (event) => {
             if (!window.confirm('Remove this record? This action cannot be undone.')) event.preventDefault();
+        }));
+        document.querySelectorAll('.request-removal-form').forEach((form) => form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (form.dataset.submitting === 'true') return;
+            const summary = form.dataset.requestSummary || 'This blood request will be removed.';
+            const submitRemoval = (value) => {
+                const reason = String(value || '').trim();
+                if (!reason || reason.length > 255) return;
+                form.elements.reason.value = reason;
+                form.dataset.submitting = 'true';
+                form.querySelector('button[type="submit"]').disabled = true;
+                HTMLFormElement.prototype.submit.call(form);
+            };
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Remove blood request?',
+                    text: summary,
+                    input: 'text',
+                    inputLabel: 'Removal reason',
+                    inputPlaceholder: 'Enter a reason for removal',
+                    inputAttributes: { maxlength: '255', autocomplete: 'off' },
+                    inputValidator: (value) => {
+                        const reason = String(value || '').trim();
+                        if (!reason) return 'A removal reason is required.';
+                        if (reason.length > 255) return 'Use 255 characters or fewer.';
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Remove request',
+                    confirmButtonColor: '#c52234'
+                }).then((result) => {
+                    if (result.isConfirmed) submitRemoval(result.value);
+                });
+            } else if (window.confirm('Remove this blood request?\n\n' + summary)) {
+                const reason = window.prompt('Removal reason (required, up to 255 characters):');
+                if (reason !== null && reason.trim() && reason.trim().length <= 255) submitRemoval(reason);
+                else if (reason !== null) window.alert('A removal reason of up to 255 characters is required.');
+            }
         }));
         document.querySelectorAll('.report-review-form').forEach((form) => form.addEventListener('submit', (event) => {
             if (event.submitter && event.submitter.value === 'delete' &&

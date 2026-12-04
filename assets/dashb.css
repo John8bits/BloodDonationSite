@@ -888,26 +888,12 @@ table.admin-table th {
 }
 
 .request-removal-form {
-    display: grid;
-    min-width: 165px;
-    gap: 8px;
-}
-
-.request-removal-form input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 38px;
-    padding: 8px 10px;
-    color: #343a43;
-    background: #fff;
-    border: 1px solid #dfe2e7;
-    border-radius: 7px;
-    font: inherit;
-    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
 }
 
 .request-removal-form .admin-button {
-    width: 100%;
+    width: auto;
     margin: 0;
 }
 
@@ -2616,5 +2602,200 @@ table.admin-table th {
 
     .clinic-record .clinic-details-grid > div {
         grid-template-columns: minmax(90px, 118px) minmax(0, 1fr);
+    }
+}
+
+/* Compact Blood Request Management page */
+.admin-page-header.request-management-header {
+    min-height: 56px;
+    margin-bottom: 12px;
+}
+
+.request-filter-form {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.5fr) minmax(145px, .75fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.request-filter-form input,
+.request-filter-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 11px;
+    font-size: 13px;
+}
+
+.request-filter-form button {
+    min-height: 40px;
+    padding: 8px 14px;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.request-table-wrapper {
+    margin-bottom: 12px;
+    border: 1px solid #e6eaf0;
+    box-shadow: 0 4px 14px rgba(32, 45, 64, .04);
+}
+
+.admin-table.request-management-table {
+    width: 100%;
+    min-width: 1030px !important;
+    table-layout: fixed;
+}
+
+.admin-table.request-management-table th,
+.admin-table.request-management-table td {
+    padding: 12px 11px;
+    border-bottom: 1px solid #edf0f3;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.admin-table.request-management-table th {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    color: #445064;
+    white-space: nowrap;
+}
+
+.admin-table.request-management-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-table.request-management-table tbody tr:hover {
+    background: #fbfcfd;
+}
+
+.request-management-table th:nth-child(1) { width: 17%; }
+.request-management-table th:nth-child(2) { width: 15%; }
+.request-management-table th:nth-child(3) { width: 16%; }
+.request-management-table th:nth-child(4) { width: 10%; }
+.request-management-table th:nth-child(5) { width: 12%; }
+.request-management-table th:nth-child(6) { width: 9%; }
+.request-management-table th:nth-child(7) { width: 12%; }
+.request-management-table th:nth-child(8) { width: 9%; }
+
+.request-management-table td:nth-child(2) {
+    overflow-wrap: anywhere;
+}
+
+.request-management-table .request-table-province {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.request-management-table .request-table-summary,
+.request-management-table td:nth-child(5) {
+    white-space: nowrap;
+}
+
+.request-management-table .request-table-more {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: baseline;
+}
+
+.request-management-table .request-table-more[open] {
+    display: block;
+    margin: 4px 0 0;
+}
+
+.request-management-table .request-table-more summary {
+    display: inline;
+    color: #697586;
+    cursor: pointer;
+    font-size: 11px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.request-management-table .request-table-more p {
+    margin: 4px 0 0;
+    color: #59616c;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.request-management-table .urgency-badge,
+.request-management-table .request-status-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.request-management-table .request-status-badge {
+    color: #5c6673;
+    background: #eef1f4;
+}
+
+.request-management-table .request-status-open {
+    color: #276943;
+    background: #e8f5ec;
+}
+
+.request-management-table .request-status-fulfilled {
+    color: #365b86;
+    background: #e9f1fc;
+}
+
+.request-management-table .request-status-cancelled {
+    color: #a24b52;
+    background: #faecee;
+}
+
+.request-management-table .request-status-expired {
+    color: #606b77;
+    background: #eef1f4;
+}
+
+.request-management-table .request-removal-form .admin-button {
+    min-height: 31px;
+    margin: 0;
+    padding: 6px 9px;
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+@media (max-width: 760px) {
+    .request-filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .request-filter-form input[name="q"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 560px) {
+    .admin-page-header.request-management-header {
+        min-height: 48px;
+        margin-bottom: 10px;
+    }
+
+    .request-filter-form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .request-filter-form input[name="q"] {
+        grid-column: auto;
+    }
+
+    .request-filter-form button {
+        width: 100%;
     }
 }
