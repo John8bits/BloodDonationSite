@@ -19,10 +19,10 @@ $memberHome = 'dashboard/dashboard.php';
 $clinicHome = 'clinic/dashboard.php';
 $adminHome = 'admin/dashboard.php';
 $requestHref = !$isLoggedIn
-    ? 'register.php'
+    ? '#signinDialog'
     : ($isAdmin ? $adminHome . '?page=requests' : ($isClinic ? $clinicHome . '?page=requests' : $memberHome . '?page=blood-requests'));
 $offerHref = !$isLoggedIn
-    ? 'register.php'
+    ? '#registerDialog'
     : ($isAdmin ? $homeLink : ($isClinic ? $clinicHome . '?page=donation-offers' : $memberHome . '?page=donation-offers'));
 $mapHref = !$isLoggedIn
     ? 'login.php'
@@ -140,9 +140,9 @@ $steps = [
                                 href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>">Open Admin Panel</a>
                         <?php else: ?>
                             <a class="btn btn-primary btn-large"
-                                href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>">Request Blood</a>
+                                href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="signin"' : '' ?>>Request Blood</a>
                             <a class="btn btn-secondary btn-large"
-                                href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>">Offer to Donate</a>
+                                href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="register"' : '' ?>>Offer to Donate</a>
                         <?php endif; ?>
                     </div>
                     <p class="hero-note"><?= landing_icon('shield') ?> BLife PH helps people connect; care decisions
