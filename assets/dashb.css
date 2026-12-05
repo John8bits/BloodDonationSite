@@ -3064,6 +3064,67 @@ table.admin-table th {
     }
 }
 
+/* Donation Offer Management uses the compact Blood Requests table pattern. */
+.offer-filter-form {
+    grid-template-columns: minmax(220px, 1.4fr) minmax(130px, .75fr) minmax(130px, .75fr) auto;
+}
+
+.admin-table.request-management-table.offer-management-table {
+    min-width: 1120px !important;
+}
+
+.request-management-table.offer-management-table th:nth-child(1) { width: 10%; }
+.request-management-table.offer-management-table th:nth-child(2) { width: 21%; }
+.request-management-table.offer-management-table th:nth-child(3) { width: 15%; }
+.request-management-table.offer-management-table th:nth-child(4) { width: 15%; }
+.request-management-table.offer-management-table th:nth-child(5) { width: 13%; }
+.request-management-table.offer-management-table th:nth-child(6) { width: 9%; }
+.request-management-table.offer-management-table th:nth-child(7) { width: 9%; }
+.request-management-table.offer-management-table th:nth-child(8) { width: 8%; }
+
+.offer-management-table .offer-table-time {
+    display: block;
+    margin-top: 2px;
+    color: #778294;
+    font-size: 11px;
+}
+
+.offer-management-table .offer-status-available {
+    color: #276943;
+    background: #e8f5ec;
+}
+
+.offer-management-table .offer-status-completed {
+    color: #365b86;
+    background: #e9f1fc;
+}
+
+.offer-management-table .offer-status-cancelled,
+.offer-management-table .offer-status-unavailable {
+    color: #a24b52;
+    background: #faecee;
+}
+
+.offer-management-table .offer-removal-form .admin-button {
+    min-height: 31px;
+    margin: 0;
+    padding: 6px 9px;
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+@media (max-width: 760px) {
+    .offer-filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    .offer-filter-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* Read-only Donation Events table */
 .admin-main.admin-events-main {
     height: auto;

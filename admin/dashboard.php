@@ -58,6 +58,7 @@ $sections = [
     'members' => 'Member Management',
     'clinics' => 'Clinics & Blood Banks',
     'requests' => 'Blood Request Management',
+    'offers' => 'Donation Offer Management',
     'posts' => 'Community Posts',
     'reports' => 'Reported Content',
     'events' => 'Donation Event Management',
@@ -68,7 +69,7 @@ $sections = [
 $sidebarGroups = [
     'Overview' => ['overview' => 'Dashboard'],
     'User Management' => ['members' => 'Members', 'clinics' => 'Clinics & Blood Banks'],
-    'Blood Services' => ['requests' => 'Blood Requests', 'events' => 'Donation Events'],
+    'Blood Services' => ['requests' => 'Blood Requests', 'offers' => 'Donation Offers', 'events' => 'Donation Events'],
     'Content Management' => ['posts' => 'Community Posts', 'reports' => 'Reported Content'],
     'Reports & Monitoring' => ['analytics' => 'Analytics', 'activity' => 'Activity Logs']
 ];
@@ -87,6 +88,10 @@ $schema = [
     'responses' => admin_table_exists($pdo, 'request_responses'),
     'posts' => admin_table_exists($pdo, 'community_posts'),
     'donation_status' => admin_column_exists($pdo, 'community_posts', 'donation_status'),
+    'donation_fields' => admin_column_exists($pdo, 'community_posts', 'donation_blood_type') && admin_column_exists($pdo, 'community_posts', 'donation_available_date'),
+    'donation_available_time' => admin_column_exists($pdo, 'community_posts', 'donation_available_time'),
+    'post_status' => admin_column_exists($pdo, 'community_posts', 'status'),
+    'offer_messages' => admin_table_exists($pdo, 'donation_offer_messages'),
     'donation_province' => admin_column_exists($pdo, 'community_posts', 'donation_province'),
     'donation_city' => admin_column_exists($pdo, 'community_posts', 'donation_city'),
     'interactions' => admin_table_exists($pdo, 'post_interactions'),
@@ -257,6 +262,50 @@ if ($currentPage === 'requests' && $schema['requests']) {
          FROM blood_requests br JOIN uinfo u ON u.id = br.requester_id
          WHERE " . implode(' AND ', $conditions) . " ORDER BY FIELD(br.urgency, 'emergency', 'urgent', 'routine'), br.needed_by ASC, br.created_at DESC LIMIT 250"
     );
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+}
+
+if ($currentPage === 'offers' && $schema['posts'] && $schema['donation_fields']) {
+    $facilityNameSql = $schema['clinics'] ? "NULLIF(facility.facility_name, '')" : 'NULL';
+    $facilityJoinSql = $schema['clinics'] ? 'LEFT JOIN clinic_profiles facility ON facility.user_id = cp.user_id' : '';
+    $memberNameSql = "TRIM(CONCAT_WS(' ', u.fname, u.lname))";
+    $displayNameSql = "COALESCE(CASE WHEN u.role = 'clinic' THEN {$facilityNameSql} END, NULLIF({$memberNameSql}, ''), u.email)";
+    $provinceParts = [];
+    if ($schema['donation_province']) $provinceParts[] = "NULLIF(cp.donation_province, '')";
+    if ($schema['clinic_province']) $provinceParts[] = "NULLIF(facility.province, '')";
+    $provinceParts[] = "NULLIF(cp.donation_location, '')";
+    $provinceSql = 'COALESCE(' . implode(', ', $provinceParts) . ", 'Not specified')";
+    $postStatusSql = $schema['post_status'] ? 'cp.status' : "'published'";
+    $availabilityStatusSql = $schema['donation_status'] ? 'cp.donation_status' : "'available'";
+    $displayStatusSql = "CASE WHEN {$postStatusSql} <> 'published' THEN {$postStatusSql} "
+        . "WHEN {$availabilityStatusSql} <> 'available' THEN {$availabilityStatusSql} "
+        . "WHEN (cp.donation_available_date IS NOT NULL AND cp.donation_available_date < CURDATE()) OR NOT ({$offerExpirationSql}) THEN 'expired' "
+        . "ELSE 'available' END";
+    $responseCountSql = $schema['offer_messages']
+        ? '(SELECT COUNT(DISTINCT om.seeker_id) FROM donation_offer_messages om WHERE om.post_id = cp.id)'
+        : '0';
+    $availableTimeSql = $schema['donation_available_time'] ? 'cp.donation_available_time' : 'NULL';
+    $conditions = ["cp.post_type = 'donation'", "u.role IN ('user', 'clinic')"];
+    $params = [];
+    if ($query !== '') {
+        $conditions[] = "{$displayNameSql} LIKE :offer_search";
+        $params[':offer_search'] = '%' . $query . '%';
+    }
+    if (in_array($bloodType, ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'], true)) {
+        $conditions[] = 'cp.donation_blood_type = :offer_blood_type';
+        $params[':offer_blood_type'] = $bloodType;
+    }
+    if (in_array($status, ['available', 'unavailable', 'completed', 'expired', 'cancelled', 'draft'], true)) {
+        $conditions[] = "({$displayStatusSql}) = :offer_status";
+        $params[':offer_status'] = $status;
+    }
+    $stmt = $pdo->prepare("SELECT cp.id, cp.donation_blood_type, cp.donation_available_date, cp.created_at,
+        {$availableTimeSql} AS donation_available_time, {$displayNameSql} AS display_name,
+        {$provinceSql} AS province, {$displayStatusSql} AS display_status,
+        {$responseCountSql} AS response_count
+        FROM community_posts cp JOIN uinfo u ON u.id = cp.user_id {$facilityJoinSql}
+        WHERE " . implode(' AND ', $conditions) . ' ORDER BY cp.created_at DESC LIMIT 250');
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
 }
@@ -496,7 +545,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                             <?= $currentPage === $key ? 'aria-current="page"' : '' ?>>
                             <i class="admin-nav-icon fa-solid <?= admin_h([
                                 'overview' => 'fa-gauge-high', 'members' => 'fa-users', 'clinics' => 'fa-hospital',
-                                'requests' => 'fa-droplet', 'posts' => 'fa-comments', 'reports' => 'fa-flag',
+                                'requests' => 'fa-droplet', 'offers' => 'fa-hand-holding-droplet', 'posts' => 'fa-comments', 'reports' => 'fa-flag',
                                 'events' => 'fa-calendar-days', 'analytics' => 'fa-chart-column',
                                 'activity' => 'fa-clock-rotate-left', 'settings' => 'fa-gear'
                             ][$key] ?? 'fa-circle') ?>" aria-hidden="true"></i>
@@ -519,7 +568,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
         </div>
     </aside>
     <main class="admin-main<?= $currentPage === 'events' ? ' admin-events-main' : '' ?>">
-        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= $currentPage === 'requests' ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?><?= $currentPage === 'reports' ? ' admin-reports-header' : '' ?><?= $currentPage === 'settings' ? ' admin-settings-header' : '' ?>">
+        <header class="admin-page-header<?= $currentPage === 'members' ? ' member-management-header' : ($currentPage === 'clinics' ? ' clinic-management-header' : '') ?><?= in_array($currentPage, ['requests', 'offers'], true) ? ' request-management-header' : '' ?><?= $currentPage === 'events' ? ' admin-events-header' : '' ?><?= $currentPage === 'posts' ? ' admin-posts-header' : '' ?><?= $currentPage === 'reports' ? ' admin-reports-header' : '' ?><?= $currentPage === 'settings' ? ' admin-settings-header' : '' ?>">
             <button class="admin-menu-toggle" id="adminMenuToggle" aria-label="Toggle admin navigation"
                 aria-expanded="false">☰</button>
             <h1><?= admin_h($title) ?></h1>
@@ -684,6 +733,63 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     </table><?php if (!$rows): ?>
                         <p class="empty-state">No requests found.</p><?php endif; ?>
                 </div><?php endif; ?>
+        <?php elseif ($currentPage === 'offers'): ?>
+            <?php if (!$schema['posts'] || !$schema['donation_fields']): ?>
+                <div class="admin-alert info">Donation offer fields are not installed. Apply the existing donation offers migration first.</div>
+            <?php else: ?>
+                <form class="admin-filter-form request-filter-form offer-filter-form" method="get">
+                    <input type="hidden" name="page" value="offers">
+                    <input name="q" value="<?= admin_h($query) ?>" placeholder="Search donor or facility" aria-label="Search donor or facility">
+                    <select name="btype" aria-label="Blood type">
+                        <option value="">Any blood type</option>
+                        <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $type): ?>
+                            <option value="<?= admin_h($type) ?>" <?= $bloodType === $type ? 'selected' : '' ?>><?= admin_h($type) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="status" aria-label="Status">
+                        <option value="">Any status</option>
+                        <?php foreach (['available' => 'Available', 'unavailable' => 'Unavailable', 'completed' => 'Completed', 'expired' => 'Expired', 'cancelled' => 'Cancelled', 'draft' => 'Draft'] as $statusValue => $statusLabel): ?>
+                            <option value="<?= admin_h($statusValue) ?>" <?= $status === $statusValue ? 'selected' : '' ?>><?= admin_h($statusLabel) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit">Filter offers</button>
+                </form>
+                <div class="admin-table-wrapper request-table-wrapper">
+                    <table class="admin-table request-management-table offer-management-table">
+                        <thead><tr>
+                            <th>Blood Type</th><th>Donor / Facility</th><th>Province</th><th>Availability</th>
+                            <th>Posted Date</th><th>Responses</th><th>Status</th><th>Actions</th>
+                        </tr></thead>
+                        <tbody>
+                            <?php foreach ($rows as $offer):
+                                $availableDate = !empty($offer['donation_available_date']) ? date('M j, Y', strtotime($offer['donation_available_date'])) : 'Not specified';
+                                $availableTime = !empty($offer['donation_available_time']) ? date('g:i A', strtotime($offer['donation_available_time'])) : '';
+                                $postedDate = date('M j, Y', strtotime($offer['created_at']));
+                                $postedTime = date('g:i A', strtotime($offer['created_at']));
+                                $offerStatus = (string) $offer['display_status'];
+                                $offerSummary = 'Offer #' . (int) $offer['id'] . ': ' . ($offer['donation_blood_type'] ?: 'Blood type not specified') . ' · ' . $offer['display_name'] . ' · ' . $offer['province']; ?>
+                                <tr>
+                                    <td><?= admin_h($offer['donation_blood_type'] ?: 'Not specified') ?></td>
+                                    <td title="<?= admin_h($offer['display_name']) ?>"><?= admin_h($offer['display_name']) ?></td>
+                                    <td><span class="request-table-province" title="<?= admin_h($offer['province']) ?>"><?= admin_h($offer['province']) ?></span></td>
+                                    <td><?= admin_h($availableDate) ?><?php if ($availableTime !== ''): ?><small class="offer-table-time"><?= admin_h($availableTime) ?></small><?php endif; ?></td>
+                                    <td><?= admin_h($postedDate) ?><small class="offer-table-time"><?= admin_h($postedTime) ?></small></td>
+                                    <td><?= (int) $offer['response_count'] ?></td>
+                                    <td><span class="request-status-badge offer-status-<?= admin_h($offerStatus) ?>"><?= admin_h(ucfirst($offerStatus)) ?></span></td>
+                                    <td><form method="post" action="action.php" class="offer-removal-form" data-offer-summary="<?= admin_h($offerSummary) ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
+                                        <input type="hidden" name="action" value="offer_remove">
+                                        <input type="hidden" name="offer_id" value="<?= (int) $offer['id'] ?>">
+                                        <input type="hidden" name="reason" value="">
+                                        <button class="admin-button danger" type="submit" aria-label="Remove donation offer #<?= (int) $offer['id'] ?>">Remove</button>
+                                    </form></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <?php if (!$rows): ?><p class="empty-state">No donation offers found.</p><?php endif; ?>
+                </div>
+            <?php endif; ?>
         <?php elseif ($currentPage === 'posts'): ?>
             <form class="admin-filter-form admin-posts-filter" method="get"><input type="hidden" name="page" value="posts"><input id="adminPostSearch" name="q" aria-label="Search post or author"
                     value="<?= admin_h($query) ?>" placeholder="Search post or author"><button type="submit">Search posts</button></form>
@@ -1016,6 +1122,44 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     if (result.isConfirmed) submitRemoval(result.value);
                 });
             } else if (window.confirm('Remove this blood request?\n\n' + summary)) {
+                const reason = window.prompt('Removal reason (required, up to 255 characters):');
+                if (reason !== null && reason.trim() && reason.trim().length <= 255) submitRemoval(reason);
+                else if (reason !== null) window.alert('A removal reason of up to 255 characters is required.');
+            }
+        }));
+        document.querySelectorAll('.offer-removal-form').forEach((form) => form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (form.dataset.submitting === 'true') return;
+            const summary = form.dataset.offerSummary || 'This donation offer will be removed.';
+            const submitRemoval = (value) => {
+                const reason = String(value || '').trim();
+                if (!reason || reason.length > 255) return;
+                form.elements.reason.value = reason;
+                form.dataset.submitting = 'true';
+                form.querySelector('button[type="submit"]').disabled = true;
+                HTMLFormElement.prototype.submit.call(form);
+            };
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Remove donation offer?',
+                    text: summary,
+                    input: 'text',
+                    inputLabel: 'Removal reason',
+                    inputPlaceholder: 'Enter a reason for removal',
+                    inputAttributes: { maxlength: '255', autocomplete: 'off' },
+                    inputValidator: (value) => {
+                        const reason = String(value || '').trim();
+                        if (!reason) return 'A removal reason is required.';
+                        if (reason.length > 255) return 'Use 255 characters or fewer.';
+                    },
+                    showCancelButton: true,
+                    confirmButtonText: 'Remove offer',
+                    confirmButtonColor: '#c52234'
+                }).then((result) => {
+                    if (result.isConfirmed) submitRemoval(result.value);
+                });
+            } else if (window.confirm('Remove this donation offer?\n\n' + summary)) {
                 const reason = window.prompt('Removal reason (required, up to 255 characters):');
                 if (reason !== null && reason.trim() && reason.trim().length <= 255) submitRemoval(reason);
                 else if (reason !== null) window.alert('A removal reason of up to 255 characters is required.');

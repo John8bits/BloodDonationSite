@@ -283,6 +283,25 @@ try {
             $pdo->commit();
             admin_action_redirect('Community post removed.', 'success', 'posts');
 
+        case 'offer_remove':
+            $offerId = filter_var($_POST['offer_id'] ?? null, FILTER_VALIDATE_INT);
+            $reason = trim($_POST['reason'] ?? '');
+            if (!$offerId || $offerId < 1 || $reason === '' || strlen($reason) > 255) {
+                throw new InvalidArgumentException('A removal reason is required (up to 255 characters).');
+            }
+            $stmt = $pdo->prepare("SELECT id FROM community_posts WHERE id = :id AND post_type = 'donation' FOR UPDATE");
+            $stmt->execute([':id' => $offerId]);
+            if (!$stmt->fetch()) {
+                throw new InvalidArgumentException('That donation offer no longer exists.');
+            }
+            $log('remove_donation_offer', 'community_posts', $offerId, 'Donation offer removed by admin.', $reason);
+            $notify = $pdo->prepare("DELETE FROM member_notifications WHERE notification_type IN ('post_like', 'post_comment', 'post_share', 'post_save', 'donation_offer_message') AND target_id = :id");
+            $notify->execute([':id' => $offerId]);
+            $stmt = $pdo->prepare("DELETE FROM community_posts WHERE id = :id AND post_type = 'donation'");
+            $stmt->execute([':id' => $offerId]);
+            $pdo->commit();
+            admin_action_redirect('Donation offer removed.', 'success', 'offers');
+
         case 'event_save':
         case 'event_status':
             throw new RuntimeException('Donation events can only be managed by their Clinic / Blood Bank account.');
@@ -377,7 +396,7 @@ try {
         'member_status' => 'members', 'member_verification' => 'members', 'member_delete' => 'members',
         'message_report_review' => 'reports',
         'clinic_create' => 'clinics', 'clinic_update' => 'clinics', 'clinic_status' => 'clinics', 'clinic_verification' => 'clinics', 'clinic_password_reset' => 'clinics',
-        'request_status' => 'requests', 'request_remove' => 'requests',
+        'request_status' => 'requests', 'request_remove' => 'requests', 'offer_remove' => 'offers',
         'post_remove' => 'posts', 'event_save' => 'events', 'event_status' => 'events',
         'save_settings' => 'settings', 'change_admin_password' => 'settings', 'admin_session_revoke' => 'settings'
     ][$action] ?? 'overview');
@@ -392,5 +411,5 @@ try {
             'values' => array_intersect_key($_POST, array_flip(['facility_name', 'facility_type', 'city', 'province', 'barangay', 'contact_number', 'official_email', 'authorized_representative']))
         ];
     }
-    admin_action_redirect('The admin action failed. Please verify the database migration and try again.', 'error', in_array($action, ['clinic_create','clinic_update','clinic_status','clinic_verification','clinic_password_reset'], true) ? 'clinics' : (in_array($action, ['save_settings','change_admin_password','admin_session_revoke'], true) ? 'settings' : 'overview'));
+    admin_action_redirect('The admin action failed. Please verify the database migration and try again.', 'error', $action === 'offer_remove' ? 'offers' : (in_array($action, ['clinic_create','clinic_update','clinic_status','clinic_verification','clinic_password_reset'], true) ? 'clinics' : (in_array($action, ['save_settings','change_admin_password','admin_session_revoke'], true) ? 'settings' : 'overview')));
 }
