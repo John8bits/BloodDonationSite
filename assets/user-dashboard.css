@@ -4038,7 +4038,7 @@ input:disabled {
 }
 
 .dashboard-main.member-feed-page {
-    max-width: 1050px;
+    max-width: 960px;
 }
 
 .member-feed-page .page-heading {
@@ -4054,7 +4054,9 @@ input:disabled {
 }
 
 .member-feed-page .community-feed-card.panel {
-    padding: 16px 18px 10px;
+    padding: 20px 22px 14px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(30, 41, 59, 0.035);
 }
 
 .community-feed-card .post-meta {
@@ -4071,7 +4073,7 @@ input:disabled {
 }
 
 .community-feed-card .post-author strong {
-    font-size: 14px;
+    font-size: 15px;
 }
 
 .community-feed-card .post-author > span,
@@ -4090,11 +4092,14 @@ input:disabled {
 
 .community-feed-card .post-content {
     margin: 12px 0;
+    font-size: 18px;
     line-height: 1.55;
+    text-align: left;
 }
 
 .community-feed-card .post-counts {
     padding-bottom: 8px;
+    font-size: 12px;
 }
 
 .community-feed-card .post-actions {
