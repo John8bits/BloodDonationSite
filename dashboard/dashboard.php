@@ -1908,7 +1908,7 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <?php endif; ?>
         </div>
         <?php if ($isOwnPost): ?>
-            <dialog class="dashboard-modal<?= $post['post_type'] === 'donation' ? ' donation-edit-modal' : ($post['post_type'] === 'community' ? ' community-post-modal' : '') ?>" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
+            <dialog class="dashboard-modal<?= $post['post_type'] === 'donation' ? ' donation-edit-modal' : ($post['post_type'] === 'community' ? ' community-post-modal community-edit-modal' : '') ?>" id="editPost<?= (int) $post['id'] ?>" aria-labelledby="editPostTitle<?= (int) $post['id'] ?>">
                 <div class="modal-heading"><div><?php if ($post['post_type'] !== 'community'): ?><p class="eyebrow"><?= $post['post_type'] === 'donation' ? 'POTENTIAL DONOR' : 'COMMUNITY' ?></p><?php endif; ?><h2 id="editPostTitle<?= (int) $post['id'] ?>"><?= $post['post_type'] === 'donation' ? 'Edit Donation Offer' : 'Edit your post' ?></h2></div><button class="modal-close" type="button" data-modal-close aria-label="Close edit form">×</button></div>
                 <?php if ($post['post_type'] === 'donation'): ?>
                     <form class="post-composer panel modal-form donation-modal-form" method="post" action="action.php">
