@@ -1861,8 +1861,8 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <?php $offerContactCount = (int) ($post['offer_contact_count'] ?? 0); ?>
             <p class="offer-contact-count"><?= $offerContactCount ?> member<?= $offerContactCount === 1 ? '' : 's' ?> contacted the offer owner</p>
         <?php endif; ?>
-        <?php if ($hasCommunityActions): ?>
-            <div class="post-counts"><span><?= (int) $post['like_count'] ?> likes</span><?php if ($compactFeed): ?><span data-comment-total><?= (int) $post['comment_count'] ?> comments</span><?php else: ?><button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false"><?= (int) $post['comment_count'] ?> comments</button><?php endif; ?></div>
+        <?php if ($hasCommunityActions && !$compactFeed): ?>
+            <div class="post-counts"><span><?= (int) $post['like_count'] ?> likes</span><button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false"><?= (int) $post['comment_count'] ?> comments</button></div>
         <?php endif; ?>
         <div class="post-actions<?= $donationOfferView ? ' donation-offer-actions' : '' ?>">
             <?php if ($hasCommunityActions): ?>

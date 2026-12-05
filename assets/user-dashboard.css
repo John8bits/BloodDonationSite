@@ -4627,22 +4627,17 @@ input:disabled {
 }
 
 .community-feed-card .post-content {
-    margin: 12px 0;
+    margin: 12px 0 8px;
     font-size: 18px;
     line-height: 1.55;
     text-align: left;
-}
-
-.community-feed-card .post-counts {
-    padding-bottom: 8px;
-    font-size: 12px;
 }
 
 .community-feed-card .post-actions {
     justify-content: flex-start;
     flex-wrap: wrap;
     gap: 2px 8px;
-    padding: 5px 0 0;
+    padding: 2px 0 0;
 }
 
 .community-feed-card .post-actions .feed-action-button {
@@ -4693,7 +4688,7 @@ input:disabled {
 .community-feed-card .post-comments {
     justify-items: start;
     gap: 7px;
-    padding-top: 8px;
+    padding-top: 6px;
 }
 
 .member-feed-page .community-feed-card .comment {

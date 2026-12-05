@@ -276,8 +276,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 comments.insertBefore(comment, form);
                 comments.hidden = false;
 
-                const total = card.querySelector("[data-comment-total]");
-                if (total) total.textContent = result.comment_count + " comment" + (result.comment_count === 1 ? "" : "s");
                 const badge = card.querySelector("[data-comment-badge]");
                 if (badge) {
                     badge.textContent = result.commenter_count;
