@@ -2,6 +2,16 @@
 
 use PHPMailer\PHPMailer\PHPMailer;
 
+function blife_password_reset_audit(string $event, string $email, int $resetId = 0): void
+{
+    $parts = explode('@', strtolower(trim($email)), 2);
+    $masked = count($parts) === 2 && filter_var($email, FILTER_VALIDATE_EMAIL)
+        ? substr($parts[0], 0, 1) . '***@' . $parts[1]
+        : '[invalid recipient]';
+    error_log('BLife PH password reset ' . $event . ' recipient=' . $masked .
+        ($resetId > 0 ? ' reset_id=' . $resetId : ''));
+}
+
 function blife_password_reset_log_failure(string $stage, Throwable $error): void
 {
     $message = $error->getMessage();

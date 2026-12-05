@@ -60,6 +60,7 @@ try {
             }
             if (is_array($flow) && ($flow['email'] ?? '') === $email && (int) ($flow['reset_id'] ?? 0) > 0 &&
                 (int) ($flow['resend_at'] ?? 0) > time()) {
+                blife_password_reset_audit('existing_code_reused_during_cooldown', $email, (int) $flow['reset_id']);
                 reset_reply(['success' => true, 'message' => $generic,
                     'expires_in' => max(0, (int) $flow['expires_at'] - time()),
                     'resend_in' => max(0, (int) $flow['resend_at'] - time())], 200, $started);
@@ -78,6 +79,11 @@ try {
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
         $ipAllowed = blife_password_reset_rate_allow($pdo, 'ip', $ip, 20, $secret);
         $emailAllowed = blife_password_reset_rate_allow($pdo, 'email', $email, 5, $secret);
+        if (!$ipAllowed || !$emailAllowed) {
+            blife_password_reset_audit(!$ipAllowed ? 'send_skipped_ip_rate_limit' : 'send_skipped_email_rate_limit', $email);
+            $pdo->commit();
+            reset_reply(['success' => false, 'message' => 'Too many code requests. Please try again later.'], 429, $started);
+        }
         $userId = 0;
         $recipient = null;
         if ($ipAllowed && $emailAllowed) {
@@ -87,18 +93,25 @@ try {
             $account = $user->fetch(PDO::FETCH_ASSOC);
             $userId = (int) ($account['id'] ?? 0);
             if ($userId > 0) $recipient = (string) $account['email'];
+            blife_password_reset_audit($userId > 0 ? 'account_lookup_found' : 'account_lookup_not_found', $email);
             if ($userId > 0) {
                 $recent = $pdo->prepare('SELECT resend_available_at FROM password_resets WHERE user_id = :user_id ORDER BY id DESC LIMIT 1 FOR UPDATE');
                 $recent->execute([':user_id' => $userId]);
                 $nextSend = $recent->fetchColumn();
-                if ($nextSend !== false && strtotime($nextSend . ' UTC') > time()) $userId = 0;
+                if ($nextSend !== false && strtotime($nextSend . ' UTC') > time()) {
+                    blife_password_reset_audit('send_skipped_account_cooldown', $recipient);
+                    $userId = 0;
+                }
             }
         }
         $resetId = 0;
         $otp = null;
         $stage = 'code_creation';
-        if ($userId > 0) [$resetId, $otp] = blife_password_reset_issue($pdo, $userId, $secret);
+        if ($userId > 0) {
+            [$resetId, $otp] = blife_password_reset_issue($pdo, $userId, $secret);
+        }
         $pdo->commit();
+        if ($resetId > 0) blife_password_reset_audit('recovery_record_created', $recipient, $resetId);
 
         $_SESSION['password_reset_flow'] = [
             'email' => $email, 'user_id' => $userId, 'reset_id' => $resetId,
@@ -107,8 +120,10 @@ try {
             'attempts' => 0
         ];
         if ($otp !== null) {
+            blife_password_reset_audit('mailer_invoked', $recipient, $resetId);
             try {
                 blife_password_reset_send_email($recipient, $otp);
+                blife_password_reset_audit('smtp_send_succeeded', $recipient, $resetId);
             } catch (Throwable $mailError) {
                 $reason = strtolower($mailError->getMessage());
                 $category = str_contains($reason, 'authenticate') ? 'smtp_authentication'
@@ -116,6 +131,7 @@ try {
                     : (str_contains($reason, 'timed out') ? 'smtp_timeout'
                     : (str_contains($reason, 'recipient') ? 'smtp_recipient' : 'smtp_delivery')));
                 blife_password_reset_log_failure('verification_email_' . $category, $mailError);
+                blife_password_reset_audit('smtp_send_failed', $recipient, $resetId);
                 $pdo->prepare('UPDATE password_resets SET invalidated_at = UTC_TIMESTAMP() WHERE id = :id AND used_at IS NULL')->execute([':id' => $resetId]);
                 $_SESSION['password_reset_flow']['reset_id'] = 0;
                 $_SESSION['password_reset_flow']['user_id'] = 0;
