@@ -141,7 +141,7 @@ $steps = [
                         <?php else: ?>
                             <a class="btn btn-primary btn-large"
                                 href="<?= htmlspecialchars($requestHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="signin"' : '' ?>>Request Blood</a>
-                            <a class="btn btn-secondary btn-large"
+                            <a class="btn btn-secondary btn-large hero-offer-button"
                                 href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="register"' : '' ?>>Offer to Donate</a>
                         <?php endif; ?>
                     </div>

@@ -997,6 +997,18 @@ p {
   margin-top: 28px;
 }
 
+.hero-actions .hero-offer-button {
+  color: #fff;
+  border-color: #15803d;
+  background: #20a250;
+}
+
+.hero-actions .hero-offer-button:hover {
+  color: #fff;
+  border-color: #166534;
+  background: #166534;
+}
+
 .hero-note {
   display: flex;
   max-width: 720px;
