@@ -129,7 +129,7 @@ $steps = [
             <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
             <div class="container hero-grid">
                 <div class="hero-copy reveal">
-                    <h1 id="hero-title">Connecting Donors.<br><span>Saving Lives.</span></h1>
+                    <h1 id="hero-title">Find Blood Requests.<br><span> Discover Donation Offers.</span></h1>
                     <p class="hero-lead"><?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?></p>
                     <div class="hero-actions">
                         <?php if ($isAdmin): ?>
