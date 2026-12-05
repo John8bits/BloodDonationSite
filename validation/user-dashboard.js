@@ -204,6 +204,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     toggle.setAttribute("aria-expanded", String(!target.hidden));
                 }
             });
+            if (!target.hidden && button.classList.contains("feed-action-button") && target.matches(".community-feed-card .post-comments")) {
+                const commentInput = target.querySelector('.comment-form input[name="comment"]');
+                if (commentInput) {
+                    commentInput.focus({ preventScroll: true });
+                }
+            }
         });
     });
 
