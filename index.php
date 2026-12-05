@@ -25,7 +25,7 @@ $offerHref = !$isLoggedIn
     ? '#registerDialog'
     : ($isAdmin ? $homeLink : ($isClinic ? $clinicHome . '?page=donation-offers' : $memberHome . '?page=donation-offers'));
 $mapHref = !$isLoggedIn
-    ? 'login.php'
+    ? '#signinDialog'
     : ($isAdmin ? $homeLink : ($isClinic ? $clinicHome . '?page=blood-map' : $memberHome . '?page=blood-map'));
 $dashboardLabel = $isAdmin ? 'Admin Panel' : ($isClinic ? 'Facility Panel' : 'Dashboard');
 
@@ -193,18 +193,15 @@ $steps = [
             <div class="container map-grid">
                 <div class="map-copy reveal"><span class="section-kicker">Location-based discovery</span>
                     <h2 id="map-title">Explore Blood Posts <span>on the Map</span></h2>
-                    <p>View active requests and available offers by location. Sign in to search and filter mapped posts.
+                    <p>Browse active blood requests and donation offers by location.
                     </p><a class="btn btn-primary"
-                        href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>"><?= $isLoggedIn && !$isAdmin ? 'Explore Blood Map' : ($isAdmin ? 'Open Admin Panel' : 'Sign in to Explore') ?>
+                        href="<?= htmlspecialchars($mapHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="signin"' : '' ?>><?= $isLoggedIn && !$isAdmin ? 'Explore Blood Map' : ($isAdmin ? 'Open Admin Panel' : 'Sign in to Explore') ?>
                         <?= landing_icon('arrow') ?></a>
-                    <p class="map-privacy-note">Map locations are approximate. The preview shows no live posts or
-                        personal information.</p>
                 </div>
-                <div class="map-preview-card reveal" aria-label="Illustrative preview of the BLife PH location map">
-                    <div class="map-preview-toolbar"><span class="preview-brand-dot"></span><span>BLife PH <small>Blood
-                                Donation Map</small></span><span class="preview-label">Illustration</span></div>
-                    <div class="map-art" aria-hidden="true">
-                        <div class="map-grid-lines"></div><svg viewBox="0 0 620 360"
+                <div class="map-preview-card reveal">
+                    <div class="map-preview-toolbar">Blood Donation Map</div>
+                    <div class="map-art" role="img" aria-label="Illustrative map preview with no live post locations">
+                        <svg viewBox="0 0 620 360" aria-hidden="true"
                             preserveAspectRatio="xMidYMid slice">
                             <path class="map-waterway"
                                 d="M-20 275c85-78 120-45 191-118s118-16 174-72 116 1 168-52 85-36 128-67" />
@@ -218,13 +215,9 @@ $steps = [
                             <path class="map-district" d="M240 146c38-24 73-18 91 14l-7 47c-31 27-68 22-95-7l11-54Z" />
                             <path class="map-district" d="M421 214c35-25 65-18 84 12l-4 42c-29 22-60 19-82-9l2-45Z" />
                         </svg>
-                        <div class="map-preview-callout"><span><?= landing_icon('map') ?></span><strong>Explore mapped
-                                posts</strong><small>Sign in to view current requests and offers</small></div>
-                        <div class="map-legend-preview"><span><i class="legend-dot request-dot"></i> Blood
-                                request</span><span><i class="legend-dot offer-dot"></i> Donation offer</span></div>
                     </div>
-                    <div class="map-preview-footer"><span><?= landing_icon('shield') ?> Private details stay in
-                            authenticated features</span><span class="map-zoom-mark">+</span></div>
+                    <div class="map-legend-preview"><span><i class="legend-dot request-dot"></i> Blood
+                            request</span><span><i class="legend-dot offer-dot"></i> Donation offer</span></div>
                 </div>
             </div>
         </section>
@@ -232,20 +225,12 @@ $steps = [
         <section class="section about-section" id="about" aria-labelledby="about-title">
             <div class="container about-grid">
                 <div class="about-visual reveal">
-                    <div class="about-emblem">
-                        <div class="emblem-ring"></div>
-                        <div class="emblem-drop"><?= landing_icon('drop') ?></div><span
-                            class="emblem-node node-one"><?= landing_icon('user') ?></span><span
-                            class="emblem-node node-two"><?= landing_icon('hospital') ?></span><span
-                            class="emblem-node node-three"><?= landing_icon('heart') ?></span>
-                        <div class="emblem-caption"><strong>Every drop matters</strong><span>Connection begins with
-                                community</span></div>
-                    </div>
+                    <img class="about-logo" src="images/BlifePH_no_bg.png" alt="BLife PH" width="250" height="200" loading="lazy">
                 </div>
-                <div class="about-copy reveal"><span class="section-kicker">About BLife PH</span>
-                    <h2 id="about-title">A Community Where <span>Every Drop Matters</span></h2>
-                    <p>BLife PH helps people and authorized healthcare facilities share blood requests, offer donations,
-                        and coordinate with their communities.</p>
+                <div class="about-copy reveal"><span class="section-kicker">About Us</span>
+                    <h2 id="about-title">About BLife PH</h2>
+                    <p>BLife PH (Blood Life Philippines) is a community-based platform that connects people who need blood with individuals willing to donate. Members can post blood requests, offer donations, and explore nearby blood-related posts and donation events.</p>
+                    <p>The platform also allows clinics and blood banks to share blood requests and organize donation activities, helping communities communicate and coordinate more easily.</p>
                 </div>
             </div>
         </section>
