@@ -204,11 +204,97 @@ document.addEventListener("DOMContentLoaded", function () {
                     toggle.setAttribute("aria-expanded", String(!target.hidden));
                 }
             });
-            if (!target.hidden && button.classList.contains("feed-action-button") && target.matches(".community-feed-card .post-comments")) {
-                const commentInput = target.querySelector('.comment-form input[name="comment"]');
-                if (commentInput) {
-                    commentInput.focus({ preventScroll: true });
+        });
+    });
+
+    document.querySelectorAll(".community-feed-card [data-comment-compose]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const card = button.closest(".community-feed-card");
+            const form = document.getElementById(button.getAttribute("aria-controls"));
+            if (!card || !form) return;
+            const comments = card.querySelector(".post-comments");
+            if (comments) comments.hidden = false;
+            form.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+            form.querySelector('input[name="comment"]')?.focus();
+        });
+    });
+
+    document.querySelectorAll(".community-feed-card .comment-form").forEach(function (form) {
+        form.addEventListener("submit", async function (event) {
+            if (!window.fetch) return;
+            event.preventDefault();
+            if (form.dataset.submitting === "true") return;
+            const card = form.closest(".community-feed-card");
+            const input = form.querySelector('input[name="comment"]');
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (!card || !input || !submitButton || !input.value.trim()) return;
+            const data = new FormData(form);
+            data.set("async", "1");
+            form.dataset.submitting = "true";
+            submitButton.disabled = true;
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: data,
+                    credentials: "same-origin",
+                    headers: { Accept: "application/json" }
+                });
+                if (!response.headers.get("Content-Type")?.includes("application/json")) {
+                    if (response.redirected) {
+                        window.location.assign(response.url);
+                        return;
+                    }
+                    throw new Error("The comment could not be added. Please try again.");
                 }
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "The comment could not be added. Please try again.");
+                }
+
+                const comments = card.querySelector(".post-comments");
+                const name = result.comment.author_name;
+                const initials = name.trim().split(/\s+/, 2).map(function (part) { return Array.from(part)[0] || ""; }).join("").toUpperCase();
+                const comment = document.createElement("div");
+                comment.className = "comment";
+                const avatar = document.createElement("span");
+                avatar.className = "avatar avatar-small";
+                avatar.textContent = initials || "BL";
+                const details = document.createElement("div");
+                const authorLine = document.createElement("div");
+                authorLine.className = "comment-author-line";
+                const author = document.createElement("strong");
+                author.textContent = name;
+                const you = document.createElement("span");
+                you.className = "comment-author-you";
+                you.textContent = "You";
+                const message = document.createElement("p");
+                message.textContent = result.comment.message;
+                authorLine.append(author, you);
+                details.append(authorLine, message);
+                comment.append(avatar, details);
+                comments.insertBefore(comment, form);
+                comments.hidden = false;
+
+                const total = card.querySelector("[data-comment-total]");
+                if (total) total.textContent = result.comment_count + " comment" + (result.comment_count === 1 ? "" : "s");
+                const badge = card.querySelector("[data-comment-badge]");
+                if (badge) {
+                    badge.textContent = result.commenter_count;
+                    badge.hidden = result.commenter_count === 0;
+                }
+                input.value = "";
+                input.focus({ preventScroll: true });
+            } catch (error) {
+                const message = error.message || "The comment could not be added. Please try again.";
+                if (window.Swal && typeof window.Swal.fire === "function") {
+                    window.Swal.fire({ icon: "error", title: "Comment not added", text: message });
+                } else {
+                    window.alert(message);
+                }
+            } finally {
+                delete form.dataset.submitting;
+                submitButton.disabled = false;
             }
         });
     });

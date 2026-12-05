@@ -638,7 +638,7 @@ try {
         $postStmt = $pdo->prepare(
             "SELECT cp.id, cp.user_id, cp.post_type, cp.content, cp.event_date, cp.created_at{$extraPostSelect}{$offerContactCountSelect},
                     u.fname AS author_name, u.lname AS author_last_name, u.city AS author_city,
-                    (SELECT COUNT(*) FROM post_interactions pi WHERE pi.post_id = cp.id AND pi.interaction = 'like') AS like_count,
+                    (SELECT COUNT(DISTINCT pi.user_id) FROM post_interactions pi WHERE pi.post_id = cp.id AND pi.interaction = 'like') AS like_count,
                     (SELECT COUNT(*) FROM post_comments pc WHERE pc.post_id = cp.id) AS comment_count,
                     EXISTS (SELECT 1 FROM post_interactions mine WHERE mine.post_id = cp.id AND mine.user_id = :like_viewer AND mine.interaction = 'like') AS liked_by_me,
                     EXISTS (SELECT 1 FROM post_interactions mine WHERE mine.post_id = cp.id AND mine.user_id = :save_viewer AND mine.interaction = 'save') AS saved_by_me,
@@ -661,7 +661,7 @@ try {
             $commentStmt = $pdo->prepare(
                 "SELECT pc.post_id, pc.user_id AS commenter_id, pc.comment, pc.created_at, u.fname AS author_name, u.lname AS author_last_name
                  FROM post_comments pc JOIN uinfo u ON u.id = pc.user_id
-                 WHERE pc.post_id IN ({$placeholders}) ORDER BY pc.created_at ASC"
+                 WHERE pc.post_id IN ({$placeholders}) ORDER BY pc.created_at ASC, pc.id ASC"
             );
             $commentStmt->execute($postIds);
             foreach ($commentStmt->fetchAll() as $comment) {
@@ -1811,6 +1811,13 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
     }
     $isOwnPost = (int) $post['user_id'] === $userId;
     $hasCommunityActions = ($post['post_type'] ?? '') === 'community';
+    $commenterIds = [];
+    if ($compactFeed && $hasCommunityActions) {
+        foreach ($comments as $comment) {
+            $commenterIds[(int) $comment['commenter_id']] = true;
+        }
+    }
+    $commenterCount = count($commenterIds);
     ?>
     <article class="post-card panel<?= $donationOfferView ? ' donation-offer-card' : '' ?><?= $compactFeed ? ' community-feed-card' : '' ?><?= $compactFeed && $isOwnPost ? ' is-own-post' : '' ?>" id="post-<?= (int) $post['id'] ?>">
         <div class="post-meta">
@@ -1855,15 +1862,15 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <p class="offer-contact-count"><?= $offerContactCount ?> member<?= $offerContactCount === 1 ? '' : 's' ?> contacted the offer owner</p>
         <?php endif; ?>
         <?php if ($hasCommunityActions): ?>
-            <div class="post-counts"><span><?= (int) $post['like_count'] ?> likes</span><button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false"><?= (int) $post['comment_count'] ?> comments</button></div>
+            <div class="post-counts"><span><?= (int) $post['like_count'] ?> likes</span><?php if ($compactFeed): ?><span data-comment-total><?= (int) $post['comment_count'] ?> comments</span><?php else: ?><button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false"><?= (int) $post['comment_count'] ?> comments</button><?php endif; ?></div>
         <?php endif; ?>
         <div class="post-actions<?= $donationOfferView ? ' donation-offer-actions' : '' ?>">
             <?php if ($hasCommunityActions): ?>
                 <form method="post" action="action.php">
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="like"><input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
-                    <button type="submit" <?= $compactFeed ? '' : 'style="text-decoration:underline;"' ?> class="<?= $post['liked_by_me'] ? 'selected' : '' ?><?= $compactFeed ? ' feed-action-button' : '' ?>"><?php if ($compactFeed): ?><i class="<?= $post['liked_by_me'] ? 'fa-solid' : 'fa-regular' ?> fa-thumbs-up" aria-hidden="true"></i><?php endif; ?><?= $post['liked_by_me'] ? 'Liked' : 'Like' ?></button>
+                    <button type="submit" <?= $compactFeed ? '' : 'style="text-decoration:underline;"' ?> class="<?= $post['liked_by_me'] ? 'selected' : '' ?><?= $compactFeed ? ' feed-action-button' : '' ?>"><?php if ($compactFeed): ?><i class="<?= $post['liked_by_me'] ? 'fa-solid' : 'fa-regular' ?> fa-thumbs-up" aria-hidden="true"></i><?php endif; ?><?= $post['liked_by_me'] ? 'Liked' : 'Like' ?><?php if ($compactFeed): ?><span class="feed-engagement-badge" data-like-badge <?= (int) $post['like_count'] > 0 ? '' : 'hidden' ?>><?= (int) $post['like_count'] ?></span><?php endif; ?></button>
                 </form>
-                <button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false" <?= $compactFeed ? 'class="feed-action-button"' : 'style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-comment" aria-hidden="true"></i><?php endif; ?>Comment</button>
+                <button type="button" <?= $compactFeed ? 'data-comment-compose aria-controls="comment-form-' . (int) $post['id'] . '" aria-expanded="false" class="feed-action-button"' : 'data-disclosure-toggle="comments-' . (int) $post['id'] . '" aria-controls="comments-' . (int) $post['id'] . '" aria-expanded="false" style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-comment" aria-hidden="true"></i><?php endif; ?>Comment<?php if ($compactFeed): ?><span class="feed-engagement-badge" data-comment-badge <?= $commenterCount > 0 ? '' : 'hidden' ?>><?= $commenterCount ?></span><?php endif; ?></button>
                 <!-- <button type="button" style="text-decoration:underline;" class="share-post-button" data-share-form="sharePost<?= (int) $post['id'] ?>" data-share-url="<?= h('dashboard.php?page=home&post=' . (int) $post['id']) ?>" data-share-title="<?= h($authorName . ' on BLifePH') ?>">Share</button> -->
                 <form class="visually-hidden share-record-form" id="sharePost<?= (int) $post['id'] ?>" method="post" action="action.php">
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_share"><input type="hidden" name="async" value="1"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
@@ -1954,12 +1961,12 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             </div>
         <?php endif; ?>
         <?php if ($hasCommunityActions): ?>
-            <div class="post-comments" id="comments-<?= (int) $post['id'] ?>" hidden>
+            <div class="post-comments" id="comments-<?= (int) $post['id'] ?>" <?= !$compactFeed || !$comments ? 'hidden' : '' ?>>
                 <?php foreach ($comments as $comment): ?>
                     <?php $commentAuthor = trim(($comment['author_name'] ?? '') . ' ' . ($comment['author_last_name'] ?? '')); ?>
                     <div class="comment"><span class="avatar avatar-small"><?= h(member_initials($commentAuthor)) ?></span><div><div class="comment-author-line"><strong><?= h($commentAuthor ?: 'BLife PH member') ?></strong><?php if ((int) ($comment['commenter_id'] ?? 0) === $userId): ?><span class="comment-author-you">You</span><?php endif; ?></div><p><?= nl2br(h($comment['comment'])) ?></p></div></div>
                 <?php endforeach; ?>
-                <form class="comment-form" method="post" action="action.php">
+                <form class="comment-form" id="comment-form-<?= (int) $post['id'] ?>" method="post" action="action.php" <?= $compactFeed ? 'hidden' : '' ?>>
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="comment"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
                     <input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
                     <label class="visually-hidden" for="comment-<?= (int) $post['id'] ?>">Add a comment</label>

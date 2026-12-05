@@ -45,21 +45,33 @@ function member_return_page(): string
     return is_string($page) && in_array($page, $allowedPages, true) ? $page : 'home';
 }
 
+function member_comment_json(array $payload, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: dashboard.php');
     exit;
 }
+
+$asyncComment = ($_POST['action'] ?? null) === 'comment' && ($_POST['async'] ?? null) === '1';
 
 if (
     !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
     !is_string($_POST['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
+    if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Your session check failed. Please try again.'], 403);
     redirect_member('Your session check failed. Please try again.', 'error', 'overview');
 }
 
 foreach ($_POST as $value) {
     if (!is_string($value)) {
+        if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Invalid form data. Please try again.'], 422);
         redirect_member('Invalid form data. Please review the form and try again.', 'error', 'overview');
     }
 }
@@ -735,12 +747,14 @@ try {
             $postId = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT);
             $comment = trim($_POST['comment'] ?? '');
             if (!$postId || $comment === '' || strlen($comment) > 500) {
+                if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Comments must contain 1 to 500 characters.'], 422);
                 redirect_member('Comments must contain 1 to 500 characters.', 'error', 'community');
             }
             $stmt = $pdo->prepare('SELECT id, user_id FROM community_posts WHERE id = :id');
             $stmt->execute([':id' => $postId]);
             $targetPost = $stmt->fetch();
             if (!$targetPost) {
+                if ($asyncComment) member_comment_json(['success' => false, 'error' => 'That community post is no longer available.'], 404);
                 redirect_member('That community post is no longer available.', 'error', 'community');
             }
             $stmt = $pdo->prepare(
@@ -752,6 +766,7 @@ try {
                 ':user_id' => $userId,
                 ':comment' => $comment
             ]);
+            $commentId = (int) $pdo->lastInsertId();
             if ((int) $targetPost['user_id'] !== $userId) {
                 $notifyStmt = $pdo->prepare(
                     'INSERT INTO member_notifications (user_id, actor_id, notification_type, target_id, message)
@@ -764,6 +779,21 @@ try {
                     ':target_id' => $postId,
                     ':message' => 'commented on your post.',
                     ':user_id' => (int) $targetPost['user_id']
+                ]);
+            }
+            if ($asyncComment) {
+                $authorStmt = $pdo->prepare('SELECT fname, lname FROM uinfo WHERE id = :user_id LIMIT 1');
+                $authorStmt->execute([':user_id' => $userId]);
+                $author = $authorStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+                $authorName = trim(($author['fname'] ?? '') . ' ' . ($author['lname'] ?? '')) ?: 'BLife PH member';
+                $countStmt = $pdo->prepare('SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS members FROM post_comments WHERE post_id = :post_id');
+                $countStmt->execute([':post_id' => $postId]);
+                $counts = $countStmt->fetch(PDO::FETCH_ASSOC);
+                member_comment_json([
+                    'success' => true,
+                    'comment' => ['id' => $commentId, 'author_name' => $authorName, 'message' => $comment],
+                    'comment_count' => (int) ($counts['total'] ?? 0),
+                    'commenter_count' => (int) ($counts['members'] ?? 0)
                 ]);
             }
             redirect_member('Your comment has been added.', 'success', member_return_page());
@@ -1328,5 +1358,6 @@ try {
         $pdo->rollBack();
     }
     error_log($e->getMessage());
+    if ($asyncComment) member_comment_json(['success' => false, 'error' => 'We could not add your comment. Please try again.'], 500);
     redirect_member('We could not save that change. Please try again.', 'error', $action === 'account_security' ? 'settings' : 'overview');
 }
