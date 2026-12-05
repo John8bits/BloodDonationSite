@@ -21,7 +21,28 @@ function current_role(): string
 
 function is_logged_in(): bool
 {
-    return isset($_SESSION['user_id']);
+    if (!isset($_SESSION['user_id'])) return false;
+    static $checked = [];
+    $key = (int) $_SESSION['user_id'] . ':' . session_id();
+    if (isset($checked[$key])) return $checked[$key];
+    try {
+        require_once __DIR__ . '/database.php';
+        $pdo = (new Database())->getConnection();
+        $stmt = $pdo->prepare('SELECT auth_version FROM uinfo WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => (int) $_SESSION['user_id']]);
+        $version = $stmt->fetchColumn();
+        if ($version === false || (int) $version !== (int) ($_SESSION['auth_version'] ?? 0)) {
+            $_SESSION = [];
+            if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
+            return $checked[$key] = false;
+        }
+        return $checked[$key] = true;
+    } catch (PDOException $error) {
+        // Existing installations continue to work until the reset migration is applied.
+        if ($error->getCode() === '42S22') return $checked[$key] = true;
+        error_log('BLife PH session version check failed.');
+        return $checked[$key] = false;
+    }
 }
 
 function is_admin(): bool

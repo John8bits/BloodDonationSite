@@ -117,11 +117,13 @@ try {
     $profileColumnCheck->execute();
     $profileCompletionAvailable = (int) $profileColumnCheck->fetchColumn() === 2;
     $extraAccountSelect = $profileCompletionAvailable ? ', u.profile_completed_at, u.must_change_password' : ', NULL AS profile_completed_at, 0 AS must_change_password';
+    $authVersionCheck = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'uinfo' AND COLUMN_NAME = 'auth_version'");
+    $authVersionSelect = (int) $authVersionCheck->fetchColumn() > 0 ? ', u.auth_version' : ', 0 AS auth_version';
 
 
     $stmt = $pdo->prepare("
         SELECT u.id, u.fname, u.lname, u.email, u.btype, u.phone, u.city, u.municipality, u.password, u.role
-            {$accountStatusSelect}{$extraAccountSelect}{$clinicSelect}{$deactivationSelect}
+            {$accountStatusSelect}{$extraAccountSelect}{$clinicSelect}{$deactivationSelect}{$authVersionSelect}
         FROM uinfo u
         " . ($clinicFieldsAvailable ? 'LEFT JOIN clinic_profiles cp ON cp.user_id = u.id' : '') . "
         WHERE u.email = :email
@@ -188,9 +190,11 @@ try {
     $_SESSION['blood_type'] = $user['btype'];
     $_SESSION['phone'] = $user['phone'];
     $_SESSION['role'] = $user['role'] ?? 'user';
+    $_SESSION['auth_version'] = (int) ($user['auth_version'] ?? 0);
     $_SESSION['must_change_password'] = (int) ($user['must_change_password'] ?? 0);
     $_SESSION['clinic_verified'] = (int) ($user['clinic_verified'] ?? 0);
     $_SESSION['profile_completed_at'] = $user['profile_completed_at'] ?? null;
+    unset($_SESSION['password_reset_flow'], $_SESSION['password_reset_grant']);
 
     $sessionTableCheck = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'member_sessions'");
     $sessionTableCheck->execute();

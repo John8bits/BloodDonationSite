@@ -3,7 +3,10 @@
 
     const dialogs = {
         signin: document.getElementById('signinDialog'),
-        register: document.getElementById('registerDialog')
+        register: document.getElementById('registerDialog'),
+        forgot: document.getElementById('forgotDialog'),
+        verify: document.getElementById('verifyDialog'),
+        reset: document.getElementById('resetDialog')
     };
     if (!dialogs.signin || !dialogs.register) return;
 
@@ -26,6 +29,7 @@
         if (firstField) firstField.focus();
         return true;
     }
+    window.blifeOpenAuthDialog = openAuth;
 
     document.querySelectorAll('[data-auth-open], [data-auth-switch]').forEach(function (link) {
         link.addEventListener('click', function (event) {
@@ -58,14 +62,6 @@
             button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
             button.setAttribute('aria-pressed', visible ? 'true' : 'false');
         });
-    });
-
-    const forgotHelp = document.querySelector('[data-forgot-help]');
-    if (forgotHelp) forgotHelp.addEventListener('click', function (event) {
-        event.preventDefault();
-        const message = document.getElementById('loginMessage');
-        message.textContent = 'Contact a BLife PH administrator for password help.';
-        message.className = 'form-message error-message';
     });
 
     const registerForm = document.getElementById('registerForm');
@@ -140,5 +136,5 @@
     });
 
     const authQuery = new URLSearchParams(window.location.search).get('auth');
-    if (authQuery === 'signin' || authQuery === 'register') openAuth(authQuery);
+    if (authQuery === 'signin' || authQuery === 'register' || authQuery === 'forgot') openAuth(authQuery);
 })();

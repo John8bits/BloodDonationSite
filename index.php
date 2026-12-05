@@ -403,8 +403,7 @@ $steps = [
                                     placeholder="Enter your email address"></div>
                         </div>
                         <div class="auth-field-heading"><label for="password">Password</label><a
-                                href="<?= !empty($siteSettings['support_email']) ? 'mailto:' . htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') . '?subject=BLife%20PH%20password%20help' : '#contact' ?>"
-                                <?= empty($siteSettings['support_email']) ? 'data-forgot-help' : '' ?>>Forgot Password?</a>
+                                href="#forgotDialog" data-auth-switch="forgot">Forgot Password?</a>
                         </div>
                         <div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24"
                                 fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -502,8 +501,67 @@ $steps = [
                 </div>
             </div>
         </dialog>
+        <dialog class="auth-dialog reset-dialog" id="forgotDialog" aria-labelledby="forgotDialogTitle">
+            <div class="auth-dialog-shell">
+                <header class="auth-dialog-header"><div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170" height="136"></div><button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Forgot Password">&times;</button></header>
+                <div class="auth-dialog-body">
+                    <h2 id="forgotDialogTitle">Forgot Password?</h2>
+                    <p class="auth-dialog-intro">Enter your registered email address to receive a verification code.</p>
+                    <div class="auth-form-message" id="forgotMessage" role="alert" hidden></div>
+                    <form id="forgotForm" action="password_reset_process.php" method="post" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="action" value="send">
+                        <div class="auth-field"><label for="forgotEmail">Email Address</label><div class="auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="forgotEmail" name="email" type="email" autocomplete="email" maxlength="255" placeholder="Enter your email address" required></div></div>
+                        <button class="btn btn-primary auth-submit" type="submit" id="forgotButton">Send Verification Code</button>
+                    </form>
+                    <p class="auth-dialog-switch"><a href="#signinDialog" data-auth-switch="signin">&larr; Back to Sign In</a></p>
+                    <p class="reset-secondary-help"><?php if (!empty($siteSettings['support_email'])): ?><a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>?subject=BLife%20PH%20account%20recovery">No access to your email? Contact Administrator</a><?php else: ?><a href="#contact" data-reset-contact>Contact Administrator if you no longer have email access</a><?php endif; ?></p>
+                </div>
+            </div>
+        </dialog>
+        <dialog class="auth-dialog reset-dialog" id="verifyDialog" aria-labelledby="verifyDialogTitle">
+            <div class="auth-dialog-shell">
+                <header class="auth-dialog-header"><div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170" height="136"></div><button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Verify Your Email">&times;</button></header>
+                <div class="auth-dialog-body">
+                    <h2 id="verifyDialogTitle">Verify Your Email</h2>
+                    <p class="auth-dialog-intro">Enter the 6-digit verification code sent to your registered email address.</p>
+                    <div class="auth-form-message" id="verifyMessage" role="alert" hidden></div>
+                    <form id="verifyForm" action="password_reset_process.php" method="post" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="action" value="verify">
+                        <div class="reset-otp-row" role="group" aria-label="Six-digit verification code">
+                            <?php for ($otpIndex = 1; $otpIndex <= 6; $otpIndex++): ?><input class="reset-otp-digit" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1" autocomplete="<?= $otpIndex === 1 ? 'one-time-code' : 'off' ?>" placeholder="-" aria-label="Verification code digit <?= $otpIndex ?>" required><?php endfor; ?>
+                        </div>
+                        <p class="reset-countdown" id="otpCountdown" role="timer">Code expires in 05:00</p>
+                        <button class="btn btn-primary auth-submit" type="submit" id="verifyButton" disabled>Verify Code</button>
+                    </form>
+                    <p class="reset-resend">Didn't receive the code? <button type="button" id="resendCodeButton" disabled>Resend</button><span id="resendCooldown" aria-live="polite"></span></p>
+                    <p class="auth-dialog-switch"><a href="#signinDialog" data-auth-switch="signin">&larr; Back to Sign In</a></p>
+                </div>
+            </div>
+        </dialog>
+        <dialog class="auth-dialog reset-dialog" id="resetDialog" aria-labelledby="resetDialogTitle">
+            <div class="auth-dialog-shell">
+                <header class="auth-dialog-header"><div class="auth-signin-brand"><img src="images/BlifePH_no_bg.png" alt="BLife PH" width="170" height="136"></div><button type="button" class="auth-dialog-close" data-auth-close aria-label="Close Reset Password">&times;</button></header>
+                <div class="auth-dialog-body">
+                    <h2 id="resetDialogTitle">Reset Password</h2>
+                    <p class="auth-dialog-intro">Create a new password for your BLife PH account.</p>
+                    <div class="auth-form-message" id="resetMessage" role="alert" hidden></div>
+                    <form id="resetForm" action="password_reset_process.php" method="post" novalidate>
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="action" value="reset">
+                        <div class="auth-field"><label for="resetPassword">New Password</label><div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="resetPassword" name="password" type="password" autocomplete="new-password" placeholder="Enter new password" required><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div><small class="reset-field-error" id="resetPasswordError" hidden></small></div>
+                        <div class="auth-field"><label for="resetConfirmPassword">Confirm Password</label><div class="auth-password auth-input-with-icon"><svg class="auth-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="resetConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" placeholder="Enter confirm password" required><button type="button" data-password-toggle data-icon-toggle aria-label="Show password" aria-pressed="false"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4 20 20M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a15 15 0 0 1-3.4 3.8M6.4 8.2A15 15 0 0 0 2.5 12s3.5 6 9.5 6c1.1 0 2.1-.2 3-.5M10 10a3 3 0 0 0 4 4"/></svg></button></div><small class="reset-field-error" id="resetConfirmError" hidden></small></div>
+                        <p class="reset-requirements">At least 8 characters, including uppercase, lowercase, and a number.</p>
+                        <button class="btn btn-primary auth-submit" type="submit" id="resetButton">Reset Password</button>
+                    </form>
+                    <p class="auth-dialog-switch"><a href="#signinDialog" data-auth-switch="signin">&larr; Back to Sign In</a></p>
+                </div>
+            </div>
+        </dialog>
         <script src="validation/login.js" defer></script>
         <script src="assets/landing-auth.js" defer></script>
+        <script src="assets/password-reset.js" defer></script>
     <?php endif; ?>
     <script src="assets/landing.js" defer></script>
 </body>

@@ -1,0 +1,11 @@
+# Environment configuration
+.env
+.env.local
+.env.*
+!.env.example
+
+# Email testing files
+test_email.php
+
+# Composer dependencies
+/vendor/

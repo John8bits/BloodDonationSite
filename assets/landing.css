@@ -817,6 +817,122 @@ button:focus-visible {
   margin-top: 15px;
 }
 
+/* Password recovery shares the account dialog language without changing Sign In or Register. */
+.auth-dialog.reset-dialog {
+  width: min(100% - 32px, 440px);
+  height: auto;
+  min-height: 0;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.reset-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 50%;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  transform: translateY(-50%);
+}
+
+.reset-dialog[open] .auth-dialog-shell { animation: reset-dialog-enter .16s ease-out; }
+@keyframes reset-dialog-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reset-dialog[open] .auth-dialog-shell { animation: none; }
+}
+
+.reset-dialog .auth-dialog-shell { min-height: 0; }
+.reset-dialog .auth-dialog-header {
+  position: relative;
+  justify-content: center;
+  padding: 22px 26px 0;
+}
+.reset-dialog .auth-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+}
+.reset-dialog .auth-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 48px 28px;
+}
+.reset-dialog .auth-dialog-intro { margin: 5px 0 18px; line-height: 1.5; }
+.reset-dialog .auth-input-with-icon { position: relative; }
+.reset-dialog .auth-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: #8490a0;
+  pointer-events: none;
+}
+.reset-dialog .auth-input-with-icon input { padding-left: 43px; }
+.reset-dialog .auth-password { margin-bottom: 0; }
+.reset-dialog .auth-password input { padding-right: 48px; }
+.reset-dialog .auth-password button { right: 5px; width: 38px; min-width: 38px; height: 37px; }
+.reset-dialog .auth-password button svg { width: 19px; height: 19px; margin: auto; }
+.reset-dialog .auth-password button[aria-pressed="false"] .auth-eye-hide,
+.reset-dialog .auth-password button[aria-pressed="true"] .auth-eye-show { display: none; }
+.reset-dialog .auth-submit { min-height: 47px; border-radius: 9px; background: #c3212b; box-shadow: none; }
+.reset-dialog .auth-submit:hover { background: #a91c26; box-shadow: none; transform: none; }
+.reset-dialog .auth-dialog-switch { margin-top: 16px; }
+.reset-secondary-help { margin: 14px 0 0; text-align: center; font-size: .74rem; }
+.reset-secondary-help a { color: #667286; }
+.reset-otp-row { display: flex; justify-content: space-between; gap: 7px; }
+.reset-otp-row .reset-otp-digit {
+  width: 100%;
+  min-width: 0;
+  max-width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #d8dee7;
+  border-radius: 9px;
+  color: var(--navy);
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: center;
+}
+.reset-otp-digit::placeholder { color: #aab3bf; }
+.reset-countdown { margin: 14px 0 17px; color: #667286; font-size: .8rem; text-align: center; }
+.reset-resend { margin: 15px 0 0; color: #667286; font-size: .8rem; text-align: center; }
+.reset-resend button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.reset-resend button:disabled { color: #98a1af; cursor: default; }
+#resendCooldown { margin-left: 4px; }
+.reset-requirements { margin: -2px 0 14px; color: #667286; font-size: .76rem; line-height: 1.4; }
+.reset-field-error { display: block; margin-top: 5px; color: #a7202e; font-size: .76rem; line-height: 1.4; }
+.reset-field-error[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .auth-dialog.reset-dialog { width: min(100% - 20px, 440px); }
+  .reset-dialog .auth-dialog-header { padding: 20px 18px 0; }
+  .reset-dialog .auth-dialog-close { top: 13px; right: 13px; }
+  .reset-dialog .auth-dialog-body { padding: 16px 24px 24px; }
+}
+
+@media (max-width: 360px) {
+  .reset-otp-row { gap: 4px; }
+  .reset-otp-row .reset-otp-digit { height: 42px; }
+}
+
 @media (max-width: 600px) {
   #signinDialog,
   #registerDialog {
