@@ -4704,6 +4704,7 @@ input:disabled {
 
 .community-feed-card .comment-form {
     width: 100%;
+    max-width: 610px;
     align-items: center;
     flex-direction: row;
     gap: 10px;
@@ -4711,10 +4712,11 @@ input:disabled {
 }
 
 .community-feed-card .comment-form input {
-    width: 78%;
+    width: 100%;
+    max-width: 500px;
     min-width: 0;
     min-height: 43px;
-    flex: 0 1 78%;
+    flex: 0 1 500px;
 }
 
 .community-feed-card .comment-form .button {
