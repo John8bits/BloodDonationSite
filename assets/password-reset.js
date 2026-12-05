@@ -42,7 +42,7 @@
     async function request(form, action) {
         const data = new FormData(form);
         if (action) data.set('action', action);
-        const response = await fetch(form.action, {
+        const response = await fetch(form.getAttribute('action'), {
             method: 'POST', body: data, credentials: 'same-origin', cache: 'no-store',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
@@ -119,7 +119,7 @@
         try {
             const data = new FormData(verifyForm);
             data.set('otp', digits.map(function (input) { return input.value; }).join(''));
-            const response = await fetch(verifyForm.action, {
+            const response = await fetch(verifyForm.getAttribute('action'), {
                 method: 'POST', body: data, credentials: 'same-origin', cache: 'no-store',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });

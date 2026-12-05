@@ -2,6 +2,26 @@
 
 use PHPMailer\PHPMailer\PHPMailer;
 
+function blife_password_reset_log_failure(string $stage, Throwable $error): void
+{
+    $message = $error->getMessage();
+    foreach (['SMTP_PASSWORD', 'BLIFE_PASSWORD_RESET_HMAC_KEY'] as $key) {
+        $value = (string) ($_ENV[$key] ?? (getenv($key) ?: ''));
+        if ($value !== '') {
+            $message = str_replace($value, '[redacted]', $message);
+            if ($key === 'SMTP_PASSWORD') {
+                $message = str_replace(preg_replace('/\s+/', '', $value), '[redacted]', $message);
+            }
+        }
+    }
+    $message = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email redacted]', $message);
+    $message = preg_replace('/(?<!\d)\d{6}(?!\d)/', '[code redacted]', $message);
+    $message = preg_replace('/\b(password|passphrase|secret|token|otp)\s*[=:]\s*\S+/i', '$1=[redacted]', $message);
+    $message = substr(preg_replace('/[\r\n]+/', ' ', $message), 0, 500);
+    error_log('BLife PH password reset failed at ' . $stage . ': ' . get_class($error) .
+        ' code ' . (string) $error->getCode() . ': ' . $message);
+}
+
 function blife_password_reset_secret(): string
 {
     static $secret = null;
@@ -11,7 +31,8 @@ function blife_password_reset_secret(): string
     if (!is_file(rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . '.env')) {
         throw new RuntimeException('Password reset configuration is unavailable.');
     }
-    Dotenv\Dotenv::createImmutable($directory)->load();
+    // Match the configuration loading used by the working SMTP test.
+    Dotenv\Dotenv::createMutable($directory)->load();
     $encoded = trim((string) ($_ENV['BLIFE_PASSWORD_RESET_HMAC_KEY'] ?? (getenv('BLIFE_PASSWORD_RESET_HMAC_KEY') ?: '')));
     if (!preg_match('/\A[0-9a-fA-F]{64,}\z/', $encoded) || strlen($encoded) % 2 !== 0) {
         throw new RuntimeException('Password reset secret is not configured.');

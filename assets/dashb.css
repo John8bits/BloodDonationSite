@@ -2484,6 +2484,73 @@ table.admin-table th {
     display: none;
 }
 
+.admin-settings-actions[hidden] {
+    display: none;
+}
+
+.admin-settings-panels .admin-settings-account-panel {
+    display: grid;
+    gap: 20px;
+    max-width: 560px;
+}
+
+.admin-system-settings .admin-account-form {
+    display: grid;
+    gap: 7px;
+    max-width: 520px;
+}
+
+.admin-account-form + .admin-account-form {
+    padding-top: 20px;
+    border-top: 1px solid #edf0f4;
+}
+
+.admin-account-form h2 {
+    margin: 0 0 5px;
+    color: #253449;
+    font-size: 17px;
+}
+
+.admin-account-form > label:not(:first-child) {
+    margin-top: 6px;
+}
+
+.admin-account-form input[readonly] {
+    background: #f7f9fc !important;
+    color: #596579 !important;
+}
+
+.admin-password-field {
+    position: relative;
+}
+
+.admin-settings-form .admin-password-field input {
+    padding-right: 43px !important;
+}
+
+.admin-password-field button {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    border: 0;
+    background: transparent;
+    color: #637085;
+    cursor: pointer;
+}
+
+.admin-password-field button:hover,
+.admin-password-field button:focus-visible {
+    color: #a82432;
+}
+
+.admin-account-form > .admin-button {
+    justify-self: start;
+    min-width: 140px;
+    margin-top: 9px;
+}
+
 .admin-settings-panels label:not(:first-child) {
     margin-top: 7px;
 }
@@ -2549,6 +2616,7 @@ table.admin-table th {
     .admin-system-settings { padding: 14px; }
     .admin-settings-tabs { gap: 14px; }
     .admin-settings-actions .admin-button { width: 100%; }
+    .admin-account-form > .admin-button { width: 100%; }
 }
 
 /* Compact Member Management page */

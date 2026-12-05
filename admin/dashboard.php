@@ -158,6 +158,13 @@ $clinicRows = [];
 $moderationGuidelines = '';
 $contentModerationRules = 'Do not allow spam, harassment, impersonation, fraudulent requests, or private medical information without permission.';
 $platformSettings = [];
+$adminAccountEmail = '';
+
+if ($currentPage === 'settings') {
+    $accountStmt = $pdo->prepare("SELECT email FROM uinfo WHERE id = :id AND role = 'admin' LIMIT 1");
+    $accountStmt->execute([':id' => (int) current_user_id()]);
+    $adminAccountEmail = (string) $accountStmt->fetchColumn();
+}
 
 if ($currentPage === 'members') {
     $conditions = ["role = 'user'"];
@@ -989,23 +996,43 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             <section class="admin-panel admin-system-settings">
                 <?php if (!$schema['settings']): ?><div class="admin-alert info">Settings are unavailable right now.</div>
                 <?php else: ?>
-                <form class="admin-event-form admin-settings-form" method="post" action="action.php">
-                    <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
-                    <input type="hidden" name="action" value="save_settings">
-                    <input type="hidden" name="settings_section" value="essential">
                 <nav class="admin-settings-tabs" role="tablist" aria-label="System settings sections">
-                    <button type="button" role="tab" id="settings-tab-general" aria-controls="settings-panel-general" aria-selected="true" data-settings-tab="general">General</button>
+                    <button type="button" role="tab" id="settings-tab-account" aria-controls="settings-panel-account" aria-selected="true" data-settings-tab="account">Account &amp; Security</button>
                     <button type="button" role="tab" id="settings-tab-blood" aria-controls="settings-panel-blood" aria-selected="false" data-settings-tab="blood_services">Blood Services</button>
                     <button type="button" role="tab" id="settings-tab-community" aria-controls="settings-panel-community" aria-selected="false" data-settings-tab="community">Community</button>
                     <button type="button" role="tab" id="settings-tab-maintenance" aria-controls="settings-panel-maintenance" aria-selected="false" data-settings-tab="maintenance">Maintenance</button>
                 </nav>
                 <div class="admin-settings-panels">
-                    <section role="tabpanel" id="settings-panel-general" aria-labelledby="settings-tab-general" data-settings-panel="general">
-                        <label for="settingSupportEmail">Support Email</label>
-                        <input id="settingSupportEmail" type="email" name="support_email" value="<?= admin_h($platformSettings['support_email'] ?? '') ?>" maxlength="254">
-                        <label for="settingAnnouncement">System Announcement</label>
-                        <textarea id="settingAnnouncement" name="system_announcement" rows="3" maxlength="500"><?= admin_h($platformSettings['system_announcement'] ?? '') ?></textarea>
+                    <section role="tabpanel" id="settings-panel-account" aria-labelledby="settings-tab-account" data-settings-panel="account" class="admin-settings-account-panel">
+                        <form class="admin-event-form admin-settings-form admin-account-form" method="post" action="action.php" novalidate>
+                            <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
+                            <input type="hidden" name="action" value="change_admin_email">
+                            <h2>Email Address</h2>
+                            <label for="adminCurrentEmail">Current Email Address</label>
+                            <input id="adminCurrentEmail" type="email" value="<?= admin_h($adminAccountEmail) ?>" readonly>
+                            <label for="adminNewEmail">New Email Address</label>
+                            <input id="adminNewEmail" type="email" name="new_email" maxlength="255" autocomplete="email" required>
+                            <label for="adminEmailPassword">Current Password</label>
+                            <div class="admin-password-field"><input id="adminEmailPassword" type="password" name="current_password" autocomplete="current-password" required><button type="button" data-admin-password-toggle aria-label="Show password" aria-controls="adminEmailPassword"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div>
+                            <button class="admin-button admin-button-compact" type="submit">Update Email</button>
+                        </form>
+                        <form class="admin-event-form admin-settings-form admin-account-form" method="post" action="action.php" novalidate>
+                            <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
+                            <input type="hidden" name="action" value="change_admin_password">
+                            <h2>Change Password</h2>
+                            <label for="adminPasswordCurrent">Current Password</label>
+                            <div class="admin-password-field"><input id="adminPasswordCurrent" type="password" name="current_password" autocomplete="current-password" required><button type="button" data-admin-password-toggle aria-label="Show password" aria-controls="adminPasswordCurrent"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div>
+                            <label for="adminPasswordNew">New Password</label>
+                            <div class="admin-password-field"><input id="adminPasswordNew" type="password" name="new_password" minlength="8" pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).{8,}" title="Use at least 8 characters with uppercase, lowercase, and a number." autocomplete="new-password" required><button type="button" data-admin-password-toggle aria-label="Show password" aria-controls="adminPasswordNew"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div>
+                            <label for="adminPasswordConfirm">Confirm New Password</label>
+                            <div class="admin-password-field"><input id="adminPasswordConfirm" type="password" name="confirm_password" minlength="8" autocomplete="new-password" required><button type="button" data-admin-password-toggle aria-label="Show password" aria-controls="adminPasswordConfirm"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div>
+                            <button class="admin-button admin-button-compact" type="submit">Update Password</button>
+                        </form>
                     </section>
+                    <form class="admin-event-form admin-settings-form admin-settings-system-form" method="post" action="action.php">
+                    <input type="hidden" name="csrf_token" value="<?= admin_h($csrfToken) ?>">
+                    <input type="hidden" name="action" value="save_settings">
+                    <input type="hidden" name="settings_section" value="blood_services">
                     <section role="tabpanel" id="settings-panel-blood" aria-labelledby="settings-tab-blood" data-settings-panel="blood_services" hidden>
                         <label for="settingRequestMaxUnits">Maximum Units per Blood Request</label>
                         <input id="settingRequestMaxUnits" type="number" name="request_max_units" min="1" max="20" value="<?= admin_h($platformSettings['request_max_units'] ?? '20') ?>" required>
@@ -1017,9 +1044,9 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                     <section role="tabpanel" id="settings-panel-maintenance" aria-labelledby="settings-tab-maintenance" data-settings-panel="maintenance" hidden>
                         <label class="admin-settings-maintenance"><input type="checkbox" name="maintenance_mode" value="1" <?= ($platformSettings['maintenance_mode'] ?? '0') === '1' ? 'checked' : '' ?>> Maintenance mode</label>
                     </section>
-                </div>
-                <div class="admin-settings-actions"><button class="admin-button admin-button-compact" type="submit">Save Changes</button></div>
-                </form><?php endif; ?>
+                    <div class="admin-settings-actions" hidden><button class="admin-button admin-button-compact" type="submit">Save Changes</button></div>
+                    </form>
+                </div><?php endif; ?>
             </section>        <?php endif; ?>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -1028,20 +1055,39 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
     <script src="../validation/auth-notices.js"></script>
     <script>
         const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];
+        const settingsActions = document.querySelector('.admin-settings-actions');
+        const systemSettingsForm = document.querySelector('.admin-settings-system-form');
         const activateSettingsTab = (tab) => {
             settingsTabs.forEach((candidate) => {
                 const active = candidate === tab;
                 candidate.setAttribute('aria-selected', String(active));
                 const panel = document.querySelector(`[data-settings-panel="${candidate.dataset.settingsTab}"]`);
-                if (panel) panel.hidden = !active;
+                if (panel) {
+                    panel.hidden = !active;
+                    if (panel.closest('.admin-settings-system-form')) {
+                        panel.querySelectorAll('input:not([type="hidden"]), textarea').forEach((field) => field.disabled = !active);
+                    }
+                }
             });
+            if (settingsActions) settingsActions.hidden = tab.dataset.settingsTab === 'account';
+            if (systemSettingsForm && tab.dataset.settingsTab !== 'account') systemSettingsForm.querySelector('[name="settings_section"]').value = tab.dataset.settingsTab;
         };
         settingsTabs.forEach((tab) => tab.addEventListener('click', () => activateSettingsTab(tab)));
-        document.querySelector('.admin-system-settings .admin-settings-form')?.addEventListener('invalid', (event) => {
+        if (settingsTabs.length) activateSettingsTab(settingsTabs[0]);
+        document.querySelector('.admin-settings-system-form')?.addEventListener('invalid', (event) => {
             const panel = event.target.closest('[data-settings-panel]');
             const tab = settingsTabs.find((candidate) => candidate.dataset.settingsTab === panel?.dataset.settingsPanel);
             if (tab) activateSettingsTab(tab);
         }, true);
+        document.querySelectorAll('[data-admin-password-toggle]').forEach((button) => button.addEventListener('click', () => {
+            const input = document.getElementById(button.getAttribute('aria-controls'));
+            if (!input) return;
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+            button.querySelector('i')?.classList.toggle('fa-eye', !visible);
+            button.querySelector('i')?.classList.toggle('fa-eye-slash', visible);
+        }));
         const menuButton = document.getElementById('adminMenuToggle');
         const sidebar = document.getElementById('adminSidebar');
         menuButton.addEventListener('click', () => {

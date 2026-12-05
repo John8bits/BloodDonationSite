@@ -561,7 +561,7 @@ $steps = [
         </dialog>
         <script src="validation/login.js" defer></script>
         <script src="assets/landing-auth.js" defer></script>
-        <script src="assets/password-reset.js" defer></script>
+        <script src="assets/password-reset.js?v=<?= (int) filemtime(__DIR__ . '/assets/password-reset.js') ?>" defer></script>
     <?php endif; ?>
     <script src="assets/landing.js" defer></script>
 </body>

@@ -29,6 +29,7 @@ foreach ($_POST as $value) {
 }
 $action = $_POST['action'] ?? '';
 $started = microtime(true);
+$stage = 'configuration';
 try {
     $secret = blife_password_reset_secret();
     $serverName = strtolower((string) ($_SERVER['SERVER_NAME'] ?? ''));
@@ -39,7 +40,9 @@ try {
         (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off') && (int) ($_SERVER['SERVER_PORT'] ?? 0) !== 443) {
         reset_reply(['success' => false, 'message' => 'A secure connection is required.'], 403);
     }
+    $stage = 'database';
     $pdo = (new Database())->getConnection();
+    $stage = 'schema';
     $schema = $pdo->query("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND ((TABLE_NAME IN ('password_resets', 'password_reset_rate_limits')) OR (TABLE_NAME = 'uinfo' AND COLUMN_NAME = 'auth_version'))")->fetchAll(PDO::FETCH_ASSOC);
     $columns = [];
     foreach ($schema as $column) $columns[$column['TABLE_NAME']][$column['COLUMN_NAME']] = true;
@@ -70,15 +73,20 @@ try {
             if ($wait > 0) reset_reply(['success' => false, 'message' => 'Please wait before requesting another code.', 'retry_after' => $wait], 429);
         }
 
+        $stage = 'request_rate_limit';
         $pdo->beginTransaction();
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
         $ipAllowed = blife_password_reset_rate_allow($pdo, 'ip', $ip, 20, $secret);
         $emailAllowed = blife_password_reset_rate_allow($pdo, 'email', $email, 5, $secret);
         $userId = 0;
+        $recipient = null;
         if ($ipAllowed && $emailAllowed) {
-            $user = $pdo->prepare('SELECT id FROM uinfo WHERE email = :email LIMIT 1');
+            $stage = 'account_lookup';
+            $user = $pdo->prepare('SELECT id, email FROM uinfo WHERE email = :email LIMIT 1');
             $user->execute([':email' => $email]);
-            $userId = (int) $user->fetchColumn();
+            $account = $user->fetch(PDO::FETCH_ASSOC);
+            $userId = (int) ($account['id'] ?? 0);
+            if ($userId > 0) $recipient = (string) $account['email'];
             if ($userId > 0) {
                 $recent = $pdo->prepare('SELECT resend_available_at FROM password_resets WHERE user_id = :user_id ORDER BY id DESC LIMIT 1 FOR UPDATE');
                 $recent->execute([':user_id' => $userId]);
@@ -88,6 +96,7 @@ try {
         }
         $resetId = 0;
         $otp = null;
+        $stage = 'code_creation';
         if ($userId > 0) [$resetId, $otp] = blife_password_reset_issue($pdo, $userId, $secret);
         $pdo->commit();
 
@@ -99,9 +108,14 @@ try {
         ];
         if ($otp !== null) {
             try {
-                blife_password_reset_send_email($email, $otp);
+                blife_password_reset_send_email($recipient, $otp);
             } catch (Throwable $mailError) {
-                error_log('BLife PH password reset verification email delivery failed.');
+                $reason = strtolower($mailError->getMessage());
+                $category = str_contains($reason, 'authenticate') ? 'smtp_authentication'
+                    : (str_contains($reason, 'connect') ? 'smtp_connection'
+                    : (str_contains($reason, 'timed out') ? 'smtp_timeout'
+                    : (str_contains($reason, 'recipient') ? 'smtp_recipient' : 'smtp_delivery')));
+                blife_password_reset_log_failure('verification_email_' . $category, $mailError);
                 $pdo->prepare('UPDATE password_resets SET invalidated_at = UTC_TIMESTAMP() WHERE id = :id AND used_at IS NULL')->execute([':id' => $resetId]);
                 $_SESSION['password_reset_flow']['reset_id'] = 0;
                 $_SESSION['password_reset_flow']['user_id'] = 0;
@@ -115,6 +129,7 @@ try {
     }
 
     if ($action === 'verify') {
+        $stage = 'code_verification';
         $otp = (string) ($_POST['otp'] ?? '');
         if (!preg_match('/\A[0-9]{6}\z/', $otp)) reset_reply(['success' => false, 'message' => 'Enter the six-digit code.'], 422);
         $pdo->beginTransaction();
@@ -173,6 +188,7 @@ try {
     }
 
     if ($action === 'reset') {
+        $stage = 'password_update';
         $grant = $_SESSION['password_reset_grant'] ?? null;
         if (!is_array($grant) || (int) ($grant['expires_at'] ?? 0) < time()) {
             unset($_SESSION['password_reset_grant']);
@@ -223,7 +239,7 @@ try {
         try {
             blife_password_reset_send_email($row['email']);
         } catch (Throwable $mailError) {
-            error_log('BLife PH password change notification email delivery failed.');
+            blife_password_reset_log_failure('password_change_notification', $mailError);
             $notificationSent = false;
         }
         reset_reply(['success' => true, 'message' => $notificationSent ? 'Password reset successfully. Sign in with your new password.' : 'Password reset successfully. The confirmation email could not be delivered.']);
@@ -231,6 +247,6 @@ try {
     reset_reply(['success' => false, 'message' => 'Invalid request.'], 400);
 } catch (Throwable $error) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
-    error_log('BLife PH password reset failed: ' . get_class($error));
+    blife_password_reset_log_failure($stage, $error);
     reset_reply(['success' => false, 'message' => 'Password reset is unavailable right now. Please try again later.'], 503, in_array($action, ['send', 'resend'], true) ? $started : null);
 }
