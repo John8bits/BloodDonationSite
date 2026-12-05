@@ -1199,7 +1199,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                 <div class="page-heading">
                     <div>
                         <h1><?= h($pageTitles[$activePage]) ?></h1>
-                        <?php if ($activePage === 'home'): ?><p class="eyebrow">WELCOME BACK<?= $firstName !== '' ? ', ' . h($firstName) : '' ?></p><?php endif; ?>
+                        <?php if ($activePage === 'home'): ?><p class="feed-description">Updates and conversations from the community.</p><?php endif; ?>
                     </div>
                     <?php if ($activePage === 'home'): ?>
                         <!-- <a class="button button-secondary" href="dashboard.php?page=donation-offers">♥ Donation Offers</a> -->
@@ -1227,7 +1227,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                 </div>
                             <?php else: ?>
                                 <?php foreach ($posts as $post): ?>
-                                    <?php render_post_card($post, $commentsByPost[$post['id']] ?? [], $csrfToken, $userId, false, false, $donationStatusAvailable, $donationTimeAvailable, $philippineProvinces); ?>
+                                    <?php render_post_card($post, $commentsByPost[$post['id']] ?? [], $csrfToken, $userId, false, false, $donationStatusAvailable, $donationTimeAvailable, $philippineProvinces, true); ?>
                                 <?php endforeach; ?>
                             <?php endif; ?>
 
@@ -1802,7 +1802,7 @@ function render_offer_message_form(int $postId, int $seekerId, string $csrfToken
     <?php
 }
 
-function render_post_card(array $post, array $comments, string $csrfToken, int $userId, bool $donationOfferView = false, bool $offerMessagesAvailable = false, bool $donationStatusAvailable = false, bool $donationTimeAvailable = false, array $philippineProvinces = []): void
+function render_post_card(array $post, array $comments, string $csrfToken, int $userId, bool $donationOfferView = false, bool $offerMessagesAvailable = false, bool $donationStatusAvailable = false, bool $donationTimeAvailable = false, array $philippineProvinces = [], bool $compactFeed = false): void
 {
     $authorName = trim((string) ($post['author_facility_name'] ?? ''));
     if ($authorName === '') $authorName = trim(($post['author_name'] ?? '') . ' ' . ($post['author_last_name'] ?? ''));
@@ -1812,12 +1812,12 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
     $isOwnPost = (int) $post['user_id'] === $userId;
     $hasCommunityActions = ($post['post_type'] ?? '') === 'community';
     ?>
-    <article class="post-card panel<?= $donationOfferView ? ' donation-offer-card' : '' ?>" id="post-<?= (int) $post['id'] ?>">
+    <article class="post-card panel<?= $donationOfferView ? ' donation-offer-card' : '' ?><?= $compactFeed ? ' community-feed-card' : '' ?><?= $compactFeed && $isOwnPost ? ' is-own-post' : '' ?>" id="post-<?= (int) $post['id'] ?>">
         <div class="post-meta">
             <span class="avatar"><?= h(member_initials($authorName)) ?></span>
             <div class="post-author">
                 <div class="post-author-heading"><strong><?= h($authorName) ?></strong><?php if (!empty($post['author_facility_verified'])): ?><span class="verified-donor" title="Administrator verified facility">✓ Verified facility</span><?php elseif ($donationOfferView && !empty($post['donor_verified'])): ?><span class="verified-donor" title="Verified by a BLife PH administrator">✓ Verified donor</span><?php endif; ?><?php if ($isOwnPost): ?><span class="post-author-you">You</span><?php endif; ?></div>
-                <span style="font-size: 15px;"><?= h(post_label($post['post_type'])) ?><?php if (!$donationOfferView && !empty($post['author_city'])): ?> · <?= h($post['author_city']) ?><?php endif; ?></span>
+                <span <?= $compactFeed ? '' : 'style="font-size: 15px;"' ?>><?= h(post_label($post['post_type'])) ?><?php if (!$donationOfferView && !empty($post['author_city'])): ?> · <?= h($post['author_city']) ?><?php endif; ?></span>
             </div>
             <time datetime="<?= h($post['created_at']) ?>"><?= h(date('M j, Y', strtotime($post['created_at']))) ?></time>
         </div>
@@ -1861,20 +1861,20 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             <?php if ($hasCommunityActions): ?>
                 <form method="post" action="action.php">
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="like"><input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
-                    <button type="submit" style="text-decoration:underline;" class="<?= $post['liked_by_me'] ? 'selected' : '' ?>"><?= $post['liked_by_me'] ? 'Liked' : ' Like' ?></button>
+                    <button type="submit" <?= $compactFeed ? '' : 'style="text-decoration:underline;"' ?> class="<?= $post['liked_by_me'] ? 'selected' : '' ?><?= $compactFeed ? ' feed-action-button' : '' ?>"><?php if ($compactFeed): ?><i class="<?= $post['liked_by_me'] ? 'fa-solid' : 'fa-regular' ?> fa-thumbs-up" aria-hidden="true"></i><?php endif; ?><?= $post['liked_by_me'] ? 'Liked' : 'Like' ?></button>
                 </form>
-                <button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false" style="text-decoration:underline;">Comment</button>
+                <button type="button" data-disclosure-toggle="comments-<?= (int) $post['id'] ?>" aria-controls="comments-<?= (int) $post['id'] ?>" aria-expanded="false" <?= $compactFeed ? 'class="feed-action-button"' : 'style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-comment" aria-hidden="true"></i><?php endif; ?>Comment</button>
                 <!-- <button type="button" style="text-decoration:underline;" class="share-post-button" data-share-form="sharePost<?= (int) $post['id'] ?>" data-share-url="<?= h('dashboard.php?page=home&post=' . (int) $post['id']) ?>" data-share-title="<?= h($authorName . ' on BLifePH') ?>">Share</button> -->
                 <form class="visually-hidden share-record-form" id="sharePost<?= (int) $post['id'] ?>" method="post" action="action.php">
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_share"><input type="hidden" name="async" value="1"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
                 </form>
                 <form method="post" action="action.php">
                     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="save"><input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
-                    <button type="submit"  style="text-decoration:underline;" class="<?= $post['saved_by_me'] ? 'selected' : '' ?>"><?= $post['saved_by_me'] ? 'Saved' : 'Save' ?></button>
+                    <button type="submit" <?= $compactFeed ? '' : 'style="text-decoration:underline;"' ?> class="<?= $post['saved_by_me'] ? 'selected' : '' ?><?= $compactFeed ? ' feed-action-button' : '' ?>"><?php if ($compactFeed): ?><i class="<?= $post['saved_by_me'] ? 'fa-solid' : 'fa-regular' ?> fa-bookmark" aria-hidden="true"></i><?php endif; ?><?= $post['saved_by_me'] ? 'Saved' : 'Save' ?></button>
                 </form>
             <?php endif; ?>
             <?php if ($hasCommunityActions && (int) $post['user_id'] !== $userId && !$post['reported_by_me']): ?>
-                <button type="button" data-disclosure-toggle="report-form-<?= (int) $post['id'] ?>" aria-controls="report-form-<?= (int) $post['id'] ?>" aria-expanded="false" style="text-decoration:underline;">Report</button>
+                <button type="button" data-disclosure-toggle="report-form-<?= (int) $post['id'] ?>" aria-controls="report-form-<?= (int) $post['id'] ?>" aria-expanded="false" <?= $compactFeed ? 'class="feed-action-button"' : 'style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-flag" aria-hidden="true"></i><?php endif; ?>Report</button>
             <?php elseif ($hasCommunityActions && $post['reported_by_me']): ?><span class="reported-label">Reported</span><?php endif; ?>
             <?php if ($donationOfferView && !$isOwnPost && !$post['reported_by_me']): ?>
                 <details class="offer-report">
