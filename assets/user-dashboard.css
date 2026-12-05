@@ -4675,6 +4675,7 @@ input:disabled {
     margin-left: 2px;
     padding: 0;
     position: relative;
+    left: -4px;
     top: -4px;
     border-radius: 50%;
     background: #eef1f5;
