@@ -4088,6 +4088,62 @@ input:disabled {
     font-weight: 400;
 }
 
+.dashboard-modal.post-report-modal {
+    width: min(480px, calc(100vw - 32px));
+    max-width: 480px;
+}
+
+.dashboard-modal.post-report-modal .modal-heading {
+    padding: 18px 24px;
+}
+
+.post-report-modal .modal-heading p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.dashboard-modal.post-report-modal .modal-scroll-body {
+    gap: 12px;
+    padding: 18px 24px;
+}
+
+.post-report-modal .modal-scroll-body label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.post-report-modal .modal-scroll-body select {
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.post-report-modal .modal-scroll-body textarea {
+    height: 90px;
+    min-height: 90px;
+    font-size: 14px;
+    font-weight: 400;
+    resize: vertical;
+}
+
+.post-report-modal .report-other-field[hidden],
+.post-report-modal .report-modal-error[hidden] {
+    display: none;
+}
+
+.post-report-modal .report-modal-error {
+    margin: 0;
+    color: var(--primary-dark);
+    font-size: 13px;
+}
+
+.dashboard-modal.post-report-modal .modal-actions {
+    padding: 12px 24px 16px;
+}
+
 .community-post-modal .modal-heading {
     padding: 16px 20px;
 }
@@ -4343,6 +4399,13 @@ input:disabled {
 
     .dashboard-modal.community-edit-modal .modal-actions {
         padding: 12px 18px 16px;
+    }
+
+    .dashboard-modal.post-report-modal .modal-heading,
+    .dashboard-modal.post-report-modal .modal-scroll-body,
+    .dashboard-modal.post-report-modal .modal-actions {
+        padding-left: 18px;
+        padding-right: 18px;
     }
 
     .dashboard-modal .modal-scroll-body>.form-row,

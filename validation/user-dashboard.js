@@ -500,6 +500,86 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    document.querySelectorAll(".post-report-modal-form").forEach(function (form) {
+        const modal = form.closest("dialog");
+        const reason = form.querySelector('[name="report_reason_option"]');
+        const otherField = form.querySelector(".report-other-field");
+        const otherInput = form.querySelector('[name="report_reason_other"]');
+        const errorMessage = form.querySelector(".report-modal-error");
+        const submitButton = form.querySelector('[type="submit"]');
+        let submitting = false;
+
+        function updateOtherField() {
+            const isOther = reason.value === "Other (please specify)";
+            otherField.hidden = !isOther;
+            otherInput.disabled = !isOther;
+            otherInput.required = isOther;
+            if (!isOther) otherInput.value = "";
+            otherInput.setCustomValidity("");
+            errorMessage.hidden = true;
+        }
+
+        reason.addEventListener("change", updateOtherField);
+        otherInput.addEventListener("input", function () { otherInput.setCustomValidity(""); });
+        modal.addEventListener("close", function () {
+            form.reset();
+            updateOtherField();
+            errorMessage.hidden = true;
+        });
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (submitting) return;
+            if (reason.value === "Other (please specify)" && !otherInput.value.trim()) {
+                otherInput.setCustomValidity("Please specify your reason.");
+                otherInput.reportValidity();
+                return;
+            }
+            if (!form.reportValidity()) return;
+
+            submitting = true;
+            submitButton.disabled = true;
+            errorMessage.hidden = true;
+            try {
+                const formData = new FormData(form);
+                formData.set("async", "1");
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: formData,
+                    credentials: "same-origin",
+                    headers: { Accept: "application/json" }
+                });
+                if (!response.headers.get("content-type")?.includes("application/json")) {
+                    throw new Error("Your session may have expired. Please sign in and try again.");
+                }
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "We could not submit your report. Please try again.");
+                }
+
+                modal.close();
+                const reportButton = document.querySelector('[data-modal-open="' + modal.id + '"]');
+                if (reportButton) {
+                    const reportedLabel = document.createElement("span");
+                    reportedLabel.className = "reported-label";
+                    reportedLabel.textContent = "Reported";
+                    reportButton.replaceWith(reportedLabel);
+                }
+                if (window.Swal && typeof window.Swal.fire === "function") {
+                    window.Swal.fire({ icon: "success", title: "Report submitted successfully.", confirmButtonText: "OK", confirmButtonColor: "#1E293B" });
+                } else {
+                    window.alert("Report submitted successfully.");
+                }
+            } catch (error) {
+                errorMessage.textContent = error.message || "We could not submit your report. Please try again.";
+                errorMessage.hidden = false;
+            } finally {
+                submitting = false;
+                submitButton.disabled = false;
+            }
+        });
+    });
+
     document.querySelectorAll(".confirm-report-form").forEach(function (form) {
         form.addEventListener("submit", function (event) {
             if (!window.confirm("Report this post to the BloodLife administrators for review?")) {

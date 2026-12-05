@@ -1881,7 +1881,7 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
                 </form>
             <?php endif; ?>
             <?php if ($hasCommunityActions && (int) $post['user_id'] !== $userId && !$post['reported_by_me']): ?>
-                <button type="button" data-disclosure-toggle="report-form-<?= (int) $post['id'] ?>" aria-controls="report-form-<?= (int) $post['id'] ?>" aria-expanded="false" <?= $compactFeed ? 'class="feed-action-button"' : 'style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-flag" aria-hidden="true"></i><?php endif; ?>Report</button>
+                <button type="button" <?= $compactFeed ? 'data-modal-open="report-post-' . (int) $post['id'] . '" aria-haspopup="dialog" class="feed-action-button"' : 'data-disclosure-toggle="report-form-' . (int) $post['id'] . '" aria-controls="report-form-' . (int) $post['id'] . '" aria-expanded="false" style="text-decoration:underline;"' ?>><?php if ($compactFeed): ?><i class="fa-regular fa-flag" aria-hidden="true"></i><?php endif; ?>Report</button>
             <?php elseif ($hasCommunityActions && $post['reported_by_me']): ?><span class="reported-label">Reported</span><?php endif; ?>
             <?php if ($donationOfferView && !$isOwnPost && !$post['reported_by_me']): ?>
                 <details class="offer-report">
@@ -1950,15 +1950,30 @@ function render_post_card(array $post, array $comments, string $csrfToken, int $
             </dialog>
         <?php endif; ?>
         <?php if ($hasCommunityActions && (int) $post['user_id'] !== $userId && !$post['reported_by_me']): ?>
-            <div class="post-report-disclosure" id="report-form-<?= (int) $post['id'] ?>" hidden>
-                <form class="post-report-form confirm-report-form" method="post" action="action.php">
-                    <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="report">
-                    <input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
-                    <label class="visually-hidden" for="report-reason-<?= (int) $post['id'] ?>">Reason for reporting this post</label>
-                    <input id="report-reason-<?= (int) $post['id'] ?>" name="report_reason" maxlength="255" required placeholder="Reason for report">
-                    <button type="submit">Submit report</button>
-                </form>
-            </div>
+            <?php if ($compactFeed): ?>
+                <dialog class="dashboard-modal post-report-modal" id="report-post-<?= (int) $post['id'] ?>" aria-labelledby="report-post-title-<?= (int) $post['id'] ?>">
+                    <div class="modal-heading"><div><h2 id="report-post-title-<?= (int) $post['id'] ?>">Report Post</h2><p>Select a reason for reporting this post.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close report form">×</button></div>
+                    <form class="modal-form post-report-modal-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="report"><input type="hidden" name="return_page" value="home">
+                        <div class="modal-scroll-body">
+                            <label for="report-reason-<?= (int) $post['id'] ?>">Reason for Report<select id="report-reason-<?= (int) $post['id'] ?>" name="report_reason_option" required><option value="">Select a reason</option><?php foreach (['Spam or unwanted content', 'False or misleading blood donation information', 'Fake or suspicious blood requests', 'Harassment or bullying', 'Offensive or inappropriate content', 'Sharing private or sensitive information', 'Impersonation or fake identity', 'Fraudulent or suspicious donation activity', 'Other (please specify)'] as $reason): ?><option value="<?= h($reason) ?>"><?= h($reason) ?></option><?php endforeach; ?></select></label>
+                            <label class="report-other-field" for="report-other-<?= (int) $post['id'] ?>" hidden>Please specify your reason<textarea id="report-other-<?= (int) $post['id'] ?>" name="report_reason_other" rows="3" maxlength="220" disabled></textarea></label>
+                            <p class="report-modal-error" role="alert" hidden></p>
+                        </div>
+                        <div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Submit Report</button></div>
+                    </form>
+                </dialog>
+            <?php else: ?>
+                <div class="post-report-disclosure" id="report-form-<?= (int) $post['id'] ?>" hidden>
+                    <form class="post-report-form confirm-report-form" method="post" action="action.php">
+                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="post_interaction"><input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>"><input type="hidden" name="interaction" value="report">
+                        <input type="hidden" name="return_page" value="<?= $post['post_type'] === 'donation' ? 'donation-offers' : 'home' ?>">
+                        <label class="visually-hidden" for="report-reason-<?= (int) $post['id'] ?>">Reason for reporting this post</label>
+                        <input id="report-reason-<?= (int) $post['id'] ?>" name="report_reason" maxlength="255" required placeholder="Reason for report">
+                        <button type="submit">Submit report</button>
+                    </form>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if ($hasCommunityActions): ?>
             <div class="post-comments" id="comments-<?= (int) $post['id'] ?>" <?= !$compactFeed || !$comments ? 'hidden' : '' ?>>

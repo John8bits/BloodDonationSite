@@ -45,7 +45,7 @@ function member_return_page(): string
     return is_string($page) && in_array($page, $allowedPages, true) ? $page : 'home';
 }
 
-function member_comment_json(array $payload, int $status = 200): void
+function member_action_json(array $payload, int $status = 200): void
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -59,19 +59,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $asyncComment = ($_POST['action'] ?? null) === 'comment' && ($_POST['async'] ?? null) === '1';
+$asyncReport = ($_POST['action'] ?? null) === 'post_interaction' && ($_POST['interaction'] ?? null) === 'report' && ($_POST['async'] ?? null) === '1';
 
 if (
     !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
     !is_string($_POST['csrf_token']) ||
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
 ) {
-    if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Your session check failed. Please try again.'], 403);
+    if ($asyncComment || $asyncReport) member_action_json(['success' => false, 'error' => 'Your session check failed. Please try again.'], 403);
     redirect_member('Your session check failed. Please try again.', 'error', 'overview');
 }
 
 foreach ($_POST as $value) {
     if (!is_string($value)) {
-        if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Invalid form data. Please try again.'], 422);
+        if ($asyncComment || $asyncReport) member_action_json(['success' => false, 'error' => 'Invalid form data. Please try again.'], 422);
         redirect_member('Invalid form data. Please review the form and try again.', 'error', 'overview');
     }
 }
@@ -508,20 +509,27 @@ try {
             $postId = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT);
             $interaction = $_POST['interaction'] ?? '';
             if (!$postId || !in_array($interaction, ['like', 'save', 'report'], true)) {
+                if ($asyncReport) member_action_json(['success' => false, 'error' => 'Choose a valid post to report.'], 422);
                 redirect_member('Choose a valid post action.', 'error', 'home');
             }
 
             $pdo->beginTransaction();
-            $postStmt = $pdo->prepare('SELECT id, user_id FROM community_posts WHERE id = :id FOR UPDATE');
+            $postStmt = $pdo->prepare('SELECT id, user_id, post_type FROM community_posts WHERE id = :id FOR UPDATE');
             $postStmt->execute([':id' => $postId]);
             $targetPost = $postStmt->fetch();
             if (!$targetPost) {
                 $pdo->rollBack();
+                if ($asyncReport) member_action_json(['success' => false, 'error' => 'That post is no longer available.'], 404);
                 redirect_member('That post is no longer available.', 'error', 'home');
             }
             if ($interaction === 'report' && (int) $targetPost['user_id'] === $userId) {
                 $pdo->rollBack();
+                if ($asyncReport) member_action_json(['success' => false, 'error' => 'You cannot report your own post.'], 403);
                 redirect_member('You cannot report your own post.', 'error', 'home');
+            }
+            if ($asyncReport && $targetPost['post_type'] !== 'community') {
+                $pdo->rollBack();
+                member_action_json(['success' => false, 'error' => 'Choose a community post to report.'], 422);
             }
 
             $existingStmt = $pdo->prepare(
@@ -536,35 +544,66 @@ try {
             $exists = (bool) $existingStmt->fetch();
 
             if ($interaction === 'report') {
-                if (!$exists) {
-                    $reportReason = trim($_POST['report_reason'] ?? '');
-                    if ($reportReason === '' || strlen($reportReason) > 255) {
+                if ($exists) {
+                    $pdo->rollBack();
+                    if ($asyncReport) member_action_json(['success' => false, 'error' => 'You have already reported this post.'], 409);
+                    redirect_member('You have already reported this post.', 'error', 'home');
+                }
+                if ($asyncReport || array_key_exists('report_reason_option', $_POST)) {
+                    $reportReasonOption = trim($_POST['report_reason_option'] ?? '');
+                    $reportReasons = ['Spam or unwanted content', 'False or misleading blood donation information', 'Fake or suspicious blood requests', 'Harassment or bullying', 'Offensive or inappropriate content', 'Sharing private or sensitive information', 'Impersonation or fake identity', 'Fraudulent or suspicious donation activity', 'Other (please specify)'];
+                    if (!in_array($reportReasonOption, $reportReasons, true)) {
                         $pdo->rollBack();
-                        redirect_member('Select or enter a reason for reporting this post.', 'error', 'home');
+                        if ($asyncReport) member_action_json(['success' => false, 'error' => 'Select a valid reason for reporting this post.'], 422);
+                        redirect_member('Select a valid reason for reporting this post.', 'error', 'home');
                     }
-                    $reasonColumnCheck = $pdo->prepare(
-                        "SELECT COUNT(*) FROM information_schema.COLUMNS
-                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'post_interactions' AND COLUMN_NAME = 'report_reason'"
+                    $otherReason = trim($_POST['report_reason_other'] ?? '');
+                    if ($reportReasonOption === 'Other (please specify)' && $otherReason === '') {
+                        $pdo->rollBack();
+                        if ($asyncReport) member_action_json(['success' => false, 'error' => 'Please specify your reason for reporting this post.'], 422);
+                        redirect_member('Please specify your reason for reporting this post.', 'error', 'home');
+                    }
+                    if ($reportReasonOption === 'Other (please specify)' && (function_exists('mb_strlen') ? mb_strlen($otherReason, 'UTF-8') : strlen($otherReason)) > 220) {
+                        $pdo->rollBack();
+                        if ($asyncReport) member_action_json(['success' => false, 'error' => 'Keep your explanation within 220 characters.'], 422);
+                        redirect_member('Keep your explanation within 220 characters.', 'error', 'home');
+                    }
+                    $reportReason = $reportReasonOption === 'Other (please specify)' ? 'Other: ' . $otherReason : $reportReasonOption;
+                } else {
+                    $reportReason = trim($_POST['report_reason'] ?? '');
+                }
+                if ($reportReason === '' || (function_exists('mb_strlen') ? mb_strlen($reportReason, 'UTF-8') : strlen($reportReason)) > 255) {
+                    $pdo->rollBack();
+                    if ($asyncReport) member_action_json(['success' => false, 'error' => 'Keep your report reason within 255 characters.'], 422);
+                    redirect_member('Select or enter a reason for reporting this post.', 'error', 'home');
+                }
+                $reasonColumnCheck = $pdo->prepare(
+                    "SELECT COUNT(*) FROM information_schema.COLUMNS
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'post_interactions' AND COLUMN_NAME = 'report_reason'"
+                );
+                $reasonColumnCheck->execute();
+                if ((int) $reasonColumnCheck->fetchColumn() > 0) {
+                    $insertStmt = $pdo->prepare(
+                        'INSERT INTO post_interactions (post_id, user_id, interaction, report_reason)
+                         VALUES (:post_id, :user_id, :interaction, :reason)'
                     );
-                    $reasonColumnCheck->execute();
-                    if ((int) $reasonColumnCheck->fetchColumn() > 0) {
-                        $insertStmt = $pdo->prepare(
-                            'INSERT INTO post_interactions (post_id, user_id, interaction, report_reason)
-                             VALUES (:post_id, :user_id, :interaction, :reason)'
-                        );
-                        $insertStmt->execute([
-                            ':post_id' => $postId,
-                            ':user_id' => $userId,
-                            ':interaction' => $interaction,
-                            ':reason' => $reportReason
-                        ]);
-                    } else {
-                        $insertStmt = $pdo->prepare(
-                            'INSERT INTO post_interactions (post_id, user_id, interaction)
-                             VALUES (:post_id, :user_id, :interaction)'
-                        );
-                        $insertStmt->execute([':post_id' => $postId, ':user_id' => $userId, ':interaction' => $interaction]);
+                    $insertStmt->execute([
+                        ':post_id' => $postId,
+                        ':user_id' => $userId,
+                        ':interaction' => $interaction,
+                        ':reason' => $reportReason
+                    ]);
+                } else {
+                    if ($asyncReport || array_key_exists('report_reason_option', $_POST)) {
+                        $pdo->rollBack();
+                        if ($asyncReport) member_action_json(['success' => false, 'error' => 'Reporting is temporarily unavailable. Please try again later.'], 503);
+                        redirect_member('Reporting is temporarily unavailable. Please try again later.', 'error', 'home');
                     }
+                    $insertStmt = $pdo->prepare(
+                        'INSERT INTO post_interactions (post_id, user_id, interaction)
+                         VALUES (:post_id, :user_id, :interaction)'
+                    );
+                    $insertStmt->execute([':post_id' => $postId, ':user_id' => $userId, ':interaction' => $interaction]);
                 }
             } elseif ($exists) {
                 $deleteStmt = $pdo->prepare(
@@ -601,6 +640,7 @@ try {
                 ]);
             }
             $pdo->commit();
+            if ($asyncReport) member_action_json(['success' => true, 'message' => 'Report submitted successfully.']);
             $message = $interaction === 'report'
                 ? 'The post has been reported for administrator review.'
                 : ($exists ? ($interaction === 'like' ? 'Like removed.' : 'Post removed from saved items.') : ($interaction === 'like' ? 'Post liked.' : 'Post saved for later.'));
@@ -747,14 +787,14 @@ try {
             $postId = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT);
             $comment = trim($_POST['comment'] ?? '');
             if (!$postId || $comment === '' || strlen($comment) > 500) {
-                if ($asyncComment) member_comment_json(['success' => false, 'error' => 'Comments must contain 1 to 500 characters.'], 422);
+                if ($asyncComment) member_action_json(['success' => false, 'error' => 'Comments must contain 1 to 500 characters.'], 422);
                 redirect_member('Comments must contain 1 to 500 characters.', 'error', 'community');
             }
             $stmt = $pdo->prepare('SELECT id, user_id FROM community_posts WHERE id = :id');
             $stmt->execute([':id' => $postId]);
             $targetPost = $stmt->fetch();
             if (!$targetPost) {
-                if ($asyncComment) member_comment_json(['success' => false, 'error' => 'That community post is no longer available.'], 404);
+                if ($asyncComment) member_action_json(['success' => false, 'error' => 'That community post is no longer available.'], 404);
                 redirect_member('That community post is no longer available.', 'error', 'community');
             }
             $stmt = $pdo->prepare(
@@ -789,7 +829,7 @@ try {
                 $countStmt = $pdo->prepare('SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS members FROM post_comments WHERE post_id = :post_id');
                 $countStmt->execute([':post_id' => $postId]);
                 $counts = $countStmt->fetch(PDO::FETCH_ASSOC);
-                member_comment_json([
+                member_action_json([
                     'success' => true,
                     'comment' => ['id' => $commentId, 'author_name' => $authorName, 'message' => $comment],
                     'comment_count' => (int) ($counts['total'] ?? 0),
@@ -1358,6 +1398,7 @@ try {
         $pdo->rollBack();
     }
     error_log($e->getMessage());
-    if ($asyncComment) member_comment_json(['success' => false, 'error' => 'We could not add your comment. Please try again.'], 500);
+    if ($asyncComment) member_action_json(['success' => false, 'error' => 'We could not add your comment. Please try again.'], 500);
+    if ($asyncReport) member_action_json(['success' => false, 'error' => 'We could not submit your report. Please try again.'], 500);
     redirect_member('We could not save that change. Please try again.', 'error', $action === 'account_security' ? 'settings' : 'overview');
 }
