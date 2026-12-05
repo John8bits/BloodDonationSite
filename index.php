@@ -145,8 +145,8 @@ $steps = [
                                 href="<?= htmlspecialchars($offerHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="register"' : '' ?>>Offer to Donate</a>
                         <?php endif; ?>
                     </div>
-                    <p class="hero-note"><?= landing_icon('shield') ?> BLife PH helps people connect; care decisions
-                        remain with qualified healthcare professionals.</p>
+                    <!-- <p class="hero-note"> BLife PH helps people connect; care decisions
+                        remain with qualified healthcare professionals.</p> -->
                 </div>
 
             </div>
@@ -165,8 +165,8 @@ $steps = [
                         </article>
                     <?php endforeach; ?>
                 </div>
-                <p class="feature-footnote">Some features require sign-in. Events appear when announced by members or
-                    participating facilities.</p>
+                <!-- <p class="feature-footnote">Some features require sign-in. Events appear when announced by members or
+                    participating facilities.</p> -->
             </div>
         </section>
 
@@ -184,7 +184,7 @@ $steps = [
                         </li>
                     <?php endforeach; ?>
                 </ol>
-                <p class="process-note"><?= landing_icon('shield') ?> New members are asked to complete their required
+                <p class="process-note">New members are asked to complete their required
                     profile details after signing in. Donor availability is optional.</p>
             </div>
         </section>
