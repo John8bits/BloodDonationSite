@@ -109,7 +109,7 @@ $steps = [
                         <a class="btn btn-quiet"
                             href="<?= htmlspecialchars($homeLink, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dashboardLabel, ENT_QUOTES, 'UTF-8') ?></a>
                     <?php else: ?>
-                        <a class="btn btn-quiet" href="login.php" data-auth-open="signin">Sign In</a>
+                        <a class="btn btn-quiet nav-signin-link" href="login.php" data-auth-open="signin">Sign In</a>
                         <a class="btn btn-primary btn-small" href="register.php" data-auth-open="register">Get Started
                             <?= landing_icon('arrow') ?></a>
                     <?php endif; ?>

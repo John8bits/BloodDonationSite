@@ -45,7 +45,7 @@ $dashboardLabel = is_admin() ? 'Admin Panel' : (is_clinic() ? 'Facility Panel' :
                     <?php if ($isLoggedIn): ?>
                         <a class="btn btn-quiet" href="<?= htmlspecialchars(role_home_path(), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($dashboardLabel, ENT_QUOTES, 'UTF-8') ?></a>
                     <?php else: ?>
-                        <a class="btn btn-quiet" href="index.php?auth=signin">Sign In</a>
+                        <a class="btn btn-quiet nav-signin-link" href="index.php?auth=signin">Sign In</a>
                         <a class="btn btn-primary btn-small" href="index.php?auth=register">Get Started <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                     <?php endif; ?>
                 </div>
