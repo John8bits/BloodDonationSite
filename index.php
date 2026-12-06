@@ -80,6 +80,7 @@ $steps = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="icon" href="images/blood-drop.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/landing.css">
 </head>
 
@@ -378,18 +379,13 @@ $steps = [
                 <h2 id="contact-title">Questions about BLife PH?</h2>
                 <p class="contact-description">Whether you're requesting blood, offering to donate, or managing your
                     account, helpful information is available.</p>
-                <?php
-                $contactHelpHref = !$isLoggedIn
-                    ? '#signinDialog'
-                    : (($isAdmin || $isClinic) ? '#faq' : 'dashboard/dashboard.php?page=help');
-                ?>
                 <nav class="contact-links" aria-label="Contact and support links">
                     <a href="#faq">Browse FAQs</a>
-                    <a href="<?= htmlspecialchars($contactHelpHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="signin"' : '' ?>>Help &amp; Support</a>
+                    <a href="help.php"></i>Help &amp; Support</a>
                 </nav>
-                <p class="contact-reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                <!-- <p class="contact-reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                        focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>BLife PH helps donors and requesters discover and communicate with each other. For urgent blood needs or medical concerns, please contact a hospital or authorized blood bank directly.</span></p>
+                        focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>BLife PH helps donors and requesters discover and communicate with each other. For urgent blood needs or medical concerns, please contact a hospital or authorized blood bank directly.</span></p> -->
             </div>
         </section>
     </main>
