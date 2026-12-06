@@ -374,14 +374,22 @@ $steps = [
 
         <section class="contact-strip" id="contact" aria-labelledby="contact-title">
             <div class="container contact-inner">
-                <div><span class="section-kicker">Contact</span>
-                    <h2 id="contact-title">Need help?</h2>
-                    <p>For clinical questions, contact your healthcare
-                        facility.<?php if (!empty($siteSettings['support_email'])): ?> For platform support, email <a
-                                href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?></a>.<?php elseif (!empty($siteSettings['contact_information'])): ?>
-                            <?= nl2br(htmlspecialchars($siteSettings['contact_information'], ENT_QUOTES, 'UTF-8')) ?><?php else: ?>
-                            A public BLife PH support contact is not currently listed.<?php endif; ?></p>
-                </div>
+                <span class="section-kicker">Contact &amp; Support</span>
+                <h2 id="contact-title">Questions about BLife PH?</h2>
+                <p class="contact-description">Whether you're requesting blood, offering to donate, or managing your
+                    account, helpful information is available.</p>
+                <?php
+                $contactHelpHref = !$isLoggedIn
+                    ? '#signinDialog'
+                    : (($isAdmin || $isClinic) ? '#faq' : 'dashboard/dashboard.php?page=help');
+                ?>
+                <nav class="contact-links" aria-label="Contact and support links">
+                    <a href="#faq">Browse FAQs</a>
+                    <a href="<?= htmlspecialchars($contactHelpHref, ENT_QUOTES, 'UTF-8') ?>"<?= !$isLoggedIn ? ' data-auth-open="signin"' : '' ?>>Help &amp; Support</a>
+                </nav>
+                <p class="contact-reminder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                        focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>BLife PH helps donors and requesters discover and communicate with each other. For urgent blood needs or medical concerns, please contact a hospital or authorized blood bank directly.</span></p>
             </div>
         </section>
     </main>
