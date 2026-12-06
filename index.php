@@ -291,6 +291,83 @@ $steps = [
                         <p>No. BLife PH helps people connect; it does not collect or distribute blood and does not
                             replace medical evaluation or emergency care.</p>
                     </details>
+                    <details>
+                        <summary>Do I need an account to use BLife PH?</summary>
+                        <p>Yes. You need to register and sign in to post blood requests, offer donations, interact with
+                            members, and access the Blood Donation Map.</p>
+                    </details>
+                    <details>
+                        <summary>Is BLife PH free to use?</summary>
+                        <p>Yes. BLife PH is a community-driven platform that allows members to discover blood requests
+                            and donation offers without a platform usage fee.</p>
+                    </details>
+                    <details>
+                        <summary>Can I request a specific blood type?</summary>
+                        <p>Yes. When creating a blood request, you can specify the required blood type, number of units,
+                            urgency, location, and date needed.</p>
+                    </details>
+                    <details>
+                        <summary>Can I offer to donate blood even if nobody has requested it?</summary>
+                        <p>Yes. You can publish a donation offer so people looking for potential donors can discover
+                            your availability.</p>
+                    </details>
+                    <details>
+                        <summary>How does BLife PH match blood donors and requesters?</summary>
+                        <p>BLife PH helps members discover potential matches based on blood type and location. Matches
+                            are informational and do not guarantee donor availability or medical compatibility.</p>
+                    </details>
+                    <details>
+                        <summary>Are blood donors automatically verified by BLife PH?</summary>
+                        <p>No. BLife PH does not determine whether someone is medically eligible to donate blood.
+                            Authorized healthcare professionals must perform the necessary screening.</p>
+                    </details>
+                    <details>
+                        <summary>Can I edit or cancel my blood request?</summary>
+                        <p>Yes. You can manage your existing blood requests, update their information, or cancel them
+                            when they are no longer needed.</p>
+                    </details>
+                    <details>
+                        <summary>Can I update my donation availability?</summary>
+                        <p>Yes. Members can manage their donation offers and update their availability when their
+                            circumstances change.</p>
+                    </details>
+                    <details>
+                        <summary>Does BLife PH show my exact home address?</summary>
+                        <p>No. BLife PH is designed to display general location information for discovery rather than
+                            exposing members' exact home addresses.</p>
+                    </details>
+                    <details>
+                        <summary>What should I do if I find suspicious or misleading posts?</summary>
+                        <p>Use the Report feature to notify the platform administrator. Reported content can be reviewed
+                            for possible violations of community guidelines.</p>
+                    </details>
+                    <details>
+                        <summary>Can I save blood requests or donation offers for later?</summary>
+                        <p>Yes. The Save feature allows members to keep posts they want to revisit.</p>
+                    </details>
+                    <details>
+                        <summary>Can clinics and blood banks participate in BLife PH?</summary>
+                        <p>Yes. Authorized clinics and blood banks have dedicated accounts for sharing blood requests,
+                            donation offers, and donation events.</p>
+                    </details>
+                    <details>
+                        <summary>Can I find upcoming blood donation events?</summary>
+                        <p>Yes. BLife PH provides information about donation events published by participating clinics
+                            and blood banks.</p>
+                    </details>
+                    <details>
+                        <summary>What should I do if I forget my password?</summary>
+                        <p>Click Forgot Password on the Sign In form. You can request a verification code through your
+                            registered email to reset your password.</p>
+                    </details>
+                    <details>
+                        <summary>Can BLife PH guarantee that I will find blood or a donor?</summary>
+                        <p>No. BLife PH helps you discover people who are willing to donate blood and those who are
+                            requesting blood, especially in nearby locations. Through the platform, donors and
+                            requesters can interact, communicate, and coordinate with each other based on their
+                            availability and willingness to help. However, finding an available donor or fulfilling a
+                            blood request is not guaranteed.</p>
+                    </details>
                 </div>
             </div>
         </section>
