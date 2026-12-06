@@ -278,6 +278,11 @@ $steps = [
                             requests and available offers.</p>
                     </details>
                     <details>
+                        <summary>Does a matching blood type mean I can donate?</summary>
+                        <p>No. A match shows a potential connection. Healthcare professionals must confirm blood
+                            compatibility and donor eligibility before a donation.</p>
+                    </details>
+                    <details>
                         <summary>How do I contact another member?</summary>
                         <p>Use Messages or the conversation link for a supported request or offer.</p>
                     </details>
