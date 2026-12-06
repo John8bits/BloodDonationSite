@@ -1100,6 +1100,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/user-dashboard.css">
+    <?php if ($activePage === 'help'): ?><link rel="stylesheet" href="../assets/help-support.css"><?php endif; ?>
     <link rel="stylesheet" href="../assets/location-picker.css">
     <link rel="stylesheet" href="../assets/blood-donation-map.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -1184,7 +1185,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     </header>
 
     <div class="dashboard-layout">
-        <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?><?= $activePage === 'responded' ? ' member-responses-page' : '' ?>">
+        <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?><?= $activePage === 'responded' ? ' member-responses-page' : '' ?><?= $activePage === 'help' ? ' member-help-page' : '' ?>">
             <?php if ($profileWelcome): ?><div class="notice notice-info" role="status">Welcome to BLife PH! Please complete your profile before continuing.</div><?php endif; ?>
             <?php if ($flash): ?>
                 <div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div>
@@ -1196,7 +1197,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <p>Run the migrations in <code>database_sql</code>, including <code>request_response_messages_migration.sql</code> and <code>request_response_acceptance_migration.sql</code>, against the configured database. Existing data is retained.</p>
                 </div>
             <?php else: ?>
-                <div class="page-heading">
+                <?php if ($activePage !== 'help'): ?><div class="page-heading">
                     <div>
                         <h1><?= h($pageTitles[$activePage]) ?></h1>
                         <?php if ($activePage === 'home'): ?><p class="feed-description">Updates and conversations from the community.</p><?php endif; ?>
@@ -1209,7 +1210,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <?php elseif ($activePage === 'donation-offers'): ?>
                     <?php if ($donationFieldsAvailable): ?><button class="button button-primary" type="button" data-modal-open="donationOfferModal">Offer Donation</button><?php endif; ?>
                     <?php endif; ?>
-                </div>
+                </div><?php endif; ?>
 
                 <?php if ($fullName === '' || !$profile['btype']): ?>
                     <div class="notice notice-info">Complete your profile to help community members coordinate with you. Contact details stay private. <a href="dashboard.php?page=profile">Complete profile</a></div>
@@ -1629,10 +1630,10 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <dialog class="dashboard-modal settings-modal" id="deactivateAccountModal" aria-labelledby="deactivateTitle"><div class="modal-heading"><div><h2 id="deactivateTitle">Deactivate account?</h2><p>Your donor listing will be hidden. Existing published requests and offers remain unchanged.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Deactivate your account now?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="deactivate_account"><input type="hidden" name="confirm_deactivation" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Deactivate account</button></div></form></dialog>
                     <dialog class="dashboard-modal settings-modal" id="deleteAccountModal" aria-labelledby="deleteTitle"><div class="modal-heading"><div><h2 id="deleteTitle">Request account deletion</h2><p>This submits a review request; it does not immediately erase conversations or related records.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Send an account deletion request for review?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="request_account_deletion"><input type="hidden" name="confirm_deletion" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-danger" type="submit">Submit request</button></div></form></dialog>
                 <?php elseif ($activePage === 'help'): ?>
-                    <section class="help-grid">
-                        <article class="panel"><h2>Using BLife PH safely</h2><p>BLife PH helps members find one another. It does not confirm medical eligibility, blood inventory, or a donor's ability to donate.</p><p>Screening, storage, transportation, and transfusion must be performed by an authorized hospital or blood bank.</p></article>
-                        <article class="panel"><h2>Protect your information</h2><p>Do not post patient records, test results, private phone numbers, or home addresses. Contact facilities directly to confirm requirements and availability.</p><a href="dashboard.php?page=settings">Open Settings</a></article>
-                        <article class="panel"><h2>Report a post</h2><p>Use the Report action on a community post to flag content for administrator review. Reports do not mean that a medical claim has been verified.</p><a href="dashboard.php?page=home">Return to the community feed</a></article>
+                    <section class="public-help-section" aria-labelledby="public-help-title">
+                        <div class="public-help-inner">
+                            <?php require __DIR__ . '/../includes/help_support_content.php'; ?>
+                        </div>
                     </section>
                 <?php elseif ($activePage === 'search'): ?>
                     <section class="panel search-results">

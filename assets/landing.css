@@ -1982,51 +1982,6 @@ p {
   background: #fff;
 }
 
-.public-help-inner {
-  max-width: 980px;
-}
-
-.public-help-inner h1 {
-  margin: 8px 0 7px;
-  color: var(--navy);
-  font-size: clamp(2rem, 3vw, 2.55rem);
-  letter-spacing: -.04em;
-  line-height: 1.2;
-}
-
-.public-help-lead {
-  max-width: 720px;
-  margin: 0;
-  color: var(--muted);
-  font-size: .96rem;
-}
-
-.public-help-topics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 38px;
-  margin-top: 29px;
-}
-
-.public-help-topic {
-  padding: 18px 0 20px;
-  border-top: 1px solid var(--line);
-}
-
-.public-help-topic h2 {
-  margin: 0 0 6px;
-  color: var(--navy);
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.public-help-topic p {
-  margin: 0;
-  color: var(--muted);
-  font-size: .88rem;
-  line-height: 1.7;
-}
-
 .public-help-actions {
   margin-top: 11px;
 }
@@ -2034,11 +1989,6 @@ p {
 @media (max-width: 700px) {
   .public-help-section {
     padding: 42px 0 50px;
-  }
-
-  .public-help-topics {
-    grid-template-columns: 1fr;
-    margin-top: 24px;
   }
 }
 
