@@ -24,10 +24,10 @@ document.addEventListener("DOMContentLoaded", function () {
         loginMessage.textContent = "";
         loginMessage.className = "form-message";
 
-        // Get form data
-        const formData = new FormData(loginForm);
         try {
-            window.blifeAuthLoading?.show("Signing in...");
+            // Keep the form busy while the server verifies credentials. Only a
+            // confirmed login should display the transition overlay.
+            const formData = new FormData(loginForm);
 
             // Send login data to PHP
             const response = await fetch(
@@ -52,6 +52,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     !/(?:\/admin|\/clinic|\/dashboard)\/dashboard\.php$/.test(dashboardUrl.pathname)) {
                     throw new Error("dashboard_unavailable");
                 }
+                window.blifeAuthLoading?.show("Signing in...");
+                await new Promise(resolve => window.setTimeout(resolve, 800));
                 window.location.replace(dashboardUrl.href);
                 navigating = true;
                 return;
