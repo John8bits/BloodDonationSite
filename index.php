@@ -82,6 +82,7 @@ $steps = [
     <link rel="icon" href="images/blood-drop.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/landing.css">
+    <link rel="stylesheet" href="assets/auth-loading.css">
 </head>
 
 <body>
@@ -645,6 +646,7 @@ $steps = [
                 </div>
             </div>
         </dialog>
+        <script src="assets/auth-loading.js" defer></script>
         <script src="validation/login.js" defer></script>
         <script src="assets/landing-auth.js" defer></script>
         <script src="assets/password-reset.js?v=<?= (int) filemtime(__DIR__ . '/assets/password-reset.js') ?>" defer></script>

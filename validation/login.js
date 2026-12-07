@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
         if (loginPending) return;
         loginPending = true;
+        let navigating = false;
 
         loginButton.disabled = true;
 
@@ -25,8 +26,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Get form data
         const formData = new FormData(loginForm);
-
         try {
+            window.blifeAuthLoading?.show("Signing in...");
 
             // Send login data to PHP
             const response = await fetch(
@@ -52,14 +53,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     throw new Error("dashboard_unavailable");
                 }
                 window.location.replace(dashboardUrl.href);
+                navigating = true;
                 return;
             }
 
             if (result.validation) {
-
-                loginPending = false;
-                loginButton.disabled = false;
-
                 if (result.errors.email) {
 
                     loginMessage.textContent =
@@ -88,10 +86,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 "form-message error-message";
 
 
-            loginButton.disabled = false;
-            loginPending = false;
-
-
         } catch (error) {
 
             console.error("Login error:", error);
@@ -105,8 +99,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 "form-message error-message";
 
 
-            loginButton.disabled = false;
-            loginPending = false;
+        } finally {
+            if (!navigating) {
+                loginButton.disabled = false;
+                loginPending = false;
+                window.blifeAuthLoading?.hide();
+            }
         }
     }
 
@@ -116,6 +114,14 @@ document.addEventListener("DOMContentLoaded", function () {
         "submit",
         handleLoginSubmit
     );
+
+    window.addEventListener("pageshow", function (event) {
+        if (event.persisted) {
+            loginPending = false;
+            loginButton.disabled = false;
+            window.blifeAuthLoading?.hide();
+        }
+    });
 
 
     // Input events

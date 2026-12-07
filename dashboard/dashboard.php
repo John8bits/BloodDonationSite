@@ -1100,6 +1100,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/user-dashboard.css">
+    <link rel="stylesheet" href="../assets/auth-loading.css">
     <?php if ($activePage === 'help'): ?><link rel="stylesheet" href="../assets/help-support.css"><?php endif; ?>
     <link rel="stylesheet" href="../assets/location-picker.css">
     <link rel="stylesheet" href="../assets/blood-donation-map.css">
@@ -1653,6 +1654,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     </div>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <?php if (consume_login_success_flash()): ?><script>window.blifeLoginSuccess = true;</script><?php endif; ?>
+    <script src="../assets/auth-loading.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>

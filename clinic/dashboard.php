@@ -265,6 +265,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="../assets/user-dashboard.css">
     <link rel="stylesheet" href="../assets/clinic-dashboard.css">
+    <link rel="stylesheet" href="../assets/auth-loading.css">
     <link rel="stylesheet" href="../assets/location-picker.css">
     <link rel="stylesheet" href="../assets/blood-donation-map.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -837,6 +838,7 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     </script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <?php if (consume_login_success_flash()): ?><script>window.blifeLoginSuccess = true;</script><?php endif; ?>
+    <script src="../assets/auth-loading.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>

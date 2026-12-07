@@ -536,6 +536,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= admin_h($title) ?> | BLife PH Admin</title>
     <link rel="stylesheet" href="../assets/dashb.css">
+    <link rel="stylesheet" href="../assets/auth-loading.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 
@@ -1052,6 +1053,7 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <?php if (consume_login_success_flash()): ?><script>window.blifeLoginSuccess = true;</script><?php endif; ?>
     <script src="../validation/admin-clinic-location.js"></script>
+    <script src="../assets/auth-loading.js"></script>
     <script src="../validation/auth-notices.js"></script>
     <script>
         const settingsTabs = [...document.querySelectorAll('[data-settings-tab]')];

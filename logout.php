@@ -29,10 +29,16 @@
         if (!empty($cookie['samesite'])) $expiredCookie['samesite'] = $cookie['samesite'];
         setcookie(session_name(), '', $expiredCookie);
     }
-    session_destroy();
+    $sessionEnded = session_destroy();
 
     header('Cache-Control: no-store, no-cache, must-revalidate, private');
     header('Pragma: no-cache');
+    if (strcasecmp((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'XMLHttpRequest') === 0) {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$sessionEnded) http_response_code(500);
+        echo json_encode(['success' => $sessionEnded, 'redirect' => 'index.php']);
+        exit;
+    }
     header('Location: index.php');
     exit;
 

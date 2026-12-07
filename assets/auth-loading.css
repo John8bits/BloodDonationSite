@@ -1,0 +1,72 @@
+.blife-auth-loading-active {
+  overflow: hidden;
+}
+
+.blife-auth-loading {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: none;
+}
+
+.blife-auth-loading[open] {
+  display: flex;
+}
+
+.blife-auth-loading::backdrop {
+  background: rgba(255, 255, 255, .97);
+}
+
+.blife-auth-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.blife-auth-loading-logo {
+  display: block;
+  width: min(170px, 44vw);
+  height: 112px;
+  object-fit: contain;
+}
+
+.blife-auth-loading-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #f7d8db;
+  border-top-color: #c62828;
+  border-radius: 50%;
+  animation: blife-auth-spin .8s linear infinite;
+}
+
+.blife-auth-loading-text {
+  margin: 0;
+  color: #1e293b;
+  font: 600 15px/1.4 Inter, Arial, sans-serif;
+}
+
+@keyframes blife-auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blife-auth-loading-spinner {
+    animation: none;
+  }
+}

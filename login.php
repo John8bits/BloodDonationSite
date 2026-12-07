@@ -35,6 +35,7 @@ $success =
     <title>Login</title>
 
     <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/auth-loading.css">
 </head>
 
 <body>
@@ -126,6 +127,7 @@ $success =
         
     </div>
 
+    <script src="assets/auth-loading.js"></script>
     <script src="validation/login.js"></script>
     <script src="validation/password-visibility.js"></script>
 
