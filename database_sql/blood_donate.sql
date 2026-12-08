@@ -48,15 +48,6 @@ CREATE TABLE `uinfo` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Dumping data for table `uinfo`
---
-
-INSERT INTO `uinfo` (`id`, `fname`, `lname`, `email`, `btype`, `phone`, `password`, `role`, `created_at`) VALUES
-(1, 'Johnrelle', 'Bito', 'jbits@gmail.com', 'O+', '09765422468', '$2y$10$leFPbEt0GuqLDcr6mVQc8etfXGPSY254cvZp5hrlESq/wK6b9gaqC', 'admin', '2026-08-21 03:51:19'),
-(2, 'John', 'Doe', 'johndoe@gmail.com', 'B-', '09863437483', '$2y$10$vjGBM6WayKZEfQUsipXqEOX.8cfVPnZCcUdD/43nIFBOJ32rdTS7e', 'user', '2026-08-22 13:49:52'),
-(3, 'Johnrelle', 'Bito', 'johnrellebito@gmail.com', 'O+', '09882738292', '$2y$10$Q/VoGXWsHkOqmRMLyDgKS.hV5e4Wfn3Jl3sSmBL.p1D0.7jFUjwhC', 'user', '2026-09-15 14:47:34');
-
---
 -- Indexes for dumped tables
 --  
 

@@ -6,7 +6,7 @@ header('Cache-Control: public, max-age=86400');
 header('X-Content-Type-Options: nosniff');
 
 function location_api_response(int $status, array $payload): never
-{
+{   
     http_response_code($status);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
