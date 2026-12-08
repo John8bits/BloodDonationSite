@@ -602,7 +602,7 @@ $steps = [
                         <button class="btn btn-primary auth-submit" type="submit" id="forgotButton">Send Verification Code</button>
                     </form>
                     <p class="auth-dialog-switch"><a href="#signinDialog" data-auth-switch="signin">&larr; Back to Sign In</a></p>
-                    <p class="reset-secondary-help"><?php if (!empty($siteSettings['support_email'])): ?><a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>?subject=BLife%20PH%20account%20recovery">No access to your email? Contact Administrator</a><?php else: ?><a href="#contact" data-reset-contact>Contact Administrator if you no longer have email access</a><?php endif; ?></p>
+                    <p class="reset-secondary-help"><?php if (!empty($siteSettings['support_email'])): ?><a href="mailto:<?= htmlspecialchars($siteSettings['support_email'], ENT_QUOTES, 'UTF-8') ?>?subject=BLife%20PH%20account%20recovery">No access to your email? Contact Administrator</a><?php else: ?><?php endif; ?></p>
                 </div>
             </div>
         </dialog>
