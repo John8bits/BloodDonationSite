@@ -668,6 +668,8 @@ $steps = [
             if (!splash) return;
 
             let dismissed = false;
+            const shownAt = window.performance.now();
+            const minimumVisibleMs = 2000;
             const safetyTimer = window.setTimeout(dismiss, 10000);
 
             function dismiss() {
@@ -694,9 +696,14 @@ $steps = [
                 }
             }
 
+            function dismissAfterMinimum() {
+                const remaining = Math.max(0, minimumVisibleMs - (window.performance.now() - shownAt));
+                window.setTimeout(dismiss, remaining);
+            }
+
             function revealWhenReady() {
                 if (typeof splash.getAnimations !== 'function') {
-                    window.setTimeout(dismiss, 300);
+                    dismissAfterMinimum();
                     return;
                 }
 
@@ -704,9 +711,9 @@ $steps = [
                     return animation.animationName === 'landing-splash-enter';
                 });
                 if (entrance && entrance.playState !== 'finished') {
-                    entrance.finished.then(dismiss, dismiss);
+                    entrance.finished.then(dismissAfterMinimum, dismissAfterMinimum);
                 } else {
-                    dismiss();
+                    dismissAfterMinimum();
                 }
             }
 
