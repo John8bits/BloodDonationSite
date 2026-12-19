@@ -81,7 +81,7 @@ $steps = [
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="icon" href="images/blood-drop.png" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="assets/landing.css">
+    <link rel="stylesheet" href="assets/landing.css?v=<?= (int) filemtime(__DIR__ . '/assets/landing.css') ?>">
     <link rel="stylesheet" href="assets/auth-loading.css">
     <noscript><style>body.landing-splash-pending{overflow:auto}body.landing-splash-pending>:not(#landingSplash){visibility:visible}#landingSplash{display:none}</style></noscript>
 </head>
@@ -695,9 +695,19 @@ $steps = [
             }
 
             function revealWhenReady() {
-                window.requestAnimationFrame(function () {
-                    window.requestAnimationFrame(dismiss);
+                if (typeof splash.getAnimations !== 'function') {
+                    window.setTimeout(dismiss, 300);
+                    return;
+                }
+
+                const entrance = splash.getAnimations().find(function (animation) {
+                    return animation.animationName === 'landing-splash-enter';
                 });
+                if (entrance && entrance.playState !== 'finished') {
+                    entrance.finished.then(dismiss, dismiss);
+                } else {
+                    dismiss();
+                }
             }
 
             if (document.readyState === 'complete') revealWhenReady();
