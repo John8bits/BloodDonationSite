@@ -94,7 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
         function showStep(index, focusHeading) {
             currentStep = index;
             panels.forEach(function (panel, panelIndex) { panel.hidden = panelIndex !== index; });
-            stepCount.textContent = (index + 1) + " of " + panels.length;
+            stepCount.textContent = "Step " + (index + 1) + " of " + panels.length;
             progress.setAttribute("aria-valuemax", String(panels.length));
             progress.setAttribute("aria-valuenow", String(index + 1));
             progressFill.style.width = ((index + 1) / panels.length * 100) + "%";

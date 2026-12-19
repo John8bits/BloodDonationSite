@@ -4953,7 +4953,6 @@ input:disabled {
 
 .profile-onboarding-track > span {
     display: block;
-    width: 10%;
     height: 100%;
     border-radius: inherit;
     background: var(--primary);
@@ -4985,6 +4984,32 @@ input:disabled {
     color: var(--muted);
     font-size: 15px;
     line-height: 1.6;
+}
+
+.profile-onboarding .profile-question--welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: auto auto 0;
+    text-align: center;
+}
+
+.profile-welcome-logo {
+    display: block;
+    width: 132px;
+    height: 112px;
+    margin-bottom: 14px;
+    object-fit: contain;
+}
+
+.profile-question--welcome h2 {
+    font-size: clamp(28px, 4vw, 34px);
+}
+
+.profile-onboarding .profile-question--welcome > p {
+    max-width: 440px;
+    margin: 12px 0 0;
 }
 
 .profile-question > label {
@@ -5165,7 +5190,7 @@ input:disabled {
 }
 
 .profile-onboarding-actions {
-    width: min(100%, 520px);
+    width: min(100%, 360px);
     margin: auto auto 0;
     padding-top: 38px;
 }
@@ -5174,6 +5199,11 @@ input:disabled {
     width: 100%;
     min-height: 52px;
     gap: 10px;
+}
+
+.profile-onboarding-actions .button:active {
+    transform: translateY(0);
+    filter: brightness(0.96);
 }
 
 .profile-onboarding.is-enhanced .profile-question:not([hidden]) {
@@ -5203,6 +5233,20 @@ input:disabled {
 
     .profile-question {
         margin-top: clamp(28px, 6svh, 54px);
+    }
+
+    .profile-welcome-logo {
+        width: 112px;
+        height: 96px;
+        margin-bottom: 12px;
+    }
+
+    .profile-question--welcome h2 {
+        font-size: 27px;
+    }
+
+    .profile-onboarding .profile-question--welcome > p {
+        font-size: 14px;
     }
 
     .profile-blood-options {

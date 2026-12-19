@@ -1591,15 +1591,16 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             <header class="profile-onboarding-header">
                                 <button class="profile-onboarding-back" type="button" data-profile-back aria-label="Go to previous question" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back</span></button>
                                 <div class="profile-onboarding-progress">
-                                    <span data-profile-count aria-live="polite">1 of <?= $onboardingStepCount ?></span>
-                                    <div class="profile-onboarding-track" role="progressbar" aria-label="Profile completion" aria-valuemin="1" aria-valuemax="<?= $onboardingStepCount ?>" aria-valuenow="1" data-profile-progress><span data-profile-progress-fill></span></div>
+                                    <span data-profile-count aria-live="polite">Step 1 of <?= $onboardingStepCount ?></span>
+                                    <div class="profile-onboarding-track" role="progressbar" aria-label="Profile completion" aria-valuemin="1" aria-valuemax="<?= $onboardingStepCount ?>" aria-valuenow="1" data-profile-progress><span data-profile-progress-fill style="width: <?= number_format(100 / $onboardingStepCount, 2, '.', '') ?>%"></span></div>
                                 </div>
                             </header>
                             <form class="profile-onboarding-form" method="post" action="action.php" data-profile-wizard data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
                                 <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="profile">
-                                <section class="profile-question" data-profile-step>
-                                    <h2 tabindex="-1">Welcome to BLife PH</h2>
-                                    <p>Let's complete your profile so you can request blood, offer to donate, and connect with your community.</p>
+                                <section class="profile-question profile-question--welcome" data-profile-step>
+                                    <img class="profile-welcome-logo" src="../images/BLifePH_no_bg.png" alt="BLife PH logo" width="132" height="112">
+                                    <h2 tabindex="-1">Welcome to BLife PH!</h2>
+                                    <p>Let's get your profile ready so you can connect with your community, request blood, and offer to donate when someone needs help.</p>
                                 </section>
                                 <section class="profile-question" data-profile-step hidden>
                                     <h2 tabindex="-1">What is your first name?</h2>
