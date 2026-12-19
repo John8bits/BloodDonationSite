@@ -1584,20 +1584,47 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </div>
                     <?php endif; ?>
                 <?php elseif ($activePage === 'profile'): ?>
-                    <section class="panel profile-panel">
-                        <p class="form-help">One member account can be used to request blood and offer to donate. Phone and email are never shown in the donor directory.</p>
-                        <form class="stacked-form profile-form" method="post" action="action.php">
+                    <?php $profileWizard = !$memberProfileComplete; ?>
+                    <section class="panel profile-panel<?= $profileWizard ? ' profile-wizard' : '' ?>">
+                        <?php if (!$profileWizard): ?><p class="form-help">One member account can be used to request blood and offer to donate. Phone and email are never shown in the donor directory.</p><?php endif; ?>
+                        <?php if ($profileWizard): ?>
+                            <ol class="profile-steps" aria-label="Profile completion progress">
+                                <li class="is-current" aria-current="step"><span class="profile-step-marker"><span class="profile-step-number">1</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Personal</span></li>
+                                <li><span class="profile-step-marker"><span class="profile-step-number">2</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Contact</span></li>
+                                <li><span class="profile-step-marker"><span class="profile-step-number">3</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Address</span></li>
+                                <li><span class="profile-step-marker"><span class="profile-step-number">4</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Blood type</span></li>
+                            </ol>
+                        <?php endif; ?>
+                        <form class="stacked-form profile-form" method="post" action="action.php"<?= $profileWizard ? ' data-profile-wizard' : '' ?>>
                             <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="profile">
+                            <?php if ($profileWizard): ?><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Personal Information</legend><p>Tell us your name so other members can recognize you.</p><?php endif; ?>
                             <div class="form-row"><label>First name<input type="text" name="fname" maxlength="100" value="<?= h($profile['fname']) ?>" required></label><label>Last name<input type="text" name="lname" maxlength="100" value="<?= h($profile['lname']) ?>" required></label></div>
+                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Contact Information</legend><p>Keep your contact details up to date. They stay private.</p><?php endif; ?>
                             <label>Email<input type="email" value="<?= h($profile['email']) ?>" disabled></label>
-                            <div class="form-row"><label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label></div>
+                            <?php if ($profileWizard): ?>
+                                <label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label>
+                            <?php else: ?>
+                                <div class="form-row"><label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label></div>
+                            <?php endif; ?>
+                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Address Information</legend><p>Choose your location to find relevant posts nearby.</p><?php endif; ?>
                             <div class="form-row profile-location-row" data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
                                 <label>Province / Region<select name="province" data-profile-province required><option value="">Select province / region</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= h($province) ?>" <?= $profile['city'] === $province ? 'selected' : '' ?>><?= h($province) ?></option><?php endforeach; ?><?php foreach (['Metro Manila (NCR)', 'Special Geographic Area', 'Independent Cities'] as $extraArea): ?><option value="<?= h($extraArea) ?>" <?= $profile['city'] === $extraArea ? 'selected' : '' ?>><?= h($extraArea) ?></option><?php endforeach; ?></select></label>
                                 <label>City / Municipality<select name="municipality" data-profile-city required disabled><option value="">Select a province first</option></select></label>
                                 <label>Barangay <span class="optional">(optional)</span><select name="barangay" data-profile-barangay disabled><option value="">Select a city / municipality first</option></select></label>
                                 <p class="form-help profile-location-help" data-profile-location-status role="status">Choose your saved profile location. The map uses approximate public points and does not show your exact address.</p>
                             </div>
-                            <button class="button button-primary" type="submit">Save Profile</button>
+                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Additional Information</legend><p>Select your blood type before completing your profile.</p><?php endif; ?>
+                            <?php if ($profileWizard): ?><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+                            <?php if ($profileWizard): ?></fieldset>
+                                <p class="profile-step-error" data-profile-step-error role="alert" hidden></p>
+                                <div class="profile-step-actions">
+                                    <button class="button button-secondary" type="button" data-profile-back>Back</button>
+                                    <button class="button button-primary" type="button" data-profile-next>Next</button>
+                                    <button class="button button-primary" type="submit" data-profile-submit>Complete Profile</button>
+                                </div>
+                            <?php else: ?>
+                                <button class="button button-primary" type="submit">Save Profile</button>
+                            <?php endif; ?>
                         </form>
                     </section>
                 <?php elseif ($activePage === 'settings'): ?>

@@ -76,6 +76,87 @@ document.addEventListener("DOMContentLoaded", function () {
         if (provinceSelect.value) loadProfileLocations(currentCity, currentBarangay);
     }
 
+    const profileWizardForm = document.querySelector("[data-profile-wizard]");
+    if (profileWizardForm) {
+        const wizard = profileWizardForm.closest(".profile-wizard");
+        const panels = Array.from(profileWizardForm.querySelectorAll("[data-profile-step]"));
+        const indicators = Array.from(wizard.querySelectorAll(".profile-steps li"));
+        const backButton = profileWizardForm.querySelector("[data-profile-back]");
+        const nextButton = profileWizardForm.querySelector("[data-profile-next]");
+        const submitButton = profileWizardForm.querySelector("[data-profile-submit]");
+        const errorMessage = profileWizardForm.querySelector("[data-profile-step-error]");
+        let currentStep = 0;
+
+        function showStep(index, focusHeading) {
+            currentStep = index;
+            panels.forEach(function (panel, panelIndex) { panel.hidden = panelIndex !== index; });
+            indicators.forEach(function (indicator, indicatorIndex) {
+                indicator.classList.toggle("is-current", indicatorIndex === index);
+                indicator.classList.toggle("is-complete", indicatorIndex < index);
+                if (indicatorIndex === index) indicator.setAttribute("aria-current", "step");
+                else indicator.removeAttribute("aria-current");
+            });
+            backButton.hidden = index === 0;
+            nextButton.hidden = index === panels.length - 1;
+            submitButton.hidden = index !== panels.length - 1;
+            errorMessage.hidden = true;
+            if (focusHeading) panels[index].querySelector("legend").focus();
+        }
+
+        function validateStep(index, report) {
+            report = report !== false;
+            const requiredFields = panels[index].querySelectorAll("[required]");
+            for (const field of requiredFields) {
+                if (field.disabled) {
+                    if (report) {
+                        errorMessage.textContent = "Wait for the location choices to load, then select your city / municipality.";
+                        errorMessage.hidden = false;
+                    }
+                    return false;
+                }
+                field.setCustomValidity(field.value.trim() ? "" : "Please complete this field.");
+                if (!field.checkValidity()) {
+                    if (report) {
+                        errorMessage.hidden = true;
+                        field.reportValidity();
+                        field.focus();
+                    }
+                    return false;
+                }
+            }
+            if (report) errorMessage.hidden = true;
+            return true;
+        }
+
+        profileWizardForm.querySelectorAll("[required]").forEach(function (field) {
+            field.addEventListener("input", function () { field.setCustomValidity(""); });
+            field.addEventListener("change", function () { field.setCustomValidity(""); });
+        });
+        backButton.addEventListener("click", function () { showStep(currentStep - 1, true); });
+        nextButton.addEventListener("click", function () {
+            if (validateStep(currentStep)) showStep(currentStep + 1, true);
+        });
+        profileWizardForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (currentStep !== panels.length - 1) {
+                if (validateStep(currentStep)) showStep(currentStep + 1, true);
+                return;
+            }
+            for (let index = 0; index < panels.length; index++) {
+                if (!validateStep(index, false)) {
+                    showStep(index, true);
+                    validateStep(index);
+                    return;
+                }
+            }
+            submitButton.disabled = true;
+            profileWizardForm.submit();
+        });
+        profileWizardForm.noValidate = true;
+        wizard.classList.add("is-enhanced");
+        showStep(0, false);
+    }
+
     document.querySelectorAll(".my-post-sections").forEach(function (tabContainer) {
         const tabs = Array.from(tabContainer.querySelectorAll("[data-my-post-tab]"));
         const panels = Array.from(tabContainer.querySelectorAll("[data-my-post-panel]"));
