@@ -41,6 +41,92 @@ body {
   overflow-x: hidden;
 }
 
+body.landing-splash-pending {
+  overflow: hidden;
+}
+
+body.landing-splash-pending > :not(#landingSplash) {
+  visibility: hidden;
+}
+
+.landing-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fff;
+  opacity: 1;
+  transition: opacity .35s ease;
+  animation: landing-splash-enter .3s ease both;
+}
+
+.landing-splash.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.landing-splash-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.landing-splash-logo-wrap {
+  width: min(150px, 40vw);
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.landing-splash-logo {
+  width: 100%;
+  height: auto;
+}
+
+.landing-splash-name {
+  margin-top: 4px;
+  color: var(--navy);
+  font-size: clamp(22px, 4vw, 26px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.landing-splash-message {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.landing-splash-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #f7d8db;
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: landing-splash-spin .8s linear infinite;
+}
+
+@keyframes landing-splash-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes landing-splash-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-splash,
+  .landing-splash-spinner {
+    animation: none;
+    transition: none;
+  }
+}
+
 body.menu-open {
   overflow: hidden;
 }

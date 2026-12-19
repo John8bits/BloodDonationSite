@@ -83,9 +83,18 @@ $steps = [
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/landing.css">
     <link rel="stylesheet" href="assets/auth-loading.css">
+    <noscript><style>body.landing-splash-pending{overflow:auto}body.landing-splash-pending>:not(#landingSplash){visibility:visible}#landingSplash{display:none}</style></noscript>
 </head>
 
-<body>
+<body class="landing-splash-pending">
+    <div class="landing-splash" id="landingSplash" role="status" aria-live="polite">
+        <div class="landing-splash-content">
+            <span class="landing-splash-logo-wrap"><img class="landing-splash-logo" src="images/BlifePH_no_bg.png" alt="" width="150" height="120"></span>
+            <strong class="landing-splash-name">BLife PH</strong>
+            <p class="landing-splash-message">Loading, please wait...</p>
+            <span class="landing-splash-spinner" aria-hidden="true"></span>
+        </div>
+    </div>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" id="siteHeader">
         <div class="container nav-shell">
@@ -652,6 +661,49 @@ $steps = [
         <script src="assets/password-reset.js?v=<?= (int) filemtime(__DIR__ . '/assets/password-reset.js') ?>" defer></script>
     <?php endif; ?>
     <script src="assets/landing.js" defer></script>
+    <script>
+        (function () {
+            'use strict';
+            const splash = document.getElementById('landingSplash');
+            if (!splash) return;
+
+            let dismissed = false;
+            const safetyTimer = window.setTimeout(dismiss, 10000);
+
+            function dismiss() {
+                if (dismissed) return;
+                dismissed = true;
+                window.clearTimeout(safetyTimer);
+                document.body.classList.remove('landing-splash-pending');
+                splash.classList.add('is-leaving');
+
+                let removed = false;
+                function removeSplash() {
+                    if (removed) return;
+                    removed = true;
+                    splash.remove();
+                }
+
+                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    removeSplash();
+                } else {
+                    splash.addEventListener('transitionend', function (event) {
+                        if (event.target === splash && event.propertyName === 'opacity') removeSplash();
+                    }, { once: true });
+                    window.setTimeout(removeSplash, 450);
+                }
+            }
+
+            function revealWhenReady() {
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(dismiss);
+                });
+            }
+
+            if (document.readyState === 'complete') revealWhenReady();
+            else window.addEventListener('load', revealWhenReady, { once: true });
+        })();
+    </script>
 </body>
 
 </html>
