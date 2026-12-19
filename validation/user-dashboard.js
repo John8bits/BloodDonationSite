@@ -112,16 +112,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const values = {
                 fname: profileWizardForm.elements.fname.value.trim(),
                 lname: profileWizardForm.elements.lname.value.trim(),
-                email: profileWizardForm.querySelector("#onboardingEmail").value,
                 phone: profileWizardForm.elements.phone.value.trim(),
                 province: profileWizardForm.elements.province.value,
                 municipality: profileWizardForm.elements.municipality.value,
-                barangay: profileWizardForm.elements.barangay.value || "Not provided",
-                btype: profileWizardForm.querySelector('input[name="btype"]:checked')?.value || ""
+                barangay: profileWizardForm.elements.barangay.value || "Not provided"
             };
             profileWizardForm.querySelectorAll("[data-profile-review]").forEach(function (item) {
                 item.textContent = values[item.dataset.profileReview] || "";
             });
+            const registeredBloodType = profileWizardForm.querySelector("[data-profile-registered-blood]");
+            const missingBloodTypeChoice = profileWizardForm.querySelector('input[name="btype"]:checked');
+            if (missingBloodTypeChoice) registeredBloodType.value = missingBloodTypeChoice.value;
         }
 
         function validateStep(index, report) {

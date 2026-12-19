@@ -1585,12 +1585,14 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <?php endif; ?>
                 <?php elseif ($activePage === 'profile'): ?>
                     <?php if (!$memberProfileComplete): ?>
+                        <?php $onboardingNeedsBloodType = !in_array((string) $profile['btype'], $bloodTypes, true); ?>
+                        <?php $onboardingStepCount = $onboardingNeedsBloodType ? 9 : 8; ?>
                         <section class="profile-onboarding" data-profile-onboarding aria-label="Complete your member profile">
                             <header class="profile-onboarding-header">
                                 <button class="profile-onboarding-back" type="button" data-profile-back aria-label="Go to previous question" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back</span></button>
                                 <div class="profile-onboarding-progress">
-                                    <span data-profile-count aria-live="polite">1 of 10</span>
-                                    <div class="profile-onboarding-track" role="progressbar" aria-label="Profile completion" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1" data-profile-progress><span data-profile-progress-fill></span></div>
+                                    <span data-profile-count aria-live="polite">1 of <?= $onboardingStepCount ?></span>
+                                    <div class="profile-onboarding-track" role="progressbar" aria-label="Profile completion" aria-valuemin="1" aria-valuemax="<?= $onboardingStepCount ?>" aria-valuenow="1" data-profile-progress><span data-profile-progress-fill></span></div>
                                 </div>
                             </header>
                             <form class="profile-onboarding-form" method="post" action="action.php" data-profile-wizard data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
@@ -1610,12 +1612,6 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                     <p>This helps identify your profile to other members.</p>
                                     <label for="onboardingLastName">Last name</label>
                                     <input id="onboardingLastName" type="text" name="lname" maxlength="100" autocomplete="family-name" value="<?= h($profile['lname']) ?>" required>
-                                </section>
-                                <section class="profile-question" data-profile-step hidden>
-                                    <h2 tabindex="-1">Your account email</h2>
-                                    <p>This is the email address linked to your BLife PH account.</p>
-                                    <label for="onboardingEmail">Email address</label>
-                                    <input id="onboardingEmail" type="email" value="<?= h($profile['email']) ?>" disabled>
                                 </section>
                                 <section class="profile-question" data-profile-step hidden>
                                     <h2 tabindex="-1">What is your mobile number?</h2>
@@ -1642,23 +1638,27 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                     <label for="onboardingBarangay">Barangay <span class="optional">(optional)</span></label>
                                     <select id="onboardingBarangay" name="barangay" data-profile-barangay disabled><option value="">Select a city / municipality first</option></select>
                                 </section>
-                                <section class="profile-question" data-profile-step hidden>
+                                <?php if ($onboardingNeedsBloodType): ?><section class="profile-question" data-profile-step hidden>
                                     <h2 tabindex="-1">What is your blood type?</h2>
-                                    <p>Choose the blood type recorded for your profile.</p>
+                                    <p>We could not find a blood type saved with your registration. Choose it to complete your profile.</p>
                                     <div class="profile-blood-options" role="radiogroup" aria-label="Blood type"><?php foreach ($bloodTypes as $type): ?><label><input type="radio" name="btype" value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'checked' : '' ?> required><span><?= h($type) ?></span></label><?php endforeach; ?></div>
-                                </section>
+                                </section><?php endif; ?>
                                 <section class="profile-question profile-review" data-profile-step hidden>
                                     <h2 tabindex="-1">Review your profile</h2>
                                     <p>Make sure your details are correct before completing your profile.</p>
+                                    <div class="profile-registered-details">
+                                        <label for="onboardingEmail">Email address <small>Provided during registration</small></label>
+                                        <input id="onboardingEmail" type="email" value="<?= h($profile['email']) ?>" readonly aria-readonly="true">
+                                        <label for="onboardingBloodType">Blood type <small><?= $onboardingNeedsBloodType ? 'Selected just now' : 'Provided during registration' ?></small></label>
+                                        <input id="onboardingBloodType" type="text" value="<?= h($profile['btype']) ?>" data-profile-registered-blood readonly aria-readonly="true">
+                                    </div>
                                     <dl>
                                         <div><dt>First name</dt><dd data-profile-review="fname"></dd></div>
                                         <div><dt>Last name</dt><dd data-profile-review="lname"></dd></div>
-                                        <div><dt>Email</dt><dd data-profile-review="email"></dd></div>
                                         <div><dt>Contact number</dt><dd data-profile-review="phone"></dd></div>
                                         <div><dt>Province / Region</dt><dd data-profile-review="province"></dd></div>
                                         <div><dt>City / Municipality</dt><dd data-profile-review="municipality"></dd></div>
                                         <div><dt>Barangay</dt><dd data-profile-review="barangay"></dd></div>
-                                        <div><dt>Blood type</dt><dd data-profile-review="btype"></dd></div>
                                     </dl>
                                 </section>
                                 <p class="profile-step-error" data-profile-step-error role="alert" hidden></p>

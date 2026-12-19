@@ -172,7 +172,22 @@ try {
             $province = trim($_POST['province'] ?? $_POST['city'] ?? '');
             $municipality = trim($_POST['municipality'] ?? '');
             $barangay = trim($_POST['barangay'] ?? '');
-            $bloodType = $_POST['btype'] ?? '';
+            $profileStateStmt = $pdo->prepare("SELECT fname, lname, phone, city, municipality, btype FROM uinfo WHERE id = :id AND role = 'user' LIMIT 1");
+            $profileStateStmt->execute([':id' => $userId]);
+            $profileState = $profileStateStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$profileState) {
+                redirect_member('Your member profile could not be found.', 'error', 'profile');
+            }
+            $storedBloodType = (string) ($profileState['btype'] ?? '');
+            $profileWasComplete = trim((string) $profileState['fname']) !== ''
+                && trim((string) $profileState['lname']) !== ''
+                && trim((string) $profileState['phone']) !== ''
+                && trim((string) $profileState['city']) !== ''
+                && trim((string) $profileState['municipality']) !== ''
+                && in_array($storedBloodType, $bloodTypes, true);
+            $preserveRegisteredBloodType = in_array($storedBloodType, $bloodTypes, true)
+                && (!$profileWasComplete || !isset($_POST['btype']));
+            $bloodType = $preserveRegisteredBloodType ? $storedBloodType : ($_POST['btype'] ?? '');
             $errors = [];
 
             if ($firstName === '' || strlen($firstName) > 100) {
@@ -199,19 +214,22 @@ try {
             $completionAvailable = (int) $completionColumn->fetchColumn() > 0;
             $stmt = $pdo->prepare(
                 'UPDATE uinfo SET fname = :fname, lname = :lname, phone = :phone,
-                    city = :province, municipality = :municipality, barangay = :barangay, btype = :btype' . ($completionAvailable ? ', profile_completed_at = COALESCE(profile_completed_at, NOW())' : '') . '
+                    city = :province, municipality = :municipality, barangay = :barangay' . ($preserveRegisteredBloodType ? '' : ', btype = :btype') . ($completionAvailable ? ', profile_completed_at = COALESCE(profile_completed_at, NOW())' : '') . '
                  WHERE id = :id AND role = \'user\''
             );
-            $stmt->execute([
+            $profileParams = [
                 ':fname' => $firstName,
                 ':lname' => $lastName,
                 ':phone' => $phone,
                 ':province' => $province,
                 ':municipality' => $municipality,
                 ':barangay' => $barangay,
-                ':btype' => $bloodType === '' ? null : $bloodType,
                 ':id' => $userId
-            ]);
+            ];
+            if (!$preserveRegisteredBloodType) {
+                $profileParams[':btype'] = $bloodType;
+            }
+            $stmt->execute($profileParams);
             $_SESSION['first_name'] = $firstName;
             $_SESSION['last_name'] = $lastName;
             $_SESSION['phone'] = $phone;
