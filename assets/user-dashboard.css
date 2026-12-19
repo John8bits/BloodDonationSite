@@ -5125,6 +5125,34 @@ input:disabled {
     font-weight: 600;
 }
 
+.profile-review-confirmation {
+    max-height: min(48vh, 360px);
+    overflow-y: auto;
+    text-align: left;
+}
+
+.profile-review-confirmation > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+
+.profile-review-confirmation span {
+    flex: 0 0 40%;
+    color: var(--muted);
+}
+
+.profile-review-confirmation strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-weight: 600;
+    text-align: right;
+}
+
 .profile-onboarding [hidden] {
     display: none !important;
 }

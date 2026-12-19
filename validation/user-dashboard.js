@@ -88,6 +88,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const progress = wizard.querySelector("[data-profile-progress]");
         const progressFill = wizard.querySelector("[data-profile-progress-fill]");
         let currentStep = 0;
+        let confirmationPending = false;
+        let profileSubmitting = false;
 
         function showStep(index, focusHeading) {
             currentStep = index;
@@ -123,6 +125,19 @@ document.addEventListener("DOMContentLoaded", function () {
             const registeredBloodType = profileWizardForm.querySelector("[data-profile-registered-blood]");
             const missingBloodTypeChoice = profileWizardForm.querySelector('input[name="btype"]:checked');
             if (missingBloodTypeChoice) registeredBloodType.value = missingBloodTypeChoice.value;
+        }
+
+        function profileReviewEntries() {
+            return [
+                ["First name", profileWizardForm.elements.fname.value.trim()],
+                ["Last name", profileWizardForm.elements.lname.value.trim()],
+                ["Email address", profileWizardForm.querySelector("#onboardingEmail").value],
+                ["Contact number", profileWizardForm.elements.phone.value.trim()],
+                ["Province / Region", profileWizardForm.elements.province.value],
+                ["City / Municipality", profileWizardForm.elements.municipality.value],
+                ["Barangay", profileWizardForm.elements.barangay.value || "Not provided"],
+                ["Blood type", profileWizardForm.querySelector("[data-profile-registered-blood]").value]
+            ];
         }
 
         function validateStep(index, report) {
@@ -163,8 +178,9 @@ document.addEventListener("DOMContentLoaded", function () {
         nextButton.addEventListener("click", function () {
             if (validateStep(currentStep)) showStep(currentStep + 1, true);
         });
-        profileWizardForm.addEventListener("submit", function (event) {
+        profileWizardForm.addEventListener("submit", async function (event) {
             event.preventDefault();
+            if (confirmationPending || profileSubmitting) return;
             if (currentStep !== panels.length - 1) {
                 if (validateStep(currentStep)) showStep(currentStep + 1, true);
                 return;
@@ -176,8 +192,51 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
             }
+            updateReview();
+            confirmationPending = true;
             submitButton.disabled = true;
-            profileWizardForm.submit();
+            const entries = profileReviewEntries();
+            try {
+                let confirmed = false;
+                if (window.Swal && typeof window.Swal.fire === "function") {
+                    const summary = document.createElement("div");
+                    summary.className = "profile-review-confirmation";
+                    entries.forEach(function ([label, value]) {
+                        const row = document.createElement("div");
+                        const name = document.createElement("span");
+                        const detail = document.createElement("strong");
+                        name.textContent = label;
+                        detail.textContent = value;
+                        row.append(name, detail);
+                        summary.append(row);
+                    });
+                    const result = await window.Swal.fire({
+                        title: "Review your profile",
+                        html: summary,
+                        showCancelButton: true,
+                        confirmButtonText: "Complete Profile",
+                        cancelButtonText: "Go Back",
+                        confirmButtonColor: "#C62828",
+                        reverseButtons: true,
+                        focusCancel: true
+                    });
+                    confirmed = result.isConfirmed;
+                } else {
+                    confirmed = window.confirm("Complete your profile with these details?\n\n" + entries.map(function ([label, value]) {
+                        return label + ": " + value;
+                    }).join("\n"));
+                }
+                if (confirmed) {
+                    profileSubmitting = true;
+                    profileWizardForm.submit();
+                }
+            } catch (error) {
+                errorMessage.textContent = "Could not open the final confirmation. Please try again.";
+                errorMessage.hidden = false;
+            } finally {
+                confirmationPending = false;
+                if (!profileSubmitting) submitButton.disabled = false;
+            }
         });
         profileWizardForm.noValidate = true;
         wizard.classList.add("is-enhanced");
