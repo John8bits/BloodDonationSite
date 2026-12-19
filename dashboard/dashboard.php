@@ -1187,7 +1187,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
 
     <div class="dashboard-layout">
         <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?><?= $activePage === 'responded' ? ' member-responses-page' : '' ?><?= $activePage === 'help' ? ' member-help-page' : '' ?>">
-            <?php if ($profileWelcome): ?><div class="notice notice-info" role="status">Welcome to BLife PH! Please complete your profile before continuing.</div><?php endif; ?>
+            <?php if ($profileWelcome && $activePage !== 'profile'): ?><div class="notice notice-info" role="status">Welcome to BLife PH! Please complete your profile before continuing.</div><?php endif; ?>
             <?php if ($flash): ?>
                 <div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div>
             <?php endif; ?>
@@ -1198,7 +1198,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                     <p>Run the migrations in <code>database_sql</code>, including <code>request_response_messages_migration.sql</code> and <code>request_response_acceptance_migration.sql</code>, against the configured database. Existing data is retained.</p>
                 </div>
             <?php else: ?>
-                <?php if ($activePage !== 'help'): ?><div class="page-heading">
+                <?php if ($activePage !== 'help' && !($activePage === 'profile' && !$memberProfileComplete)): ?><div class="page-heading">
                     <div>
                         <h1><?= h($pageTitles[$activePage]) ?></h1>
                         <?php if ($activePage === 'home'): ?><p class="feed-description">Updates and conversations from the community.</p><?php endif; ?>
@@ -1584,49 +1584,108 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </div>
                     <?php endif; ?>
                 <?php elseif ($activePage === 'profile'): ?>
-                    <?php $profileWizard = !$memberProfileComplete; ?>
-                    <section class="panel profile-panel<?= $profileWizard ? ' profile-wizard' : '' ?>">
-                        <?php if (!$profileWizard): ?><p class="form-help">One member account can be used to request blood and offer to donate. Phone and email are never shown in the donor directory.</p><?php endif; ?>
-                        <?php if ($profileWizard): ?>
-                            <ol class="profile-steps" aria-label="Profile completion progress">
-                                <li class="is-current" aria-current="step"><span class="profile-step-marker"><span class="profile-step-number">1</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Personal</span></li>
-                                <li><span class="profile-step-marker"><span class="profile-step-number">2</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Contact</span></li>
-                                <li><span class="profile-step-marker"><span class="profile-step-number">3</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Address</span></li>
-                                <li><span class="profile-step-marker"><span class="profile-step-number">4</span><span class="profile-step-check" aria-hidden="true">✓</span></span><span>Blood type</span></li>
-                            </ol>
-                        <?php endif; ?>
-                        <form class="stacked-form profile-form" method="post" action="action.php"<?= $profileWizard ? ' data-profile-wizard' : '' ?>>
-                            <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="profile">
-                            <?php if ($profileWizard): ?><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Personal Information</legend><p>Tell us your name so other members can recognize you.</p><?php endif; ?>
-                            <div class="form-row"><label>First name<input type="text" name="fname" maxlength="100" value="<?= h($profile['fname']) ?>" required></label><label>Last name<input type="text" name="lname" maxlength="100" value="<?= h($profile['lname']) ?>" required></label></div>
-                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Contact Information</legend><p>Keep your contact details up to date. They stay private.</p><?php endif; ?>
-                            <label>Email<input type="email" value="<?= h($profile['email']) ?>" disabled></label>
-                            <?php if ($profileWizard): ?>
-                                <label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label>
-                            <?php else: ?>
-                                <div class="form-row"><label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label></div>
-                            <?php endif; ?>
-                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Address Information</legend><p>Choose your location to find relevant posts nearby.</p><?php endif; ?>
-                            <div class="form-row profile-location-row" data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
-                                <label>Province / Region<select name="province" data-profile-province required><option value="">Select province / region</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= h($province) ?>" <?= $profile['city'] === $province ? 'selected' : '' ?>><?= h($province) ?></option><?php endforeach; ?><?php foreach (['Metro Manila (NCR)', 'Special Geographic Area', 'Independent Cities'] as $extraArea): ?><option value="<?= h($extraArea) ?>" <?= $profile['city'] === $extraArea ? 'selected' : '' ?>><?= h($extraArea) ?></option><?php endforeach; ?></select></label>
-                                <label>City / Municipality<select name="municipality" data-profile-city required disabled><option value="">Select a province first</option></select></label>
-                                <label>Barangay <span class="optional">(optional)</span><select name="barangay" data-profile-barangay disabled><option value="">Select a city / municipality first</option></select></label>
-                                <p class="form-help profile-location-help" data-profile-location-status role="status">Choose your saved profile location. The map uses approximate public points and does not show your exact address.</p>
-                            </div>
-                            <?php if ($profileWizard): ?></fieldset><fieldset class="profile-step-panel" data-profile-step><legend tabindex="-1">Additional Information</legend><p>Select your blood type before completing your profile.</p><?php endif; ?>
-                            <?php if ($profileWizard): ?><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-                            <?php if ($profileWizard): ?></fieldset>
-                                <p class="profile-step-error" data-profile-step-error role="alert" hidden></p>
-                                <div class="profile-step-actions">
-                                    <button class="button button-secondary" type="button" data-profile-back>Back</button>
-                                    <button class="button button-primary" type="button" data-profile-next>Next</button>
-                                    <button class="button button-primary" type="submit" data-profile-submit>Complete Profile</button>
+                    <?php if (!$memberProfileComplete): ?>
+                        <section class="profile-onboarding" data-profile-onboarding aria-label="Complete your member profile">
+                            <header class="profile-onboarding-header">
+                                <button class="profile-onboarding-back" type="button" data-profile-back aria-label="Go to previous question" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Back</span></button>
+                                <div class="profile-onboarding-progress">
+                                    <span data-profile-count aria-live="polite">1 of 10</span>
+                                    <div class="profile-onboarding-track" role="progressbar" aria-label="Profile completion" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1" data-profile-progress><span data-profile-progress-fill></span></div>
                                 </div>
-                            <?php else: ?>
+                            </header>
+                            <form class="profile-onboarding-form" method="post" action="action.php" data-profile-wizard data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
+                                <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="profile">
+                                <section class="profile-question" data-profile-step>
+                                    <h2 tabindex="-1">Welcome to BLife PH</h2>
+                                    <p>Let's complete your profile so you can request blood, offer to donate, and connect with your community.</p>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">What is your first name?</h2>
+                                    <p>Use the name you want other members to recognize.</p>
+                                    <label for="onboardingFirstName">First name</label>
+                                    <input id="onboardingFirstName" type="text" name="fname" maxlength="100" autocomplete="given-name" value="<?= h($profile['fname']) ?>" required>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">What is your last name?</h2>
+                                    <p>This helps identify your profile to other members.</p>
+                                    <label for="onboardingLastName">Last name</label>
+                                    <input id="onboardingLastName" type="text" name="lname" maxlength="100" autocomplete="family-name" value="<?= h($profile['lname']) ?>" required>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">Your account email</h2>
+                                    <p>This is the email address linked to your BLife PH account.</p>
+                                    <label for="onboardingEmail">Email address</label>
+                                    <input id="onboardingEmail" type="email" value="<?= h($profile['email']) ?>" disabled>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">What is your mobile number?</h2>
+                                    <p>Keep your number current. It is not shown in the donor directory.</p>
+                                    <label for="onboardingPhone">Contact number</label>
+                                    <input id="onboardingPhone" type="tel" name="phone" maxlength="20" autocomplete="tel" value="<?= h($profile['phone']) ?>" required>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">Which province do you live in?</h2>
+                                    <p>Choose your province or region to find nearby posts.</p>
+                                    <label for="onboardingProvince">Province / Region</label>
+                                    <select id="onboardingProvince" name="province" data-profile-province required><option value="">Select province / region</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= h($province) ?>" <?= $profile['city'] === $province ? 'selected' : '' ?>><?= h($province) ?></option><?php endforeach; ?><?php foreach (['Metro Manila (NCR)', 'Special Geographic Area', 'Independent Cities'] as $extraArea): ?><option value="<?= h($extraArea) ?>" <?= $profile['city'] === $extraArea ? 'selected' : '' ?>><?= h($extraArea) ?></option><?php endforeach; ?></select>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">Which city or municipality?</h2>
+                                    <p>Select the city or municipality within your province.</p>
+                                    <label for="onboardingCity">City / Municipality</label>
+                                    <select id="onboardingCity" name="municipality" data-profile-city required disabled><option value="">Select a province first</option></select>
+                                    <p class="profile-location-hint" data-profile-location-status role="status">Your profile location is private. Public map points are approximate.</p>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">Which barangay do you live in?</h2>
+                                    <p>This detail is optional and is not shown as your exact address.</p>
+                                    <label for="onboardingBarangay">Barangay <span class="optional">(optional)</span></label>
+                                    <select id="onboardingBarangay" name="barangay" data-profile-barangay disabled><option value="">Select a city / municipality first</option></select>
+                                </section>
+                                <section class="profile-question" data-profile-step hidden>
+                                    <h2 tabindex="-1">What is your blood type?</h2>
+                                    <p>Choose the blood type recorded for your profile.</p>
+                                    <div class="profile-blood-options" role="radiogroup" aria-label="Blood type"><?php foreach ($bloodTypes as $type): ?><label><input type="radio" name="btype" value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'checked' : '' ?> required><span><?= h($type) ?></span></label><?php endforeach; ?></div>
+                                </section>
+                                <section class="profile-question profile-review" data-profile-step hidden>
+                                    <h2 tabindex="-1">Review your profile</h2>
+                                    <p>Make sure your details are correct before completing your profile.</p>
+                                    <dl>
+                                        <div><dt>First name</dt><dd data-profile-review="fname"></dd></div>
+                                        <div><dt>Last name</dt><dd data-profile-review="lname"></dd></div>
+                                        <div><dt>Email</dt><dd data-profile-review="email"></dd></div>
+                                        <div><dt>Contact number</dt><dd data-profile-review="phone"></dd></div>
+                                        <div><dt>Province / Region</dt><dd data-profile-review="province"></dd></div>
+                                        <div><dt>City / Municipality</dt><dd data-profile-review="municipality"></dd></div>
+                                        <div><dt>Barangay</dt><dd data-profile-review="barangay"></dd></div>
+                                        <div><dt>Blood type</dt><dd data-profile-review="btype"></dd></div>
+                                    </dl>
+                                </section>
+                                <p class="profile-step-error" data-profile-step-error role="alert" hidden></p>
+                                <div class="profile-onboarding-actions">
+                                    <button class="button button-primary" type="button" data-profile-next hidden>Next <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                                    <button class="button button-primary" type="submit" data-profile-submit hidden>Complete Profile</button>
+                                </div>
+                            </form>
+                        </section>
+                    <?php else: ?>
+                        <section class="panel profile-panel">
+                            <p class="form-help">One member account can be used to request blood and offer to donate. Phone and email are never shown in the donor directory.</p>
+                            <form class="stacked-form profile-form" method="post" action="action.php">
+                                <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="profile">
+                                <div class="form-row"><label>First name<input type="text" name="fname" maxlength="100" value="<?= h($profile['fname']) ?>" required></label><label>Last name<input type="text" name="lname" maxlength="100" value="<?= h($profile['lname']) ?>" required></label></div>
+                                <label>Email<input type="email" value="<?= h($profile['email']) ?>" disabled></label>
+                                <div class="form-row"><label>Phone number <span class="optional">(private)</span><input type="tel" name="phone" maxlength="20" value="<?= h($profile['phone']) ?>" required></label><label>Blood type<select name="btype" required><option value="">Select blood type</option><?php foreach ($bloodTypes as $type): ?><option value="<?= h($type) ?>" <?= $profile['btype'] === $type ? 'selected' : '' ?>><?= h($type) ?></option><?php endforeach; ?></select></label></div>
+                                <div class="form-row profile-location-row" data-profile-location-form data-location-api="../api/philippine_locations.php" data-current-city="<?= h($profile['municipality'] ?? '') ?>" data-current-barangay="<?= h($profile['barangay'] ?? '') ?>">
+                                    <label>Province / Region<select name="province" data-profile-province required><option value="">Select province / region</option><?php foreach ($philippineProvinces as $province): ?><option value="<?= h($province) ?>" <?= $profile['city'] === $province ? 'selected' : '' ?>><?= h($province) ?></option><?php endforeach; ?><?php foreach (['Metro Manila (NCR)', 'Special Geographic Area', 'Independent Cities'] as $extraArea): ?><option value="<?= h($extraArea) ?>" <?= $profile['city'] === $extraArea ? 'selected' : '' ?>><?= h($extraArea) ?></option><?php endforeach; ?></select></label>
+                                    <label>City / Municipality<select name="municipality" data-profile-city required disabled><option value="">Select a province first</option></select></label>
+                                    <label>Barangay <span class="optional">(optional)</span><select name="barangay" data-profile-barangay disabled><option value="">Select a city / municipality first</option></select></label>
+                                    <p class="form-help profile-location-help" data-profile-location-status role="status">Choose your saved profile location. The map uses approximate public points and does not show your exact address.</p>
+                                </div>
                                 <button class="button button-primary" type="submit">Save Profile</button>
-                            <?php endif; ?>
-                        </form>
-                    </section>
+                            </form>
+                        </section>
+                    <?php endif; ?>
                 <?php elseif ($activePage === 'settings'): ?>
                     <section class="panel settings-card" aria-label="Account settings">
                         <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>

@@ -78,59 +78,85 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const profileWizardForm = document.querySelector("[data-profile-wizard]");
     if (profileWizardForm) {
-        const wizard = profileWizardForm.closest(".profile-wizard");
+        const wizard = profileWizardForm.closest("[data-profile-onboarding]");
         const panels = Array.from(profileWizardForm.querySelectorAll("[data-profile-step]"));
-        const indicators = Array.from(wizard.querySelectorAll(".profile-steps li"));
-        const backButton = profileWizardForm.querySelector("[data-profile-back]");
+        const backButton = wizard.querySelector("[data-profile-back]");
         const nextButton = profileWizardForm.querySelector("[data-profile-next]");
         const submitButton = profileWizardForm.querySelector("[data-profile-submit]");
         const errorMessage = profileWizardForm.querySelector("[data-profile-step-error]");
+        const stepCount = wizard.querySelector("[data-profile-count]");
+        const progress = wizard.querySelector("[data-profile-progress]");
+        const progressFill = wizard.querySelector("[data-profile-progress-fill]");
         let currentStep = 0;
 
         function showStep(index, focusHeading) {
             currentStep = index;
             panels.forEach(function (panel, panelIndex) { panel.hidden = panelIndex !== index; });
-            indicators.forEach(function (indicator, indicatorIndex) {
-                indicator.classList.toggle("is-current", indicatorIndex === index);
-                indicator.classList.toggle("is-complete", indicatorIndex < index);
-                if (indicatorIndex === index) indicator.setAttribute("aria-current", "step");
-                else indicator.removeAttribute("aria-current");
-            });
+            stepCount.textContent = (index + 1) + " of " + panels.length;
+            progress.setAttribute("aria-valuemax", String(panels.length));
+            progress.setAttribute("aria-valuenow", String(index + 1));
+            progressFill.style.width = ((index + 1) / panels.length * 100) + "%";
             backButton.hidden = index === 0;
             nextButton.hidden = index === panels.length - 1;
             submitButton.hidden = index !== panels.length - 1;
             errorMessage.hidden = true;
-            if (focusHeading) panels[index].querySelector("legend").focus();
+            if (index === panels.length - 1) updateReview();
+            if (focusHeading) {
+                const input = panels[index].querySelector('input[type="text"], input[type="tel"]');
+                if (input && window.matchMedia("(min-width: 700px)").matches) input.focus();
+                else panels[index].querySelector("h2").focus();
+            }
+        }
+
+        function updateReview() {
+            const values = {
+                fname: profileWizardForm.elements.fname.value.trim(),
+                lname: profileWizardForm.elements.lname.value.trim(),
+                email: profileWizardForm.querySelector("#onboardingEmail").value,
+                phone: profileWizardForm.elements.phone.value.trim(),
+                province: profileWizardForm.elements.province.value,
+                municipality: profileWizardForm.elements.municipality.value,
+                barangay: profileWizardForm.elements.barangay.value || "Not provided",
+                btype: profileWizardForm.querySelector('input[name="btype"]:checked')?.value || ""
+            };
+            profileWizardForm.querySelectorAll("[data-profile-review]").forEach(function (item) {
+                item.textContent = values[item.dataset.profileReview] || "";
+            });
         }
 
         function validateStep(index, report) {
-            report = report !== false;
-            const requiredFields = panels[index].querySelectorAll("[required]");
-            for (const field of requiredFields) {
+            const panel = panels[index];
+            let message = "";
+            const requiredFields = panel.querySelectorAll("[required]");
+            if (requiredFields.length) {
+                const field = requiredFields[0];
                 if (field.disabled) {
-                    if (report) {
-                        errorMessage.textContent = "Wait for the location choices to load, then select your city / municipality.";
-                        errorMessage.hidden = false;
-                    }
-                    return false;
+                    message = "Please wait for the city choices to load, then choose your city or municipality.";
+                } else if (field.type === "radio") {
+                    if (!panel.querySelector('input[name="btype"]:checked')) message = "Please choose your blood type.";
+                } else if (!field.value.trim()) {
+                    const label = panel.querySelector("label[for]");
+                    message = "Please enter or select your " + (label ? label.textContent.trim().toLowerCase() : "answer") + ".";
+                } else if (!field.checkValidity()) {
+                    message = field.validationMessage;
                 }
-                field.setCustomValidity(field.value.trim() ? "" : "Please complete this field.");
-                if (!field.checkValidity()) {
-                    if (report) {
-                        errorMessage.hidden = true;
-                        field.reportValidity();
-                        field.focus();
-                    }
-                    return false;
-                }
+                if (report !== false) field.setAttribute("aria-invalid", message ? "true" : "false");
             }
-            if (report) errorMessage.hidden = true;
-            return true;
+            if (report !== false) {
+                errorMessage.textContent = message;
+                errorMessage.hidden = !message;
+                if (message && !requiredFields[0].disabled) requiredFields[0].focus();
+            }
+            return !message;
         }
 
         profileWizardForm.querySelectorAll("[required]").forEach(function (field) {
-            field.addEventListener("input", function () { field.setCustomValidity(""); });
-            field.addEventListener("change", function () { field.setCustomValidity(""); });
+            function clearError() {
+                field.removeAttribute("aria-invalid");
+                errorMessage.hidden = true;
+            }
+            field.addEventListener("input", clearError);
+            field.addEventListener("change", clearError);
         });
         backButton.addEventListener("click", function () { showStep(currentStep - 1, true); });
         nextButton.addEventListener("click", function () {
