@@ -3790,6 +3790,129 @@ input:disabled {
     padding: 18px 22px;
 }
 
+.settings-overview[hidden],
+.settings-category[hidden] {
+    display: none !important;
+}
+
+.settings-overview {
+    display: grid;
+    gap: 10px;
+    max-width: 760px;
+}
+
+.settings-category-link {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-height: 78px;
+    padding: 14px 16px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    text-decoration: none;
+    transition: border-color .18s ease, background-color .18s ease;
+}
+
+.settings-category-link:hover,
+.settings-category-link:focus-visible {
+    background: #fffafa;
+    border-color: #efb7bb;
+}
+
+.settings-category-link:focus-visible,
+.settings-back:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.settings-category-icon {
+    display: grid;
+    flex: 0 0 38px;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    color: #b42332;
+    background: #fff0f1;
+    border-radius: 9px;
+    font-size: 16px;
+}
+
+.settings-category-copy {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.settings-category-copy strong {
+    font-size: 15px;
+}
+
+.settings-category-copy small {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.settings-category-chevron {
+    margin-left: auto;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.settings-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: #b42332;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.settings-back:hover {
+    text-decoration: underline;
+}
+
+.settings-preference-form {
+    max-width: 680px;
+    padding: 10px 0 16px;
+}
+
+.settings-preference-form + .settings-preference-form {
+    border-top: 1px solid #e8edf3;
+}
+
+.settings-preference-form h3 {
+    margin: 0 0 4px;
+}
+
+.settings-preference-form .button {
+    justify-self: start;
+    margin-top: 4px;
+}
+
+.notification-settings-link {
+    margin: 0 0 14px;
+    font-size: 13px;
+}
+
+.notification-settings-link a {
+    color: #b42332;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.notification-settings-link a:hover {
+    text-decoration: underline;
+}
+
+.notification-settings-link i {
+    margin-right: 5px;
+}
+
 .settings-section {
     padding: 14px 0;
     min-width: 0;
@@ -4017,26 +4140,6 @@ input:disabled {
     justify-content: flex-end;
     gap: 10px;
     padding-top: 6px;
-}
-
-.notification-preferences {
-    margin: 0 0 16px;
-    padding: 12px 14px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-}
-
-.notification-preferences summary {
-    cursor: pointer;
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.notification-preferences .stacked-form {
-    gap: 10px;
-    padding: 14px 0 0;
 }
 
 /* Shared form-dialog layout: pinned heading and actions, one scrollable body. */

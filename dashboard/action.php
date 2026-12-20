@@ -29,6 +29,10 @@ function redirect_member(?string $message, ?string $type, string $section, ?int 
     }
     $base = is_clinic() ? '../clinic/dashboard.php' : 'dashboard.php';
     $location = $base . '?page=' . rawurlencode($section);
+    $settingsSection = $_POST['settings_section'] ?? null;
+    if ($section === 'settings' && is_string($settingsSection) && in_array($settingsSection, ['account', 'privacy', 'management'], true)) {
+        $location .= '&section=' . rawurlencode($settingsSection);
+    }
     if ($postId !== null && $postId > 0) {
         $location .= '#post-' . $postId;
     }
@@ -254,7 +258,7 @@ try {
                 ':notify_comments' => $notifyComments,
                 ':id' => $userId
             ]);
-            redirect_member('Your notification preferences have been saved.', 'success', 'notifications');
+            redirect_member('Your notification preferences have been saved.', 'success', ($_POST['settings_section'] ?? null) === 'privacy' ? 'settings' : 'notifications');
 
         case 'privacy_settings':
             if (current_role() !== 'user') {
