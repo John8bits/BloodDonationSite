@@ -538,9 +538,12 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
     <link rel="stylesheet" href="../assets/dashb.css">
     <link rel="stylesheet" href="../assets/auth-loading.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.css') ?>">
+    <script src="../assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.js') ?>"></script>
 </head>
 
-<body class="admin-layout">
+<body class="admin-layout blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = '../'; require __DIR__ . '/../includes/page_splash.php'; ?>
     <aside class="admin-sidebar" id="adminSidebar">
         <a class="admin-brand" href="dashboard.php"><img src="../images/BlifePH_no_bg.png" alt=""><span>BLife
                 PH</span></a>
@@ -1265,10 +1268,17 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
             } else if (window.confirm(message)) proceed();
         }));
         <?php if (is_array($flash) && isset($flash['message'], $flash['type'])): ?>
-        if (window.Swal) {
-            Swal.fire({icon: <?= json_encode($flash['type'] === 'success' ? 'success' : 'error') ?>, text: <?= json_encode($flash['message'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>});
+        const showAdminFlash = () => {
+            if (window.Swal) {
+                Swal.fire({icon: <?= json_encode($flash['type'] === 'success' ? 'success' : 'error') ?>, text: <?= json_encode($flash['message'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>});
+            } else {
+                window.alert(<?= json_encode($flash['message'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>);
+            }
+        };
+        if (document.body.classList.contains('blife-page-splash-pending')) {
+            document.addEventListener('blife-page-ready', showAdminFlash, { once: true });
         } else {
-            window.alert(<?= json_encode($flash['message'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>);
+            showAdminFlash();
         }
         <?php endif; ?>
         const dialogSnapshot = (dialog) => Array.from(dialog.querySelectorAll('.clinic-edit-form input:not([type="hidden"]), .clinic-edit-form select, .clinic-edit-form textarea')).map((field) => field.value).join('\u001f');
@@ -1331,7 +1341,14 @@ $showClinicCreateAction = $currentPage === 'clinics' && $schema['clinics'] && $s
                 if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
                 else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
             });
-            if (dialog.dataset.reopen === 'true') openAdminDialog(dialog, document.querySelector(`[data-admin-dialog-open="${dialog.id}"]`));
+            if (dialog.dataset.reopen === 'true') {
+                const reopen = () => openAdminDialog(dialog, document.querySelector(`[data-admin-dialog-open="${dialog.id}"]`));
+                if (document.body.classList.contains('blife-page-splash-pending')) {
+                    document.addEventListener('blife-page-ready', reopen, { once: true });
+                } else {
+                    reopen();
+                }
+            }
         });
     </script>
 </body>

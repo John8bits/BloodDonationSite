@@ -271,9 +271,12 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+    <link rel="stylesheet" href="../assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.css') ?>">
+    <script src="../assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.js') ?>"></script>
 </head>
 
-<body>
+<body class="blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = '../'; require __DIR__ . '/../includes/page_splash.php'; ?>
     <div class="clinic-shell">
         <aside class="clinic-sidebar"><a class="clinic-brand" href="dashboard.php"><img
                     src="../images/BlifePH_no_bg.png" alt="BLife PH"><span>BLife PH</span></a>
@@ -847,7 +850,16 @@ $sidebarGroups = ['Overview' => ['overview' => 'Dashboard'], 'Blood Services' =>
     <script src="../validation/blood-donation-map.js"></script>
     <script src="../validation/modal-layout.js"></script>
     <script src="../validation/clinic-dashboard.js"></script><?php if ($flash): ?>
-        <script>if (window.Swal) Swal.fire({ icon: <?= json_encode($flash['type'] === 'error' ? 'error' : 'success') ?>, text: <?= json_encode($flash['message']) ?>, timer: 2600, showConfirmButton: false });</script>
+        <script>
+            const showClinicFlash = () => {
+                if (window.Swal) Swal.fire({ icon: <?= json_encode($flash['type'] === 'error' ? 'error' : 'success') ?>, text: <?= json_encode($flash['message']) ?>, timer: 2600, showConfirmButton: false });
+            };
+            if (document.body.classList.contains('blife-page-splash-pending')) {
+                document.addEventListener('blife-page-ready', showClinicFlash, { once: true });
+            } else {
+                showClinicFlash();
+            }
+        </script>
     <?php endif; ?>
 </body>
 

@@ -1108,8 +1108,11 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.css') ?>">
+    <script src="../assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/../assets/page-splash.js') ?>"></script>
 </head>
-<body>
+<body class="blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = '../'; require __DIR__ . '/../includes/page_splash.php'; ?>
     <header class="topbar member-topbar">
         <div class="member-topbar-primary">
             <button class="icon-button member-nav-toggle" id="memberNavToggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="memberMainNavigation">

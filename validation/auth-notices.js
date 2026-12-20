@@ -3,16 +3,23 @@ document.addEventListener("DOMContentLoaded", function () {
     let confirmationPending = false;
 
     if (window.blifeLoginSuccess === true) {
-        if (window.Swal && typeof window.Swal.fire === "function") {
-            window.Swal.fire({
-                icon: "success",
-                title: "Login successful!",
-                confirmButtonText: "OK",
-                allowOutsideClick: false,
-                allowEscapeKey: false
-            });
+        const showLoginSuccess = function () {
+            if (window.Swal && typeof window.Swal.fire === "function") {
+                window.Swal.fire({
+                    icon: "success",
+                    title: "Login successful!",
+                    confirmButtonText: "OK",
+                    allowOutsideClick: false,
+                    allowEscapeKey: false
+                });
+            } else {
+                window.alert("Login successful!");
+            }
+        };
+        if (document.body.classList.contains("blife-page-splash-pending")) {
+            document.addEventListener("blife-page-ready", showLoginSuccess, { once: true });
         } else {
-            window.alert("Login successful!");
+            showLoginSuccess();
         }
     }
 

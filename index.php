@@ -75,15 +75,6 @@ $steps = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#dc2626">
-    <script>
-        try {
-            if (sessionStorage.getItem('blifeLandingSplashSeen') === '1') {
-                document.documentElement.classList.add('landing-splash-seen');
-            }
-        } catch (error) {
-            // The splash still works when browser storage is unavailable.
-        }
-    </script>
     <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> | Landing Page</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,15 +83,12 @@ $steps = [
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/landing.css?v=<?= (int) filemtime(__DIR__ . '/assets/landing.css') ?>">
     <link rel="stylesheet" href="assets/auth-loading.css">
-    <noscript><style>body.landing-splash-pending{overflow:auto}body.landing-splash-pending>:not(#landingSplash){visibility:visible}#landingSplash{display:none}</style></noscript>
+    <link rel="stylesheet" href="assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.css') ?>">
+    <script src="assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.js') ?>"></script>
 </head>
 
-<body class="landing-splash-pending">
-    <div class="landing-splash" id="landingSplash" role="status" aria-live="polite">
-        <div class="landing-splash-content">
-            <img class="landing-splash-logo" src="images/BLifePH_no_bg.png" alt="BLife PH" width="250" height="211">
-        </div>
-    </div>
+<body class="blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = ''; require __DIR__ . '/includes/page_splash.php'; ?>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" id="siteHeader">
         <div class="container nav-shell">
@@ -667,76 +655,6 @@ $steps = [
         <script src="assets/password-reset.js?v=<?= (int) filemtime(__DIR__ . '/assets/password-reset.js') ?>" defer></script>
     <?php endif; ?>
     <script src="assets/landing.js" defer></script>
-    <script>
-        (function () {
-            'use strict';
-            const splash = document.getElementById('landingSplash');
-            if (!splash) return;
-            if (document.documentElement.classList.contains('landing-splash-seen')) {
-                document.body.classList.remove('landing-splash-pending');
-                splash.remove();
-                return;
-            }
-
-            let dismissed = false;
-            const shownAt = window.performance.now();
-            const minimumVisibleMs = 2000;
-            const safetyTimer = window.setTimeout(dismiss, 10000);
-
-            function dismiss() {
-                if (dismissed) return;
-                dismissed = true;
-                window.clearTimeout(safetyTimer);
-                try {
-                    sessionStorage.setItem('blifeLandingSplashSeen', '1');
-                } catch (error) {
-                    // Continue revealing the page if browser storage is unavailable.
-                }
-                document.body.classList.remove('landing-splash-pending');
-                splash.classList.add('is-leaving');
-
-                let removed = false;
-                function removeSplash() {
-                    if (removed) return;
-                    removed = true;
-                    splash.remove();
-                }
-
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    removeSplash();
-                } else {
-                    splash.addEventListener('transitionend', function (event) {
-                        if (event.target === splash && event.propertyName === 'opacity') removeSplash();
-                    }, { once: true });
-                    window.setTimeout(removeSplash, 450);
-                }
-            }
-
-            function dismissAfterMinimum() {
-                const remaining = Math.max(0, minimumVisibleMs - (window.performance.now() - shownAt));
-                window.setTimeout(dismiss, remaining);
-            }
-
-            function revealWhenReady() {
-                if (typeof splash.getAnimations !== 'function') {
-                    dismissAfterMinimum();
-                    return;
-                }
-
-                const entrance = splash.getAnimations().find(function (animation) {
-                    return animation.animationName === 'landing-splash-enter';
-                });
-                if (entrance && entrance.playState !== 'finished') {
-                    entrance.finished.then(dismissAfterMinimum, dismissAfterMinimum);
-                } else {
-                    dismissAfterMinimum();
-                }
-            }
-
-            if (document.readyState === 'complete') revealWhenReady();
-            else window.addEventListener('load', revealWhenReady, { once: true });
-        })();
-    </script>
 </body>
 
 </html>

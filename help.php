@@ -23,8 +23,11 @@ $dashboardLabel = is_admin() ? 'Admin Panel' : (is_clinic() ? 'Facility Panel' :
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="assets/landing.css">
     <link rel="stylesheet" href="assets/help-support.css">
+    <link rel="stylesheet" href="assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.css') ?>">
+    <script src="assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.js') ?>"></script>
 </head>
-<body class="public-help-page">
+<body class="public-help-page blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = ''; require __DIR__ . '/includes/page_splash.php'; ?>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" id="siteHeader">
         <div class="container nav-shell">

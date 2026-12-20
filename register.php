@@ -27,9 +27,12 @@ unset($_SESSION['register_old']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register</title>
     <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/page-splash.css?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.css') ?>">
+    <script src="assets/page-splash.js?v=<?= (int) filemtime(__DIR__ . '/assets/page-splash.js') ?>"></script>
 </head>
 
-<body>
+<body class="blife-page-splash-pending">
+    <?php $pageSplashAssetPrefix = ''; require __DIR__ . '/includes/page_splash.php'; ?>
     <div class="auth-container register-container">
         <div class="auth-card">
             <a class="auth-logo" href="index.php" aria-label="BloodLife home">

@@ -1,0 +1,47 @@
+body.blife-page-splash-pending {
+    overflow: hidden;
+    background: #fff;
+}
+
+body.blife-page-splash-pending > :not(#blifePageSplash) {
+    visibility: hidden;
+    opacity: 0 !important;
+}
+
+.blife-page-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #fff;
+    opacity: 1;
+    transition: opacity .32s ease;
+    animation: blife-page-splash-enter .24s ease both;
+}
+
+.blife-page-splash img {
+    display: block;
+    width: min(250px, 64vw);
+    height: auto;
+    object-fit: contain;
+}
+
+.blife-page-splash.is-leaving {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+}
+
+@keyframes blife-page-splash-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .blife-page-splash {
+        animation: none;
+        transition: none;
+    }
+}

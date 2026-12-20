@@ -41,68 +41,6 @@ body {
   overflow-x: hidden;
 }
 
-body.landing-splash-pending {
-  overflow: hidden;
-}
-
-body.landing-splash-pending > :not(#landingSplash) {
-  visibility: hidden;
-}
-
-html.landing-splash-seen body.landing-splash-pending {
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-html.landing-splash-seen body.landing-splash-pending > :not(#landingSplash) {
-  visibility: visible;
-}
-
-html.landing-splash-seen #landingSplash {
-  display: none;
-}
-
-.landing-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: #fff;
-  opacity: 1;
-  transition: opacity .35s ease;
-  animation: landing-splash-enter .3s ease both;
-}
-
-.landing-splash.is-leaving {
-  opacity: 0;
-  pointer-events: none;
-  animation: none;
-}
-
-.landing-splash-content {
-  width: min(250px, 64vw);
-}
-
-.landing-splash-logo {
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-}
-
-@keyframes landing-splash-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-splash {
-    animation: none;
-    transition: none;
-  }
-}
-
 body.menu-open {
   overflow: hidden;
 }
