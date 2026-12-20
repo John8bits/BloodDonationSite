@@ -49,6 +49,19 @@ body.landing-splash-pending > :not(#landingSplash) {
   visibility: hidden;
 }
 
+html.landing-splash-seen body.landing-splash-pending {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html.landing-splash-seen body.landing-splash-pending > :not(#landingSplash) {
+  visibility: visible;
+}
+
+html.landing-splash-seen #landingSplash {
+  display: none;
+}
+
 .landing-splash {
   position: fixed;
   inset: 0;

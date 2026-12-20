@@ -75,6 +75,15 @@ $steps = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="<?= htmlspecialchars($siteDescription, ENT_QUOTES, 'UTF-8') ?>">
     <meta name="theme-color" content="#dc2626">
+    <script>
+        try {
+            if (sessionStorage.getItem('blifeLandingSplashSeen') === '1') {
+                document.documentElement.classList.add('landing-splash-seen');
+            }
+        } catch (error) {
+            // The splash still works when browser storage is unavailable.
+        }
+    </script>
     <title><?= htmlspecialchars($siteName, ENT_QUOTES, 'UTF-8') ?> | Landing Page</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -666,6 +675,11 @@ $steps = [
             'use strict';
             const splash = document.getElementById('landingSplash');
             if (!splash) return;
+            if (document.documentElement.classList.contains('landing-splash-seen')) {
+                document.body.classList.remove('landing-splash-pending');
+                splash.remove();
+                return;
+            }
 
             let dismissed = false;
             const shownAt = window.performance.now();
@@ -676,6 +690,11 @@ $steps = [
                 if (dismissed) return;
                 dismissed = true;
                 window.clearTimeout(safetyTimer);
+                try {
+                    sessionStorage.setItem('blifeLandingSplashSeen', '1');
+                } catch (error) {
+                    // Continue revealing the page if browser storage is unavailable.
+                }
                 document.body.classList.remove('landing-splash-pending');
                 splash.classList.add('is-leaving');
 
