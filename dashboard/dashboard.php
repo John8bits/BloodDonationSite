@@ -1689,7 +1689,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </section>
                     <?php endif; ?>
                 <?php elseif ($activePage === 'settings'): ?>
-                    <section class="panel settings-card" aria-label="Account settings">
+                    <section class="panel settings-card<?= $settingsCategory === 'overview' ? ' settings-card-overview' : '' ?>" aria-label="Account settings">
                         <nav class="settings-overview" aria-label="Settings categories" data-settings-overview<?= $settingsCategory !== 'overview' ? ' hidden' : '' ?>>
                             <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=account" data-settings-link="account"><span class="settings-category-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Account &amp; Security</strong><small>Manage your email, password, and active sessions.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
                             <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=privacy" data-settings-link="privacy"><span class="settings-category-icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Privacy &amp; Preferences</strong><small>Choose what you share and which updates you receive.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>

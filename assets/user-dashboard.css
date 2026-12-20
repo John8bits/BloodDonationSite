@@ -3786,8 +3786,17 @@ input:disabled {
     margin-top: auto;
 }
 
+.dashboard-main.member-settings-page {
+    max-width: 960px;
+}
+
 .dashboard-main.member-settings-page>.settings-card {
     padding: 18px 22px;
+}
+
+.dashboard-main.member-settings-page>.settings-card-overview {
+    padding: 10px 14px;
+    box-shadow: none;
 }
 
 .settings-overview[hidden],
@@ -3797,28 +3806,37 @@ input:disabled {
 
 .settings-overview {
     display: grid;
-    gap: 10px;
-    max-width: 760px;
+    gap: 0;
+    width: 100%;
 }
 
 .settings-category-link {
     display: flex;
     align-items: center;
-    gap: 15px;
-    min-height: 78px;
-    padding: 14px 16px;
+    gap: 13px;
+    min-height: 72px;
+    padding: 12px 14px;
     color: var(--ink);
     background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 11px;
+    border-radius: 8px;
     text-decoration: none;
-    transition: border-color .18s ease, background-color .18s ease;
+    transition: background-color .18s ease;
+}
+
+.settings-category-link + .settings-category-link {
+    border-top: 1px solid #edf0f4;
 }
 
 .settings-category-link:hover,
 .settings-category-link:focus-visible {
-    background: #fffafa;
-    border-color: #efb7bb;
+    background: #fff6f6;
+}
+
+.settings-category-link:hover .settings-category-copy strong,
+.settings-category-link:focus-visible .settings-category-copy strong,
+.settings-category-link:hover .settings-category-chevron,
+.settings-category-link:focus-visible .settings-category-chevron {
+    color: var(--primary-dark);
 }
 
 .settings-category-link:focus-visible,
@@ -3829,36 +3847,59 @@ input:disabled {
 
 .settings-category-icon {
     display: grid;
-    flex: 0 0 38px;
+    flex: 0 0 34px;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     color: #b42332;
     background: #fff0f1;
-    border-radius: 9px;
-    font-size: 16px;
+    border-radius: 8px;
+    font-size: 14px;
 }
 
 .settings-category-copy {
     display: grid;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
 }
 
 .settings-category-copy strong {
-    font-size: 15px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.35;
 }
 
 .settings-category-copy small {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     line-height: 1.4;
 }
 
 .settings-category-chevron {
     margin-left: auto;
     color: #94a3b8;
-    font-size: 12px;
+    font-size: 11px;
+}
+
+.settings-overview:not([hidden]),
+.settings-category:not([hidden]) {
+    animation: settings-panel-enter .18s ease-out;
+}
+
+@keyframes settings-panel-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-category-link {
+        transition: none;
+    }
+
+    .settings-overview:not([hidden]),
+    .settings-category:not([hidden]) {
+        animation: none;
+    }
 }
 
 .settings-back {

@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         function showSettingsCategory(category, focus) {
+            settingsRoot.classList.toggle("settings-card-overview", category === "overview");
             overview.hidden = category !== "overview";
             categories.forEach(function (panel) {
                 panel.hidden = panel.dataset.settingsCategory !== category;
