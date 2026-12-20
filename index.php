@@ -98,10 +98,7 @@ $steps = [
 <body class="landing-splash-pending">
     <div class="landing-splash" id="landingSplash" role="status" aria-live="polite">
         <div class="landing-splash-content">
-            <span class="landing-splash-logo-wrap"><img class="landing-splash-logo" src="images/BlifePH_no_bg.png" alt="" width="150" height="120"></span>
-            <strong class="landing-splash-name">BLife PH</strong>
-            <p class="landing-splash-message">Loading, please wait...</p>
-            <span class="landing-splash-spinner" aria-hidden="true"></span>
+            <img class="landing-splash-logo" src="images/BLifePH_no_bg.png" alt="BLife PH" width="250" height="211">
         </div>
     </div>
     <a class="skip-link" href="#main-content">Skip to content</a>
