@@ -17,12 +17,16 @@ if (is_admin()) {
     exit;
 }
 
-function redirect_member(string $message, string $type, string $section, ?int $postId = null, ?string $thread = null): void
+function redirect_member(?string $message, ?string $type, string $section, ?int $postId = null, ?string $thread = null): void
 {
     $aliases = ['overview' => 'home', 'community' => 'home', 'donors' => 'find-blood', 'requests' => 'blood-requests'];
     $section = $aliases[$section] ?? $section;
     $flashKey = is_clinic() ? 'clinic_flash' : 'member_flash';
-    $_SESSION[$flashKey] = ['message' => $message, 'type' => $type];
+    if ($message !== null && $type !== null) {
+        $_SESSION[$flashKey] = ['message' => $message, 'type' => $type];
+    } else {
+        unset($_SESSION[$flashKey]);
+    }
     $base = is_clinic() ? '../clinic/dashboard.php' : 'dashboard.php';
     $location = $base . '?page=' . rawurlencode($section);
     if ($postId !== null && $postId > 0) {
@@ -1334,7 +1338,7 @@ try {
                 if (!$thread) {
                     redirect_member('That conversation is no longer available.', 'error', 'notifications');
                 }
-                redirect_member('Conversation opened.', 'success', 'messages', null, 'request-' . (int) $thread['response_id']);
+                redirect_member(null, null, 'messages', null, 'request-' . (int) $thread['response_id']);
             }
             if ($notification['notification_type'] === 'request_response') {
                 $requestStmt = $pdo->prepare(
@@ -1355,11 +1359,7 @@ try {
                 if (!$request || ((int) $request['requester_id'] !== $userId && !$request['is_responder'])) {
                     redirect_member('That blood-request update is no longer available.', 'error', 'notifications');
                 }
-                redirect_member(
-                    'Blood-request update opened.',
-                    'success',
-                    (int) $request['requester_id'] === $userId ? 'my-requests' : 'responded'
-                );
+                redirect_member(null, null, (int) $request['requester_id'] === $userId ? 'my-requests' : 'responded');
             }
             if ($notification['notification_type'] === 'donation_offer_message') {
                 $offerThreadStmt = $pdo->prepare(
@@ -1396,12 +1396,12 @@ try {
                 if (!$threadExistsStmt->fetchColumn()) {
                     redirect_member('That donation conversation is no longer available.', 'error', 'notifications');
                 }
-                redirect_member('Donation offer conversation opened.', 'success', 'messages', null, 'offer-' . (int) $notification['target_id'] . '-' . $seekerId);
+                redirect_member(null, null, 'messages', null, 'offer-' . (int) $notification['target_id'] . '-' . $seekerId);
             }
             if (in_array($notification['notification_type'], ['post_like', 'post_comment', 'post_share', 'post_save'], true)) {
-                redirect_member('Post activity opened.', 'success', 'my-posts', (int) $notification['target_id']);
+                redirect_member(null, null, 'my-posts', (int) $notification['target_id']);
             }
-            redirect_member('Notification opened.', 'success', $notification['notification_type'] === 'request_response' ? 'my-requests' : 'my-posts');
+            redirect_member(null, null, $notification['notification_type'] === 'request_response' ? 'my-requests' : 'my-posts');
 
         case 'notifications_read_all':
             $stmt = $pdo->prepare('UPDATE member_notifications SET is_read = 1 WHERE user_id = :user_id AND is_read = 0');
