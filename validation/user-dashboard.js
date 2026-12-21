@@ -6,114 +6,44 @@ document.addEventListener("DOMContentLoaded", function () {
     const settingsRoot = document.querySelector(".settings-card");
     if (settingsRoot) {
         const overview = settingsRoot.querySelector("[data-settings-overview]");
-        const dialogs = new Map(Array.from(settingsRoot.querySelectorAll(".settings-category-modal")).map(function (dialog) {
-            return [dialog.dataset.settingsCategory, dialog];
-        }));
-        const initialValues = new WeakMap();
-
-        function editableValues(dialog) {
-            return JSON.stringify(Array.from(dialog.querySelectorAll('form[data-settings-submit] input:not([type="hidden"]), form[data-settings-submit] select, form[data-settings-submit] textarea')).map(function (field) {
-                return field.type === "checkbox" || field.type === "radio" ? field.checked : field.value;
-            }));
-        }
+        const categories = Array.from(settingsRoot.querySelectorAll("[data-settings-category]"));
+        const available = new Set(categories.map(function (panel) { return panel.dataset.settingsCategory; }));
 
         function selectedSettingsCategory() {
             const section = new URL(window.location.href).searchParams.get("section");
-            return dialogs.has(section) ? section : "overview";
+            return available.has(section) ? section : "overview";
         }
 
-        function settingsUrl(category) {
-            const url = new URL(window.location.href);
-            if (category === "overview") url.searchParams.delete("section");
-            else url.searchParams.set("section", category);
-            return url;
-        }
-
-        function openSettingsDialog(category) {
-            const dialog = dialogs.get(category);
-            if (!dialog || dialog.open) return;
-            initialValues.set(dialog, editableValues(dialog));
-            dialog.showModal();
-            document.body.classList.add("settings-modal-open");
-        }
-
-        function hasUnsavedSettings(dialog) {
-            return editableValues(dialog) !== initialValues.get(dialog);
-        }
-
-        function confirmDiscard(dialog) {
-            return !hasUnsavedSettings(dialog) || window.confirm("Discard your unsaved settings changes?");
-        }
-
-        function closeSettingsDialog(dialog) {
-            if (!confirmDiscard(dialog)) return;
-            dialog.close();
-            if (window.history.state && window.history.state.blifeSettingsModal === dialog.dataset.settingsCategory) {
-                window.history.back();
-            } else {
-                window.history.replaceState(null, "", settingsUrl("overview"));
+        function showSettingsCategory(category, focus) {
+            settingsRoot.classList.toggle("settings-card-overview", category === "overview");
+            overview.hidden = category !== "overview";
+            categories.forEach(function (panel) {
+                panel.hidden = panel.dataset.settingsCategory !== category;
+            });
+            if (focus) {
+                const target = category === "overview"
+                    ? overview.querySelector(".settings-category-link")
+                    : settingsRoot.querySelector('[data-settings-category="' + category + '"] h2');
+                if (target) {
+                    if (target.tagName === "H2") target.tabIndex = -1;
+                    target.focus();
+                }
             }
         }
 
         settingsRoot.addEventListener("click", function (event) {
             const link = event.target.closest("[data-settings-link]");
             if (!link || !settingsRoot.contains(link) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            const category = link.dataset.settingsLink;
-            if (!dialogs.has(category)) return;
             event.preventDefault();
-            window.history.pushState({ blifeSettingsModal: category }, "", link.href);
-            openSettingsDialog(category);
+            const category = link.dataset.settingsLink;
+            if (category !== "overview" && !available.has(category)) return;
+            window.history.pushState(null, "", link.href);
+            showSettingsCategory(category, true);
         });
 
         window.addEventListener("popstate", function () {
-            const category = selectedSettingsCategory();
-            const openDialog = settingsRoot.querySelector(".settings-category-modal[open]");
-            if (openDialog && openDialog.dataset.settingsCategory !== category) {
-                if (!confirmDiscard(openDialog)) {
-                    window.history.pushState({ blifeSettingsModal: openDialog.dataset.settingsCategory }, "", settingsUrl(openDialog.dataset.settingsCategory));
-                    return;
-                }
-                openDialog.close();
-            }
-            if (category !== "overview") openSettingsDialog(category);
+            showSettingsCategory(selectedSettingsCategory(), false);
         });
-
-        dialogs.forEach(function (dialog, category) {
-            dialog.querySelector("[data-settings-close]").addEventListener("click", function () {
-                closeSettingsDialog(dialog);
-            });
-            dialog.addEventListener("cancel", function (event) {
-                event.preventDefault();
-                closeSettingsDialog(dialog);
-            });
-            dialog.addEventListener("click", function (event) {
-                if (event.target !== dialog) return;
-                event.stopImmediatePropagation();
-                const bounds = dialog.getBoundingClientRect();
-                if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
-                    closeSettingsDialog(dialog);
-                }
-            }, true);
-            dialog.addEventListener("close", function () {
-                if (!settingsRoot.querySelector(".settings-category-modal[open]")) {
-                    document.body.classList.remove("settings-modal-open");
-                    const opener = overview.querySelector('[data-settings-link="' + category + '"]');
-                    if (opener) opener.focus();
-                }
-            });
-            dialog.querySelectorAll("form[data-settings-submit]").forEach(function (form) {
-                form.addEventListener("submit", function () {
-                    const button = form.querySelector('button[type="submit"]');
-                    if (button) {
-                        button.disabled = true;
-                        button.textContent = "Saving...";
-                    }
-                });
-            });
-        });
-
-        const initialCategory = selectedSettingsCategory();
-        if (initialCategory !== "overview") openSettingsDialog(initialCategory);
     }
 
     const profileLocationForm = document.querySelector("[data-profile-location-form]");
@@ -426,28 +356,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     document.querySelectorAll(".dashboard-modal").forEach(function (modal) {
-        const canClose = function () {
-            if (!modal.classList.contains("settings-modal")) return true;
-            const password = modal.querySelector('input[type="password"]');
-            return !password || !password.value || window.confirm("Discard your unsaved settings changes?");
-        };
         modal.querySelectorAll("[data-modal-close]").forEach(function (button) {
             button.addEventListener("click", function () {
-                if (canClose()) modal.close();
+                modal.close();
             });
         });
 
         modal.addEventListener("click", function (event) {
-            if (event.target === modal && canClose()) {
+            if (event.target === modal) {
                 modal.close();
             }
         });
-
-        if (modal.classList.contains("settings-modal")) {
-            modal.addEventListener("cancel", function (event) {
-                if (!canClose()) event.preventDefault();
-            });
-        }
     });
 
     document.querySelectorAll("form[data-confirm-action]").forEach(function (form) {
@@ -464,9 +383,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 form.dataset.confirmed = "true";
                 form.requestSubmit();
             };
-            if (form.closest(".settings-category-modal, .settings-modal")) {
-                if (window.confirm(message)) confirm();
-            } else if (window.Swal && typeof window.Swal.fire === "function") {
+            if (window.Swal && typeof window.Swal.fire === "function") {
                 window.Swal.fire({
                     title: message,
                     text: "Please confirm that you want to continue.",

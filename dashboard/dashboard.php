@@ -1195,7 +1195,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
     <div class="dashboard-layout">
         <main class="dashboard-main<?= $activePage === 'home' ? ' member-feed-page' : (in_array($activePage, ['blood-requests', 'donation-offers', 'activity', 'messages', 'my-posts', 'responded', 'saved'], true) ? ' member-content-page' : ($activePage === 'profile' ? ' member-profile-page' : ($activePage === 'blood-map' ? ' member-map-page' : ($activePage === 'settings' ? ' member-settings-page' : '')))) ?><?= $activePage === 'responded' ? ' member-responses-page' : '' ?><?= $activePage === 'help' ? ' member-help-page' : '' ?>">
             <?php if ($profileWelcome && $activePage !== 'profile'): ?><div class="notice notice-info" role="status">Welcome to BLife PH! Please complete your profile before continuing.</div><?php endif; ?>
-            <?php if ($flash && !($activePage === 'settings' && $settingsCategory !== 'overview')): ?>
+            <?php if ($flash): ?>
                 <div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div>
             <?php endif; ?>
             <?php if (!$schemaReady): ?>
@@ -1689,19 +1689,17 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </section>
                     <?php endif; ?>
                 <?php elseif ($activePage === 'settings'): ?>
-                    <section class="panel settings-card settings-card-overview" aria-label="Account settings">
-                        <nav class="settings-overview" aria-label="Settings categories" data-settings-overview>
+                    <section class="panel settings-card<?= $settingsCategory === 'overview' ? ' settings-card-overview' : '' ?>" aria-label="Account settings">
+                        <nav class="settings-overview" aria-label="Settings categories" data-settings-overview<?= $settingsCategory !== 'overview' ? ' hidden' : '' ?>>
                             <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=account" data-settings-link="account"><span class="settings-category-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Account &amp; Security</strong><small>Manage your email, password, and active sessions.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
                             <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=privacy" data-settings-link="privacy"><span class="settings-category-icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Privacy &amp; Preferences</strong><small>Choose what you share and which updates you receive.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
                             <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=management" data-settings-link="management"><span class="settings-category-icon"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Account Management</strong><small>Download your data and manage your account.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
                         </nav>
-                        <dialog class="dashboard-modal settings-category-modal" id="settingsAccountModal" data-settings-category="account" aria-labelledby="settingsAccountTitle">
-                            <div class="modal-heading"><h2 id="settingsAccountTitle">Account &amp; Security</h2><button class="modal-close" type="button" data-settings-close aria-label="Close Account and Security settings">×</button></div>
-                            <div class="settings-modal-body">
-                            <?php if ($flash && $settingsCategory === 'account'): ?><div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
+                        <div class="settings-category" data-settings-category="account"<?= $settingsCategory !== 'account' ? ' hidden' : '' ?>>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
                             <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
-                        <section class="settings-section" aria-label="Account security options">
-                            <form class="account-security-form" method="post" action="action.php" data-settings-submit>
+                        <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
+                            <form class="account-security-form" method="post" action="action.php">
                                 <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
                                 <input type="hidden" name="action" value="account_security">
                                 <input type="hidden" name="settings_section" value="account">
@@ -1717,15 +1715,12 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             <h3>Active sessions</h3>
                             <?php if (!$activeSessions): ?><p class="form-help">No active session records.</p><?php else: ?><ul class="session-list"><?php foreach ($activeSessions as $session): ?><li><div><strong><?= !empty($session['is_current']) ? 'This device' : 'Other device' ?></strong><small><?= h(substr((string)$session['user_agent'], 0, 180) ?: 'Browser session') ?> · <?= h(date('M j, Y g:i a', strtotime($session['last_seen_at']))) ?></small></div><?php if (empty($session['is_current'])): ?><form method="post" action="action.php" data-confirm-action="Sign out this session?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="settings_section" value="account"><input type="hidden" name="session_record_id" value="<?= (int)$session['id'] ?>"><button class="text-button" type="submit">Sign out</button></form><?php else: ?><span class="current-session-badge">Current</span><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
                         </section>
-                            </div>
-                        </dialog>
-                        <dialog class="dashboard-modal settings-category-modal" id="settingsPrivacyModal" data-settings-category="privacy" aria-labelledby="settingsPrivacyTitle">
-                            <div class="modal-heading"><h2 id="settingsPrivacyTitle">Privacy &amp; Preferences</h2><button class="modal-close" type="button" data-settings-close aria-label="Close Privacy and Preferences settings">×</button></div>
-                            <div class="settings-modal-body">
-                            <?php if ($flash && $settingsCategory === 'privacy'): ?><div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
-                            <section class="settings-section" aria-label="Privacy and notification preferences">
+                        </div>
+                        <div class="settings-category" data-settings-category="privacy"<?= $settingsCategory !== 'privacy' ? ' hidden' : '' ?>>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
+                            <section class="settings-section"><header><h2>Privacy &amp; Preferences</h2></header>
                                 <?php if ($privacySecurityAvailable): ?>
-                                    <form class="stacked-form settings-preference-form" method="post" action="action.php" data-settings-submit>
+                                    <form class="stacked-form settings-preference-form" method="post" action="action.php">
                                         <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="privacy_settings"><input type="hidden" name="settings_section" value="privacy">
                                         <h3>Privacy</h3>
                                         <label class="checkbox-label"><input type="checkbox" name="donor_available" value="1" <?= $profile['donor_available'] ? 'checked' : '' ?>><span>Show me in the donor directory.</span></label>
@@ -1737,19 +1732,16 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                         <button class="button button-secondary button-small" type="submit">Save privacy settings</button>
                                     </form>
                                 <?php else: ?><p class="notice notice-info" role="status">Privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</p><?php endif; ?>
-                                <form class="stacked-form settings-preference-form" method="post" action="action.php" data-settings-submit><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="settings"><input type="hidden" name="settings_section" value="privacy">
+                                <form class="stacked-form settings-preference-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="settings"><input type="hidden" name="settings_section" value="privacy">
                                     <h3>Notification preferences</h3>
                                     <label class="checkbox-label"><input type="checkbox" name="notify_request_responses" value="1" <?= $profile['notify_request_responses'] ? 'checked' : '' ?>><span>Notify me about responses and messages related to my blood requests.</span></label>
                                     <label class="checkbox-label"><input type="checkbox" name="notify_post_comments" value="1" <?= $profile['notify_post_comments'] ? 'checked' : '' ?>><span>Notify me about comments on my posts and messages about my donation offers.</span></label>
                                     <button class="button button-secondary button-small" type="submit">Save notification preferences</button>
                                 </form>
                             </section>
-                            </div>
-                        </dialog>
-                        <dialog class="dashboard-modal settings-category-modal" id="settingsManagementModal" data-settings-category="management" aria-labelledby="settingsManagementTitle">
-                            <div class="modal-heading"><h2 id="settingsManagementTitle">Account Management</h2><button class="modal-close" type="button" data-settings-close aria-label="Close Account Management settings">×</button></div>
-                            <div class="settings-modal-body">
-                            <?php if ($flash && $settingsCategory === 'management'): ?><div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?>
+                        </div>
+                        <div class="settings-category" data-settings-category="management"<?= $settingsCategory !== 'management' ? ' hidden' : '' ?>>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
                         <section class="settings-section"><header><div><p class="settings-label">DATA</p><h2>Your information</h2></div></header>
                             <div class="settings-link-row"><div><strong>Account data</strong><small>Profile and activity export.</small></div><a class="button button-secondary button-small" href="data_export.php">Download</a></div>
                             <div class="settings-link-row"><div><strong>Privacy Policy</strong></div><a class="button button-secondary button-small" href="../privacy.php">View</a></div>
@@ -1758,8 +1750,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             <div class="settings-action-row"><div><strong>Deactivate account</strong><small>Sign out and hide your donor listing.</small></div><button class="button button-secondary button-small" type="button" data-modal-open="deactivateAccountModal">Deactivate</button></div>
                             <div class="settings-action-row"><div><strong>Delete account</strong><small>Requests are reviewed before records are removed.</small></div><?php if ($pendingDeletionRequest): ?><span class="current-session-badge">Pending</span><?php else: ?><button class="button button-danger-outline button-small" type="button" data-modal-open="deleteAccountModal">Request</button><?php endif; ?></div>
                         </section>
-                            </div>
-                        </dialog>
+                        </div>
                     </section>
                     <dialog class="dashboard-modal settings-modal" id="deactivateAccountModal" aria-labelledby="deactivateTitle"><div class="modal-heading"><div><h2 id="deactivateTitle">Deactivate account?</h2><p>Your donor listing will be hidden. Existing published requests and offers remain unchanged.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Deactivate your account now?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="deactivate_account"><input type="hidden" name="settings_section" value="management"><input type="hidden" name="confirm_deactivation" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Deactivate account</button></div></form></dialog>
                     <dialog class="dashboard-modal settings-modal" id="deleteAccountModal" aria-labelledby="deleteTitle"><div class="modal-heading"><div><h2 id="deleteTitle">Request account deletion</h2><p>This submits a review request; it does not immediately erase conversations or related records.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Send an account deletion request for review?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="request_account_deletion"><input type="hidden" name="settings_section" value="management"><input type="hidden" name="confirm_deletion" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-danger" type="submit">Submit request</button></div></form></dialog>
