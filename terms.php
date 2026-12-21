@@ -6,7 +6,7 @@ $siteSettings = blife_public_settings();
 $loggedIn = is_logged_in();
 $fromMemberSettings = $loggedIn && !is_admin() && !is_clinic() && ($_GET['return'] ?? '') === 'member-settings';
 $backHref = $fromMemberSettings ? 'dashboard/dashboard.php?page=settings#settings-management' : ($loggedIn ? role_home_path() : 'index.php');
-$backLabel = $fromMemberSettings ? 'Back to Settings & Privacy' : ($loggedIn ? 'Back to dashboard' : 'BLife PH home');
+$backLabel = $fromMemberSettings ? 'Back to Settings' : ($loggedIn ? 'Back to dashboard' : 'BLife PH home');
 ?><!doctype html>
 <html lang="en">
 <head>
