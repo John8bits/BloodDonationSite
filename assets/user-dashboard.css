@@ -3905,24 +3905,6 @@ input:disabled {
     text-decoration: underline;
 }
 
-.settings-preference-form {
-    max-width: 680px;
-    padding: 10px 0 16px;
-}
-
-.settings-preference-form + .settings-preference-form {
-    border-top: 1px solid #e8edf3;
-}
-
-.settings-preference-form h3 {
-    margin: 0 0 4px;
-}
-
-.settings-preference-form .button {
-    justify-self: start;
-    margin-top: 4px;
-}
-
 .notification-settings-link {
     margin: 0 0 14px;
     font-size: 13px;
@@ -3992,6 +3974,97 @@ input:disabled {
     font-size: 14px;
 }
 
+.settings-option-list {
+    display: grid;
+}
+
+.settings-option {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    padding: 13px 0;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid #edf0f4;
+    text-align: left;
+    cursor: pointer;
+}
+
+.settings-option:last-child {
+    border-bottom: 0;
+}
+
+.settings-option strong,
+.settings-session-disclosure summary strong {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.settings-option small,
+.settings-session-disclosure summary small {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.settings-option:hover strong,
+.settings-option:focus-visible strong {
+    color: var(--primary-dark);
+}
+
+.settings-option:focus-visible,
+.settings-session-disclosure summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.settings-session-disclosure {
+    border-top: 1px solid #edf0f4;
+}
+
+.settings-session-disclosure summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 13px 0;
+    list-style: none;
+    cursor: pointer;
+}
+
+.settings-session-disclosure summary::-webkit-details-marker {
+    display: none;
+}
+
+.settings-session-disclosure summary > span:first-child {
+    display: grid;
+    gap: 4px;
+}
+
+.settings-session-toggle {
+    color: var(--primary-dark);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.settings-session-disclosure .when-open,
+.settings-session-disclosure[open] .when-closed {
+    display: none;
+}
+
+.settings-session-disclosure[open] .when-open {
+    display: inline;
+}
+
+.settings-session-content {
+    padding-bottom: 8px;
+}
+
+.settings-session-content .form-help {
+    margin: 2px 0 8px;
+}
+
 .account-security-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4034,17 +4107,6 @@ input:disabled {
     margin: 10px 0 0;
     color: var(--muted);
     font-size: 12px;
-}
-
-.account-security-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 14px;
-}
-
-.account-security-actions .button {
-    min-width: 150px;
-    justify-content: center;
 }
 
 .settings-action-row,
@@ -4100,6 +4162,34 @@ input:disabled {
 
 .session-list li>div {
     overflow-wrap: anywhere;
+}
+
+.settings-session-disclosure .session-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+    padding: 12px 0;
+}
+
+.settings-session-disclosure .session-item-info {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.settings-session-disclosure .session-device {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.settings-session-disclosure .session-item-info time {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
 }
 
 .current-session-badge {
@@ -4446,6 +4536,40 @@ input:disabled {
     max-width: 800px;
 }
 
+.dashboard-modal.settings-form-modal {
+    width: min(520px, calc(100vw - 32px));
+    max-width: 520px;
+    max-height: calc(100dvh - 32px);
+}
+
+body:has(.settings-form-modal[open]) {
+    overflow: hidden;
+}
+
+.settings-form-modal .modal-scroll-body.account-security-fields {
+    grid-template-columns: 1fr;
+}
+
+.settings-form-modal .modal-scroll-body.settings-modal-options {
+    gap: 14px;
+}
+
+.settings-form-modal .settings-modal-options .checkbox-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.settings-form-modal .settings-modal-options .checkbox-label input[type="checkbox"] {
+    flex: 0 0 18px;
+    width: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px 0 0;
+}
+
 @media (max-width: 760px) {
     .dashboard-main.member-settings-page>.settings-card {
         padding: 16px;
@@ -4501,10 +4625,6 @@ input:disabled {
 
     .account-security-fields {
         grid-template-columns: 1fr;
-    }
-
-    .account-security-actions .button {
-        width: 100%;
     }
 
     .modal-heading {

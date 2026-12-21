@@ -334,6 +334,24 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    const settingsModalState = new WeakMap();
+
+    function settingsFormValues(modal) {
+        const form = modal.querySelector("form");
+        return form ? Array.from(form.elements).filter(function (field) {
+            return field.name && field.type !== "hidden";
+        }).map(function (field) {
+            return field.name + ":" + ((field.type === "checkbox" || field.type === "radio") ? field.checked : field.value);
+        }).join("\u0000") : "";
+    }
+
+    function closeSettingsModal(modal) {
+        if (modal.hasAttribute("data-settings-form-modal") && settingsFormValues(modal) !== settingsModalState.get(modal)) {
+            if (!window.confirm("Discard your unsaved changes?")) return;
+        }
+        modal.close();
+    }
+
     document.querySelectorAll("[data-modal-open]").forEach(function (button) {
         button.addEventListener("click", function () {
             const managementMenu = button.closest(".content-management-menu");
@@ -342,6 +360,11 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             const modal = document.getElementById(button.dataset.modalOpen);
             if (modal instanceof HTMLDialogElement) {
+                if (modal.hasAttribute("data-settings-form-modal")) {
+                    const form = modal.querySelector("form");
+                    if (form) form.reset();
+                    settingsModalState.set(modal, settingsFormValues(modal));
+                }
                 modal.showModal();
             }
         });
@@ -358,15 +381,22 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".dashboard-modal").forEach(function (modal) {
         modal.querySelectorAll("[data-modal-close]").forEach(function (button) {
             button.addEventListener("click", function () {
-                modal.close();
+                closeSettingsModal(modal);
             });
         });
 
         modal.addEventListener("click", function (event) {
             if (event.target === modal) {
-                modal.close();
+                closeSettingsModal(modal);
             }
         });
+
+        if (modal.hasAttribute("data-settings-form-modal")) {
+            modal.addEventListener("cancel", function (event) {
+                event.preventDefault();
+                closeSettingsModal(modal);
+            });
+        }
     });
 
     document.querySelectorAll("form[data-confirm-action]").forEach(function (form) {

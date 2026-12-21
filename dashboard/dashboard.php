@@ -1698,46 +1698,28 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         <div class="settings-category" data-settings-category="account"<?= $settingsCategory !== 'account' ? ' hidden' : '' ?>>
                             <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
                             <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
-                        <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
-                            <form class="account-security-form" method="post" action="action.php">
-                                <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
-                                <input type="hidden" name="action" value="account_security">
-                                <input type="hidden" name="settings_section" value="account">
-                                <div class="account-security-fields">
-                                    <label class="account-security-full">Email Address<input type="email" name="email" value="<?= h($profile['email']) ?>" maxlength="255" autocomplete="email" required></label>
-                                    <label>New Password<input type="password" name="new_password" minlength="12" maxlength="200" autocomplete="new-password"></label>
-                                    <label>Confirm New Password<input type="password" name="confirm_password" minlength="12" maxlength="200" autocomplete="new-password"></label>
-                                    <label class="account-security-full">Current Password<input type="password" name="current_password" autocomplete="current-password" required></label>
+                            <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
+                                <div class="settings-option-list">
+                                    <button class="settings-option" type="button" data-modal-open="settingsEmailModal"><strong>Change email address</strong><small>Update the email address used for your account.</small></button>
+                                    <button class="settings-option" type="button" data-modal-open="settingsPasswordModal"><strong>Change password</strong><small>Set a new password and sign out other sessions.</small></button>
                                 </div>
                                 <?php if ($pendingEmailChange): ?><p class="account-email-pending">Verification pending: <?= h($pendingEmailChange['new_email']) ?></p><?php endif; ?>
-                                <div class="account-security-actions"><button class="button button-primary button-small" type="submit">Save Changes</button></div>
-                            </form>
-                            <h3>Active sessions</h3>
-                            <?php if (!$activeSessions): ?><p class="form-help">No active session records.</p><?php else: ?><ul class="session-list"><?php foreach ($activeSessions as $session): ?><li><div><strong><?= !empty($session['is_current']) ? 'This device' : 'Other device' ?></strong><small><?= h(substr((string)$session['user_agent'], 0, 180) ?: 'Browser session') ?> · <?= h(date('M j, Y g:i a', strtotime($session['last_seen_at']))) ?></small></div><?php if (empty($session['is_current'])): ?><form method="post" action="action.php" data-confirm-action="Sign out this session?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="settings_section" value="account"><input type="hidden" name="session_record_id" value="<?= (int)$session['id'] ?>"><button class="text-button" type="submit">Sign out</button></form><?php else: ?><span class="current-session-badge">Current</span><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
-                        </section>
+                                <details class="settings-session-disclosure">
+                                    <summary><span><strong>Active sessions</strong><small>View devices currently signed in to your account.</small></span><span class="settings-session-toggle"><span class="when-closed">View</span><span class="when-open">Hide</span></span></summary>
+                                    <div class="settings-session-content">
+                                        <?php if (!$activeSessions): ?><p class="form-help">No active session records.</p><?php else: ?><ul class="session-list"><?php foreach ($activeSessions as $session): ?><li><div class="session-item-info"><strong><?= !empty($session['is_current']) ? 'This device' : 'Other device' ?></strong><span class="session-device"><?= h(substr((string)$session['user_agent'], 0, 180) ?: 'Browser session') ?></span><time datetime="<?= h(date('c', strtotime($session['last_seen_at']))) ?>">Last active <?= h(date('M j, Y g:i a', strtotime($session['last_seen_at']))) ?></time></div><?php if (empty($session['is_current'])): ?><form method="post" action="action.php" data-confirm-action="Sign out this session?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="settings_section" value="account"><input type="hidden" name="session_record_id" value="<?= (int)$session['id'] ?>"><button class="text-button" type="submit">Sign out</button></form><?php else: ?><span class="current-session-badge">Current</span><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
+                                    </div>
+                                </details>
+                            </section>
                         </div>
                         <div class="settings-category" data-settings-category="privacy"<?= $settingsCategory !== 'privacy' ? ' hidden' : '' ?>>
                             <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
                             <section class="settings-section"><header><h2>Privacy &amp; Preferences</h2></header>
-                                <?php if ($privacySecurityAvailable): ?>
-                                    <form class="stacked-form settings-preference-form" method="post" action="action.php">
-                                        <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="privacy_settings"><input type="hidden" name="settings_section" value="privacy">
-                                        <h3>Privacy</h3>
-                                        <label class="checkbox-label"><input type="checkbox" name="donor_available" value="1" <?= $profile['donor_available'] ? 'checked' : '' ?>><span>Show me in the donor directory.</span></label>
-                                        <label class="checkbox-label"><input type="checkbox" name="location_discovery_enabled" value="1" <?= $profile['location_discovery_enabled'] ? 'checked' : '' ?>><span>Allow location-based discovery in the donor directory.</span></label>
-                                        <label class="checkbox-label"><input type="checkbox" name="show_first_name" value="1" <?= $profile['show_first_name'] ? 'checked' : '' ?>><span>Show my first name in the donor directory.</span></label>
-                                        <label class="checkbox-label"><input type="checkbox" name="show_blood_type" value="1" <?= $profile['show_blood_type'] ? 'checked' : '' ?>><span>Show my blood type in the donor directory.</span></label>
-                                        <label class="checkbox-label"><input type="checkbox" name="show_province" value="1" <?= $profile['show_province'] ? 'checked' : '' ?>><span>Show my province in the donor directory.</span></label>
-                                        <input type="hidden" name="optional_privacy_consent" value="<?= $profile['optional_privacy_consent'] ? '1' : '0' ?>">
-                                        <button class="button button-secondary button-small" type="submit">Save privacy settings</button>
-                                    </form>
-                                <?php else: ?><p class="notice notice-info" role="status">Privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</p><?php endif; ?>
-                                <form class="stacked-form settings-preference-form" method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="settings"><input type="hidden" name="settings_section" value="privacy">
-                                    <h3>Notification preferences</h3>
-                                    <label class="checkbox-label"><input type="checkbox" name="notify_request_responses" value="1" <?= $profile['notify_request_responses'] ? 'checked' : '' ?>><span>Notify me about responses and messages related to my blood requests.</span></label>
-                                    <label class="checkbox-label"><input type="checkbox" name="notify_post_comments" value="1" <?= $profile['notify_post_comments'] ? 'checked' : '' ?>><span>Notify me about comments on my posts and messages about my donation offers.</span></label>
-                                    <button class="button button-secondary button-small" type="submit">Save notification preferences</button>
-                                </form>
+                                <div class="settings-option-list">
+                                    <?php if ($privacySecurityAvailable): ?><button class="settings-option" type="button" data-modal-open="settingsPrivacyModal"><strong>Privacy settings</strong><small>Choose what appears in the donor directory.</small></button><?php endif; ?>
+                                    <button class="settings-option" type="button" data-modal-open="settingsNotificationsModal"><strong>Notification preferences</strong><small>Choose which account updates you receive.</small></button>
+                                </div>
+                                <?php if (!$privacySecurityAvailable): ?><p class="notice notice-info" role="status">Privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</p><?php endif; ?>
                             </section>
                         </div>
                         <div class="settings-category" data-settings-category="management"<?= $settingsCategory !== 'management' ? ' hidden' : '' ?>>
@@ -1752,6 +1734,58 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </section>
                         </div>
                     </section>
+                    <dialog class="dashboard-modal settings-form-modal" id="settingsEmailModal" aria-labelledby="settingsEmailTitle" data-settings-form-modal data-modal-layout-ready="true">
+                        <div class="modal-heading"><h2 id="settingsEmailTitle">Change email address</h2><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div>
+                        <form class="modal-form" method="post" action="action.php">
+                            <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="request_email_change"><input type="hidden" name="settings_section" value="account">
+                            <div class="modal-scroll-body account-security-fields">
+                                <label class="account-security-full">Current email address<input type="email" value="<?= h($profile['email']) ?>" readonly></label>
+                                <label class="account-security-full">New email address<input type="email" name="new_email" maxlength="255" autocomplete="email" required></label>
+                                <label class="account-security-full">Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+                            </div>
+                            <div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Update Email</button></div>
+                        </form>
+                    </dialog>
+                    <?php if ($privacySecurityAvailable): ?>
+                    <dialog class="dashboard-modal settings-form-modal" id="settingsPrivacyModal" aria-labelledby="settingsPrivacyTitle" data-settings-form-modal data-modal-layout-ready="true">
+                        <div class="modal-heading"><h2 id="settingsPrivacyTitle">Privacy settings</h2><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div>
+                        <form class="modal-form" method="post" action="action.php">
+                            <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="privacy_settings"><input type="hidden" name="settings_section" value="privacy">
+                            <div class="modal-scroll-body settings-modal-options">
+                                <label class="checkbox-label"><input type="checkbox" name="donor_available" value="1" <?= $profile['donor_available'] ? 'checked' : '' ?>><span>Show me in the donor directory.</span></label>
+                                <label class="checkbox-label"><input type="checkbox" name="location_discovery_enabled" value="1" <?= $profile['location_discovery_enabled'] ? 'checked' : '' ?>><span>Allow location-based discovery in the donor directory.</span></label>
+                                <label class="checkbox-label"><input type="checkbox" name="show_first_name" value="1" <?= $profile['show_first_name'] ? 'checked' : '' ?>><span>Show my first name in the donor directory.</span></label>
+                                <label class="checkbox-label"><input type="checkbox" name="show_blood_type" value="1" <?= $profile['show_blood_type'] ? 'checked' : '' ?>><span>Show my blood type in the donor directory.</span></label>
+                                <label class="checkbox-label"><input type="checkbox" name="show_province" value="1" <?= $profile['show_province'] ? 'checked' : '' ?>><span>Show my province in the donor directory.</span></label>
+                                <input type="hidden" name="optional_privacy_consent" value="<?= $profile['optional_privacy_consent'] ? '1' : '0' ?>">
+                            </div>
+                            <div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Save privacy settings</button></div>
+                        </form>
+                    </dialog>
+                    <?php endif; ?>
+                    <dialog class="dashboard-modal settings-form-modal" id="settingsNotificationsModal" aria-labelledby="settingsNotificationsTitle" data-settings-form-modal data-modal-layout-ready="true">
+                        <div class="modal-heading"><h2 id="settingsNotificationsTitle">Notification preferences</h2><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div>
+                        <form class="modal-form" method="post" action="action.php">
+                            <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="settings"><input type="hidden" name="settings_section" value="privacy">
+                            <div class="modal-scroll-body settings-modal-options">
+                                <label class="checkbox-label"><input type="checkbox" name="notify_request_responses" value="1" <?= $profile['notify_request_responses'] ? 'checked' : '' ?>><span>Notify me about responses and messages related to my blood requests.</span></label>
+                                <label class="checkbox-label"><input type="checkbox" name="notify_post_comments" value="1" <?= $profile['notify_post_comments'] ? 'checked' : '' ?>><span>Notify me about comments on my posts and messages about my donation offers.</span></label>
+                            </div>
+                            <div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Save notification preferences</button></div>
+                        </form>
+                    </dialog>
+                    <dialog class="dashboard-modal settings-form-modal" id="settingsPasswordModal" aria-labelledby="settingsPasswordTitle" data-settings-form-modal data-modal-layout-ready="true">
+                        <div class="modal-heading"><h2 id="settingsPasswordTitle">Change password</h2><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div>
+                        <form class="modal-form" method="post" action="action.php">
+                            <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="change_password"><input type="hidden" name="settings_section" value="account">
+                            <div class="modal-scroll-body account-security-fields">
+                                <label class="account-security-full">Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+                                <label class="account-security-full">New password<input type="password" name="new_password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+                                <label class="account-security-full">Confirm new password<input type="password" name="confirm_password" minlength="12" maxlength="200" autocomplete="new-password" required></label>
+                            </div>
+                            <div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Update Password</button></div>
+                        </form>
+                    </dialog>
                     <dialog class="dashboard-modal settings-modal" id="deactivateAccountModal" aria-labelledby="deactivateTitle"><div class="modal-heading"><div><h2 id="deactivateTitle">Deactivate account?</h2><p>Your donor listing will be hidden. Existing published requests and offers remain unchanged.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Deactivate your account now?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="deactivate_account"><input type="hidden" name="settings_section" value="management"><input type="hidden" name="confirm_deactivation" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-primary" type="submit">Deactivate account</button></div></form></dialog>
                     <dialog class="dashboard-modal settings-modal" id="deleteAccountModal" aria-labelledby="deleteTitle"><div class="modal-heading"><div><h2 id="deleteTitle">Request account deletion</h2><p>This submits a review request; it does not immediately erase conversations or related records.</p></div><button class="modal-close" type="button" data-modal-close aria-label="Close">×</button></div><form class="modal-form stacked-form" method="post" action="action.php" data-confirm-action="Send an account deletion request for review?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="request_account_deletion"><input type="hidden" name="settings_section" value="management"><input type="hidden" name="confirm_deletion" value="1"><label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label><div class="modal-actions"><button class="button button-secondary" type="button" data-modal-close>Cancel</button><button class="button button-danger" type="submit">Submit request</button></div></form></dialog>
                 <?php elseif ($activePage === 'help'): ?>
