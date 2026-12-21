@@ -3879,45 +3879,34 @@ input:disabled {
 
 .settings-option-list {
     display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 24px;
+    list-style: none;
 }
 
 .settings-option {
-    display: grid;
-    gap: 4px;
+    display: block;
     width: 100%;
-    padding: 13px 0;
+    padding: 8px 0;
     color: var(--ink);
     background: transparent;
     border: 0;
-    border-bottom: 1px solid #edf0f4;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
     text-align: left;
     text-decoration: none;
     cursor: pointer;
 }
 
 .settings-option-static {
+    color: var(--muted);
     cursor: default;
 }
 
-.settings-option:last-child {
-    border-bottom: 0;
-}
-
-.settings-option strong,
-.settings-session-disclosure summary strong {
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.settings-option small,
-.settings-session-disclosure summary small {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.45;
-}
-
-.settings-option:hover strong,
-.settings-option:focus-visible strong {
+.settings-option:not(.settings-option-static):hover,
+.settings-option:not(.settings-option-static):focus-visible {
     color: var(--primary-dark);
 }
 
@@ -3928,7 +3917,17 @@ input:disabled {
 }
 
 .settings-session-disclosure {
-    border-top: 1px solid #edf0f4;
+    margin-left: 24px;
+}
+
+@media (max-width: 520px) {
+    .settings-option-list {
+        padding-left: 18px;
+    }
+
+    .settings-session-disclosure {
+        margin-left: 18px;
+    }
 }
 
 .settings-session-disclosure summary {
@@ -3936,7 +3935,10 @@ input:disabled {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 13px 0;
+    padding: 8px 0;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
     list-style: none;
     cursor: pointer;
 }
@@ -3945,9 +3947,8 @@ input:disabled {
     display: none;
 }
 
-.settings-session-disclosure summary > span:first-child {
-    display: grid;
-    gap: 4px;
+.settings-session-disclosure summary:hover > span:first-child {
+    color: var(--primary-dark);
 }
 
 .settings-session-toggle {

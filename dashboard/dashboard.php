@@ -1024,7 +1024,7 @@ $pageTitles = [
     'messages' => 'Messages',
     'notifications' => 'Notifications',
     'profile' => 'My Profile',
-    'settings' => 'Settings & Privacy',
+    'settings' => 'Settings',
     'help' => 'Help & Support',
     'search' => 'Search Results'
 ];
@@ -1689,13 +1689,13 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         <div class="settings-category" id="settings-account">
                             <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
                             <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
-                                <div class="settings-option-list">
-                                    <button class="settings-option" type="button" data-modal-open="settingsEmailModal"><strong>Change email address</strong><small>Update the email address used for your account.</small></button>
-                                    <button class="settings-option" type="button" data-modal-open="settingsPasswordModal"><strong>Change password</strong><small>Set a new password and sign out other sessions.</small></button>
-                                </div>
+                                <ul class="settings-option-list">
+                                    <li><button class="settings-option" type="button" data-modal-open="settingsEmailModal">Change email</button></li>
+                                    <li><button class="settings-option" type="button" data-modal-open="settingsPasswordModal">Change password</button></li>
+                                </ul>
                                 <?php if ($pendingEmailChange): ?><p class="account-email-pending">Verification pending: <?= h($pendingEmailChange['new_email']) ?></p><?php endif; ?>
                                 <details class="settings-session-disclosure">
-                                    <summary><span><strong>Active sessions</strong><small>View devices currently signed in to your account.</small></span><span class="settings-session-toggle"><span class="when-closed">View</span><span class="when-open">Hide</span></span></summary>
+                                    <summary><span>Active sessions</span><span class="settings-session-toggle"><span class="when-closed">View</span><span class="when-open">Hide</span></span></summary>
                                     <div class="settings-session-content">
                                         <?php if (!$activeSessions): ?><p class="form-help">No active session records.</p><?php else: ?><ul class="session-list"><?php foreach ($activeSessions as $session): ?><li><div class="session-item-info"><strong><?= !empty($session['is_current']) ? 'This device' : 'Other device' ?></strong><span class="session-device"><?= h(substr((string)$session['user_agent'], 0, 180) ?: 'Browser session') ?></span><time datetime="<?= h(date('c', strtotime($session['last_seen_at']))) ?>">Last active <?= h(date('M j, Y g:i a', strtotime($session['last_seen_at']))) ?></time></div><?php if (empty($session['is_current'])): ?><form method="post" action="action.php" data-confirm-action="Sign out this session?"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="revoke_session"><input type="hidden" name="settings_section" value="account"><input type="hidden" name="session_record_id" value="<?= (int)$session['id'] ?>"><button class="text-button" type="submit">Sign out</button></form><?php else: ?><span class="current-session-badge">Current</span><?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
                                     </div>
@@ -1704,21 +1704,21 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </div>
                         <div class="settings-category" id="settings-privacy">
                             <section class="settings-section"><header><h2>Privacy &amp; Preferences</h2></header>
-                                <div class="settings-option-list">
-                                    <?php if ($privacySecurityAvailable): ?><button class="settings-option" type="button" data-modal-open="settingsPrivacyModal"><strong>Privacy settings</strong><small>Choose what appears in the donor directory.</small></button><?php endif; ?>
-                                    <button class="settings-option" type="button" data-modal-open="settingsNotificationsModal"><strong>Notification preferences</strong><small>Choose which account updates you receive.</small></button>
-                                </div>
+                                <ul class="settings-option-list">
+                                    <?php if ($privacySecurityAvailable): ?><li><button class="settings-option" type="button" data-modal-open="settingsPrivacyModal">Privacy settings</button></li><?php endif; ?>
+                                    <li><button class="settings-option" type="button" data-modal-open="settingsNotificationsModal">Notification preferences</button></li>
+                                </ul>
                                 <?php if (!$privacySecurityAvailable): ?><p class="notice notice-info" role="status">Privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</p><?php endif; ?>
                             </section>
                         </div>
                         <div class="settings-category" id="settings-management">
                             <section class="settings-section"><header><h2>Account Management</h2></header>
-                                <div class="settings-option-list">
-                                    <a class="settings-option" href="data_export.php"><strong>Download account data</strong><small>Export your profile and activity.</small></a>
-                                    <a class="settings-option" href="../privacy.php"><strong>Privacy Policy</strong><small>Read how BLife PH handles your information.</small></a>
-                                    <button class="settings-option" type="button" data-modal-open="deactivateAccountModal"><strong>Deactivate account</strong><small>Sign out and hide your donor listing.</small></button>
-                                    <?php if ($pendingDeletionRequest): ?><div class="settings-option settings-option-static"><strong>Account deletion requested</strong><small>Your request is pending review.</small></div><?php else: ?><button class="settings-option" type="button" data-modal-open="deleteAccountModal"><strong>Request account deletion</strong><small>Submit a request for review.</small></button><?php endif; ?>
-                                </div>
+                                <ul class="settings-option-list">
+                                    <li><a class="settings-option" href="data_export.php">Download account data</a></li>
+                                    <li><a class="settings-option" href="../privacy.php">Privacy Policy</a></li>
+                                    <li><button class="settings-option" type="button" data-modal-open="deactivateAccountModal">Deactivate account</button></li>
+                                    <li><?php if ($pendingDeletionRequest): ?><span class="settings-option settings-option-static">Account deletion requested (pending)</span><?php else: ?><button class="settings-option" type="button" data-modal-open="deleteAccountModal">Request account deletion</button><?php endif; ?></li>
+                                </ul>
                             </section>
                         </div>
                     </section>
