@@ -1715,7 +1715,8 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             <section class="settings-section"><header><h2>Account Management</h2></header>
                                 <ul class="settings-option-list">
                                     <li><a class="settings-option" href="data_export.php">Download account data</a></li>
-                                    <li><a class="settings-option" href="../privacy.php">Privacy Policy</a></li>
+                                    <li><a class="settings-option" href="../privacy.php?return=member-settings">Privacy Policy</a></li>
+                                    <li><a class="settings-option" href="../terms.php?return=member-settings">Terms &amp; Conditions</a></li>
                                     <li><button class="settings-option" type="button" data-modal-open="deactivateAccountModal">Deactivate account</button></li>
                                     <li><?php if ($pendingDeletionRequest): ?><span class="settings-option settings-option-static">Account deletion requested (pending)</span><?php else: ?><button class="settings-option" type="button" data-modal-open="deleteAccountModal">Request account deletion</button><?php endif; ?></li>
                                 </ul>

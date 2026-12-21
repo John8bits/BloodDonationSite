@@ -3,6 +3,10 @@ session_start();
 require_once __DIR__ . '/config/auth.php';
 require_once __DIR__ . '/includes/platform_settings.php';
 $siteSettings = blife_public_settings();
+$loggedIn = is_logged_in();
+$fromMemberSettings = $loggedIn && !is_admin() && !is_clinic() && ($_GET['return'] ?? '') === 'member-settings';
+$backHref = $fromMemberSettings ? 'dashboard/dashboard.php?page=settings#settings-management' : ($loggedIn ? role_home_path() : 'index.php');
+$backLabel = $fromMemberSettings ? 'Back to Settings & Privacy' : ($loggedIn ? 'Back to dashboard' : 'BLife PH home');
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -19,8 +23,7 @@ $siteSettings = blife_public_settings();
 <body class="legal-page blife-page-splash-pending">
 <?php $pageSplashAssetPrefix = ''; require __DIR__ . '/includes/page_splash.php'; ?>
 <main class="legal-page-card container">
-    <a class="legal-back-link" href="index.php">← BLife PH home</a>
+    <a class="legal-back-link" href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>">← <?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?></a>
     <h1>Terms &amp; Conditions</h1>
     <?php if (trim((string) ($siteSettings['terms_conditions'] ?? '')) !== ''): ?><article class="legal-content"><p class="legal-updated">Effective date: <?= htmlspecialchars(blife_setting_date($siteSettings, 'terms_conditions'), ENT_QUOTES, 'UTF-8') ?></p><div><?= nl2br(htmlspecialchars($siteSettings['terms_conditions'], ENT_QUOTES, 'UTF-8')) ?></div></article><?php else: require __DIR__ . '/includes/terms_content.php'; endif; ?>
-    <nav class="legal-page-nav" aria-label="Legal documents"><a href="privacy.php">Privacy Policy</a><a href="register.php">Create an account</a><a href="login.php">Sign in</a></nav>
 </main></body></html>

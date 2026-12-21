@@ -2191,7 +2191,6 @@ p {
 }
 
 .legal-content a,
-.legal-page-nav a,
 .legal-back-link {
   color: #b42332;
   text-decoration: underline;
@@ -2225,16 +2224,6 @@ p {
 
 .legal-page-card .legal-content {
   font-size: .91rem;
-}
-
-.legal-page-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 28px;
-  padding-top: 18px;
-  border-top: 1px solid #e8edf3;
-  font-size: .82rem;
 }
 
 /* Progressive enhancement: content remains visible without JavaScript. */
