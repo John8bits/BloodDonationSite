@@ -3,49 +3,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const memberNavToggle = document.getElementById("memberNavToggle");
     const memberNavigation = document.getElementById("memberMainNavigation");
 
-    const settingsRoot = document.querySelector(".settings-card");
-    if (settingsRoot) {
-        const overview = settingsRoot.querySelector("[data-settings-overview]");
-        const categories = Array.from(settingsRoot.querySelectorAll("[data-settings-category]"));
-        const available = new Set(categories.map(function (panel) { return panel.dataset.settingsCategory; }));
-
-        function selectedSettingsCategory() {
-            const section = new URL(window.location.href).searchParams.get("section");
-            return available.has(section) ? section : "overview";
-        }
-
-        function showSettingsCategory(category, focus) {
-            settingsRoot.classList.toggle("settings-card-overview", category === "overview");
-            overview.hidden = category !== "overview";
-            categories.forEach(function (panel) {
-                panel.hidden = panel.dataset.settingsCategory !== category;
-            });
-            if (focus) {
-                const target = category === "overview"
-                    ? overview.querySelector(".settings-category-link")
-                    : settingsRoot.querySelector('[data-settings-category="' + category + '"] h2');
-                if (target) {
-                    if (target.tagName === "H2") target.tabIndex = -1;
-                    target.focus();
-                }
-            }
-        }
-
-        settingsRoot.addEventListener("click", function (event) {
-            const link = event.target.closest("[data-settings-link]");
-            if (!link || !settingsRoot.contains(link) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            const category = link.dataset.settingsLink;
-            if (category !== "overview" && !available.has(category)) return;
-            window.history.pushState(null, "", link.href);
-            showSettingsCategory(category, true);
-        });
-
-        window.addEventListener("popstate", function () {
-            showSettingsCategory(selectedSettingsCategory(), false);
-        });
-    }
-
     const profileLocationForm = document.querySelector("[data-profile-location-form]");
     if (profileLocationForm) {
         const provinceSelect = profileLocationForm.querySelector("[data-profile-province]");

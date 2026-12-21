@@ -81,10 +81,6 @@ $aliases = [
 ];
 $requestedPage = $aliases[$requestedPage] ?? $requestedPage;
 $activePage = in_array($requestedPage, $pages, true) ? $requestedPage : 'home';
-$requestedSettingsCategory = $_GET['section'] ?? null;
-$settingsCategory = is_string($requestedSettingsCategory) && in_array($requestedSettingsCategory, ['account', 'privacy', 'management'], true)
-    ? $requestedSettingsCategory
-    : 'overview';
 $searchQuery = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
 $donorBloodType = isset($_GET['btype']) && is_string($_GET['btype']) ? trim($_GET['btype']) : '';
 $donorCity = isset($_GET['city']) && is_string($_GET['city']) ? trim($_GET['city']) : '';
@@ -1028,7 +1024,7 @@ $pageTitles = [
     'messages' => 'Messages',
     'notifications' => 'Notifications',
     'profile' => 'My Profile',
-    'settings' => 'Settings',
+    'settings' => 'Settings & Privacy',
     'help' => 'Help & Support',
     'search' => 'Search Results'
 ];
@@ -1443,7 +1439,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         <div class="section-heading"><div><p class="eyebrow">ACCOUNT UPDATES</p><h2>Your notifications</h2></div>
                             <?php if ($unreadNotifications): ?><form method="post" action="action.php"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><input type="hidden" name="action" value="notifications_read_all"><button class="text-button" type="submit">Mark all as read</button></form><?php endif; ?>
                         </div>
-                        <p class="notification-settings-link"><a href="dashboard.php?page=settings&amp;section=privacy"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Notification preferences</a></p>
+                        <p class="notification-settings-link"><a href="dashboard.php?page=settings#settings-privacy"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Notification preferences</a></p>
                         <?php if (!$notificationRows): ?><div class="empty-state"><strong>You're all caught up.</strong><span>Replies to your requests and comments on your posts will appear here.</span></div><?php else: ?>
                             <div class="notification-list"><?php render_notification_items($notificationRows, $csrfToken); ?></div>
                         <?php endif; ?>
@@ -1689,14 +1685,8 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </section>
                     <?php endif; ?>
                 <?php elseif ($activePage === 'settings'): ?>
-                    <section class="panel settings-card<?= $settingsCategory === 'overview' ? ' settings-card-overview' : '' ?>" aria-label="Account settings">
-                        <nav class="settings-overview" aria-label="Settings categories" data-settings-overview<?= $settingsCategory !== 'overview' ? ' hidden' : '' ?>>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=account" data-settings-link="account"><span class="settings-category-copy"><strong>Account &amp; Security</strong><small>Manage your email, password, and active sessions.</small></span></a>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=privacy" data-settings-link="privacy"><span class="settings-category-copy"><strong>Privacy &amp; Preferences</strong><small>Choose what you share and which updates you receive.</small></span></a>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=management" data-settings-link="management"><span class="settings-category-copy"><strong>Account Management</strong><small>Download your data and manage your account.</small></span></a>
-                        </nav>
-                        <div class="settings-category" data-settings-category="account"<?= $settingsCategory !== 'account' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
+                    <section class="panel settings-card" aria-label="Settings and privacy">
+                        <div class="settings-category" id="settings-account">
                             <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
                             <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
                                 <div class="settings-option-list">
@@ -1712,8 +1702,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                 </details>
                             </section>
                         </div>
-                        <div class="settings-category" data-settings-category="privacy"<?= $settingsCategory !== 'privacy' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
+                        <div class="settings-category" id="settings-privacy">
                             <section class="settings-section"><header><h2>Privacy &amp; Preferences</h2></header>
                                 <div class="settings-option-list">
                                     <?php if ($privacySecurityAvailable): ?><button class="settings-option" type="button" data-modal-open="settingsPrivacyModal"><strong>Privacy settings</strong><small>Choose what appears in the donor directory.</small></button><?php endif; ?>
@@ -1722,16 +1711,15 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                                 <?php if (!$privacySecurityAvailable): ?><p class="notice notice-info" role="status">Privacy controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</p><?php endif; ?>
                             </section>
                         </div>
-                        <div class="settings-category" data-settings-category="management"<?= $settingsCategory !== 'management' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
-                        <section class="settings-section"><header><div><p class="settings-label">DATA</p><h2>Your information</h2></div></header>
-                            <div class="settings-link-row"><div><strong>Account data</strong><small>Profile and activity export.</small></div><a class="button button-secondary button-small" href="data_export.php">Download</a></div>
-                            <div class="settings-link-row"><div><strong>Privacy Policy</strong></div><a class="button button-secondary button-small" href="../privacy.php">View</a></div>
-                        </section>
-                        <section class="settings-section settings-danger"><header><div><p class="settings-label">ACCOUNT</p><h2>Account actions</h2></div></header>
-                            <div class="settings-action-row"><div><strong>Deactivate account</strong><small>Sign out and hide your donor listing.</small></div><button class="button button-secondary button-small" type="button" data-modal-open="deactivateAccountModal">Deactivate</button></div>
-                            <div class="settings-action-row"><div><strong>Delete account</strong><small>Requests are reviewed before records are removed.</small></div><?php if ($pendingDeletionRequest): ?><span class="current-session-badge">Pending</span><?php else: ?><button class="button button-danger-outline button-small" type="button" data-modal-open="deleteAccountModal">Request</button><?php endif; ?></div>
-                        </section>
+                        <div class="settings-category" id="settings-management">
+                            <section class="settings-section"><header><h2>Account Management</h2></header>
+                                <div class="settings-option-list">
+                                    <a class="settings-option" href="data_export.php"><strong>Download account data</strong><small>Export your profile and activity.</small></a>
+                                    <a class="settings-option" href="../privacy.php"><strong>Privacy Policy</strong><small>Read how BLife PH handles your information.</small></a>
+                                    <button class="settings-option" type="button" data-modal-open="deactivateAccountModal"><strong>Deactivate account</strong><small>Sign out and hide your donor listing.</small></button>
+                                    <?php if ($pendingDeletionRequest): ?><div class="settings-option settings-option-static"><strong>Account deletion requested</strong><small>Your request is pending review.</small></div><?php else: ?><button class="settings-option" type="button" data-modal-open="deleteAccountModal"><strong>Request account deletion</strong><small>Submit a request for review.</small></button><?php endif; ?>
+                                </div>
+                            </section>
                         </div>
                     </section>
                     <dialog class="dashboard-modal settings-form-modal" id="settingsEmailModal" aria-labelledby="settingsEmailTitle" data-settings-form-modal data-modal-layout-ready="true">
