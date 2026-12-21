@@ -1691,12 +1691,12 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                 <?php elseif ($activePage === 'settings'): ?>
                     <section class="panel settings-card<?= $settingsCategory === 'overview' ? ' settings-card-overview' : '' ?>" aria-label="Account settings">
                         <nav class="settings-overview" aria-label="Settings categories" data-settings-overview<?= $settingsCategory !== 'overview' ? ' hidden' : '' ?>>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=account" data-settings-link="account"><span class="settings-category-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Account &amp; Security</strong><small>Manage your email, password, and active sessions.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=privacy" data-settings-link="privacy"><span class="settings-category-icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Privacy &amp; Preferences</strong><small>Choose what you share and which updates you receive.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
-                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=management" data-settings-link="management"><span class="settings-category-icon"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span><span class="settings-category-copy"><strong>Account Management</strong><small>Download your data and manage your account.</small></span><i class="fa-solid fa-chevron-right settings-category-chevron" aria-hidden="true"></i></a>
+                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=account" data-settings-link="account"><span class="settings-category-copy"><strong>Account &amp; Security</strong><small>Manage your email, password, and active sessions.</small></span></a>
+                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=privacy" data-settings-link="privacy"><span class="settings-category-copy"><strong>Privacy &amp; Preferences</strong><small>Choose what you share and which updates you receive.</small></span></a>
+                            <a class="settings-category-link" href="dashboard.php?page=settings&amp;section=management" data-settings-link="management"><span class="settings-category-copy"><strong>Account Management</strong><small>Download your data and manage your account.</small></span></a>
                         </nav>
                         <div class="settings-category" data-settings-category="account"<?= $settingsCategory !== 'account' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
                             <?php if (!$privacySecurityAvailable): ?><div class="notice notice-info" role="status">Account security and session controls need <code>database_sql/member_privacy_security_migration.sql</code> before they can be used.</div><?php endif; ?>
                         <section class="settings-section"><header><h2>Account &amp; Security</h2></header>
                             <form class="account-security-form" method="post" action="action.php">
@@ -1717,7 +1717,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                         </section>
                         </div>
                         <div class="settings-category" data-settings-category="privacy"<?= $settingsCategory !== 'privacy' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
                             <section class="settings-section"><header><h2>Privacy &amp; Preferences</h2></header>
                                 <?php if ($privacySecurityAvailable): ?>
                                     <form class="stacked-form settings-preference-form" method="post" action="action.php">
@@ -1741,7 +1741,7 @@ function render_post_composer(string $csrfToken, string $initials, bool $donatio
                             </section>
                         </div>
                         <div class="settings-category" data-settings-category="management"<?= $settingsCategory !== 'management' ? ' hidden' : '' ?>>
-                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Settings</a>
+                            <a class="settings-back" href="dashboard.php?page=settings" data-settings-link="overview">Back to Settings</a>
                         <section class="settings-section"><header><div><p class="settings-label">DATA</p><h2>Your information</h2></div></header>
                             <div class="settings-link-row"><div><strong>Account data</strong><small>Profile and activity export.</small></div><a class="button button-secondary button-small" href="data_export.php">Download</a></div>
                             <div class="settings-link-row"><div><strong>Privacy Policy</strong></div><a class="button button-secondary button-small" href="../privacy.php">View</a></div>
